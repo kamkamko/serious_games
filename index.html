@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Mes Jeux Éducatifs 🎮</title>
+    <style>
+        body {
+            font-family: 'Comic Sans MS', 'Trebuchet MS', sans-serif;
+            background: linear-gradient(135deg, #e6f7ff 0%, #fff5e6 100%);
+            color: #2C2C2C;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            min-height: 100vh;
+            margin: 0;
+            padding: 20px;
+        }
+        h1 {
+            font-size: 2.5rem;
+            color: #6A5ACD;
+            text-align: center;
+            margin-bottom: 40px;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.1);
+        }
+        .container {
+            display: flex;
+            gap: 25px;
+            flex-wrap: wrap;
+            justify-content: center;
+            max-width: 700px;
+            width: 100%;
+        }
+        .card {
+            background: white;
+            border: 4px solid #2C2C2C;
+            border-radius: 25px;
+            padding: 30px;
+            text-align: center;
+            text-decoration: none;
+            color: inherit;
+            flex: 1;
+            min-width: 260px;
+            box-shadow: 0 8px 0 #2C2C2C;
+            transition: transform 0.15s, box-shadow 0.15s;
+        }
+        .card:hover {
+            transform: translateY(-4px);
+            box-shadow: 0 12px 0 #2C2C2C;
+        }
+        .card:active {
+            transform: translateY(6px);
+            box-shadow: 0 2px 0 #2C2C2C;
+        }
+        .card-math { background: #ffe6f0; }
+        .card-french { background: #fff8e1; }
+        .emoji { font-size: 4.5rem; margin-bottom: 15px; display: block; }
+        .title { font-size: 1.6rem; font-weight: bold; margin-bottom: 10px; display: block; color: #3d2b56; }
+        .desc { font-size: 1.1rem; color: #555; line-height: 1.4; }
+    </style>
+</head>
+<body>
+
+    <h1>🌟 Bienvenue dans mes Jeux Éducatifs ! 🌟</h1>
+
+    <div class="container">
+        <a href="multiplication.html" class="card card-math">
+            <span class="emoji">🐾</span>
+            <span class="title">Vétérinaire en Herbe</span>
+            <span class="desc">Soigne les animaux rigolos grâce aux multiplications !</span>
+        </a>
+        
+        <a href="conjugaison.html" class="card card-french">
+            <span class="emoji">⏰</span>
+            <span class="title">Les Aventuriers du Temps</span>
+            <span class="desc">Construis ta pyramide en révisant la conjugaison !</span>
+        </a>
+    </div>
+
+</body>
+</html>
