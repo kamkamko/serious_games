@@ -1,0 +1,1828 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Les Aventuriers du Temps</title>
+<style>
+/* ============================================================
+   RESET & BASE
+============================================================ */
+* { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+html, body { height: 100%; overflow: hidden; font-family: 'Comic Sans MS', 'Marker Felt', Verdana, sans-serif; }
+body {
+  background: linear-gradient(180deg, #87CEEB 0%, #FFE4B5 100%);
+  color: #2C2C2C;
+  user-select: none;
+  -webkit-user-select: none;
+  transition: background 1.2s ease;
+  position: relative;
+}
+
+/* Particules d'ambiance par époque */
+.particle {
+  position: fixed;
+  font-size: 1.5rem;
+  pointer-events: none;
+  opacity: 0.7;
+  z-index: 1;
+  animation: drift linear infinite;
+}
+@keyframes drift {
+  from { transform: translate(0, 0) rotate(0deg); }
+  to   { transform: translate(var(--dx, 30px), 100vh) rotate(360deg); }
+}
+
+/* ============================================================
+   GESTION DES ÉCRANS
+============================================================ */
+.screen { display: none; width: 100%; height: 100vh; }
+.screen.active { display: flex; flex-direction: column; }
+
+/* ============================================================
+   ÉCRAN ACCUEIL
+============================================================ */
+#screen-home {
+  background: linear-gradient(135deg, #FFD89B 0%, #19547B 100%);
+  align-items: center; justify-content: center; padding: 20px;
+  position: relative; overflow: hidden;
+}
+#screen-home::before {
+  content: '✨';
+  position: absolute; top: 20%; left: 10%;
+  font-size: 3rem; animation: twinkle 2s infinite;
+}
+#screen-home::after {
+  content: '🌟';
+  position: absolute; bottom: 20%; right: 10%;
+  font-size: 3rem; animation: twinkle 2s 1s infinite;
+}
+@keyframes twinkle { 0%, 100% { opacity: 0.3; transform: scale(0.8); } 50% { opacity: 1; transform: scale(1.2); } }
+
+#screen-home h1 {
+  font-size: clamp(2rem, 6vw, 4rem);
+  color: #fff;
+  text-shadow: 3px 3px 0 #2C2C2C, 6px 6px 10px rgba(0,0,0,0.3);
+  text-align: center;
+  margin-bottom: 10px;
+  animation: bounce 2s infinite;
+}
+#screen-home .subtitle {
+  font-size: clamp(1rem, 2.5vw, 1.5rem);
+  color: #fff;
+  text-align: center;
+  margin-bottom: 40px;
+  text-shadow: 2px 2px 0 rgba(0,0,0,0.3);
+}
+.home-machine {
+  font-size: clamp(5rem, 14vw, 9rem);
+  margin-bottom: 30px;
+  animation: float 3s ease-in-out infinite;
+  filter: drop-shadow(0 10px 20px rgba(0,0,0,0.3));
+}
+.mode-buttons { display: flex; flex-direction: column; gap: 20px; width: min(90%, 500px); align-items: stretch; }
+.mode-btn {
+  font-family: inherit;
+  padding: 25px 30px;
+  font-size: clamp(1.2rem, 3vw, 1.8rem);
+  font-weight: bold;
+  border: 4px solid #2C2C2C;
+  border-radius: 20px;
+  cursor: pointer;
+  box-shadow: 0 6px 0 #2C2C2C, 0 8px 15px rgba(0,0,0,0.3);
+  transition: transform 0.15s, box-shadow 0.15s;
+  text-align: center;
+}
+.mode-btn:hover { transform: translateY(-2px); }
+.mode-btn:active { transform: translateY(4px); box-shadow: 0 2px 0 #2C2C2C, 0 4px 8px rgba(0,0,0,0.3); }
+.mode-btn-easy { background: linear-gradient(135deg, #FFD93D, #FF9F1C); color: #2C2C2C; }
+.mode-btn-aventure { background: linear-gradient(135deg, #6A5ACD, #FF4081); color: #fff; }
+.mode-btn small { display: block; font-size: 0.7em; margin-top: 6px; opacity: 0.9; font-weight: normal; }
+
+/* ============================================================
+   ÉCRAN DE JEU - layout 2 colonnes
+============================================================ */
+#screen-game { padding: 0; gap: 0; }
+
+/* Thèmes par époque */
+body.era-passe   { background: linear-gradient(180deg, #F4A460 0%, #8B4513 100%); }
+body.era-present { background: linear-gradient(180deg, #87CEEB 0%, #2E8B57 100%); }
+body.era-futur   { background: linear-gradient(180deg, #1A1A40 0%, #6A5ACD 100%); }
+
+/* Header bandeau fin */
+.game-header {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 8px 16px;
+  background: rgba(0,0,0,0.25); backdrop-filter: blur(8px);
+  color: #fff;
+  z-index: 10;
+}
+.compteur-bloc {
+  font-size: clamp(1rem, 2.2vw, 1.4rem);
+  font-weight: bold;
+  background: rgba(255,255,255,0.2);
+  padding: 6px 16px;
+  border-radius: 20px;
+  border: 2px solid rgba(255,255,255,0.4);
+}
+.header-actions { display: flex; gap: 8px; }
+.btn-icone {
+  background: #fff;
+  border: 3px solid #2C2C2C;
+  border-radius: 50%;
+  width: clamp(38px, 5vw, 48px);
+  height: clamp(38px, 5vw, 48px);
+  font-size: clamp(1rem, 2.3vw, 1.4rem);
+  cursor: pointer;
+  display: flex; align-items: center; justify-content: center;
+  box-shadow: 0 3px 0 #2C2C2C;
+  transition: transform 0.1s;
+}
+.btn-icone:active { transform: translateY(2px); box-shadow: 0 1px 0 #2C2C2C; }
+
+/* Layout principal en deux colonnes */
+.game-main {
+  flex: 1;
+  display: grid;
+  grid-template-columns: minmax(180px, 28%) 1fr;
+  gap: 15px;
+  padding: 15px;
+  overflow: hidden;
+  min-height: 0;
+}
+
+/* ============================================================
+   PYRAMIDE GRANDE & CENTRALE
+============================================================ */
+.pyramide-zone {
+  background: rgba(255,255,255,0.92);
+  border: 4px solid #2C2C2C;
+  border-radius: 25px;
+  padding: 20px 15px 15px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-between;
+  box-shadow: 0 8px 20px rgba(0,0,0,0.25);
+  position: relative;
+}
+.pyramide-zone::before {
+  content: '🏛️ Ma pyramide';
+  position: absolute; top: -16px; left: 50%;
+  transform: translateX(-50%);
+  background: #FFD700;
+  border: 3px solid #2C2C2C;
+  padding: 4px 16px;
+  border-radius: 16px;
+  font-size: clamp(0.85rem, 1.8vw, 1.1rem);
+  font-weight: bold;
+  white-space: nowrap;
+}
+
+.pyramide {
+  display: flex;
+  flex-direction: column-reverse;
+  align-items: center;
+  gap: clamp(4px, 0.8vw, 8px);
+  margin: 15px 0;
+  flex: 1;
+  justify-content: center;
+}
+.pyramide-row {
+  display: flex;
+  gap: clamp(4px, 0.8vw, 8px);
+  position: relative;
+  padding: 4px clamp(22px, 4vw, 36px);
+  border-radius: 8px;
+  align-items: center;
+}
+.pyramide-row::before, .pyramide-row::after {
+  position: absolute;
+  font-size: clamp(1rem, 1.8vw, 1.4rem);
+  top: 50%;
+  opacity: 0.75;
+  filter: drop-shadow(0 1px 1px rgba(0,0,0,0.3));
+}
+.pyramide-row[data-etage="preh"]   { background: linear-gradient(90deg, rgba(210,105,30,0.18), transparent, rgba(210,105,30,0.18)); }
+.pyramide-row[data-etage="jungle"] { background: linear-gradient(90deg, rgba(46,139,87,0.18), transparent, rgba(46,139,87,0.18)); }
+.pyramide-row[data-etage="futur"]  { background: linear-gradient(90deg, rgba(106,90,205,0.22), transparent, rgba(106,90,205,0.22)); }
+.pyramide-row[data-etage="sommet"] { background: radial-gradient(ellipse at center, rgba(255,215,0,0.4), transparent 70%); }
+
+.pyramide-row[data-etage="preh"]::before   { content: '🦴'; left: 2px; transform: translateY(-50%) rotate(-20deg); }
+.pyramide-row[data-etage="preh"]::after    { content: '🌿'; right: 2px; transform: translateY(-50%) rotate(20deg); }
+.pyramide-row[data-etage="jungle"]::before { content: '🌺'; left: 2px; transform: translateY(-50%); }
+.pyramide-row[data-etage="jungle"]::after  { content: '🦋'; right: 2px; transform: translateY(-50%); animation: bob 2s ease-in-out infinite; }
+.pyramide-row[data-etage="futur"]::before  { content: '⭐'; left: 2px; transform: translateY(-50%); animation: twinkle 2s infinite; }
+.pyramide-row[data-etage="futur"]::after   { content: '✨'; right: 2px; transform: translateY(-50%); animation: twinkle 2s 0.7s infinite; }
+.pyramide-row[data-etage="sommet"]::before { content: '👑'; left: 50%; transform: translate(-50%, -160%); font-size: clamp(1.6rem, 3vw, 2.2rem); opacity: 1; animation: bob 2.5s ease-in-out infinite; }
+
+/* Machine à voyager dans le temps - à côté de la pyramide */
+.machine-zone {
+  display: flex; align-items: center; gap: 10px;
+  padding: 10px 12px;
+  background: linear-gradient(135deg, rgba(40,40,60,0.95), rgba(20,20,30,0.95));
+  border: 3px solid #2C2C2C;
+  border-radius: 18px;
+  margin-top: 8px;
+  box-shadow: inset 0 0 12px rgba(0,0,0,0.5);
+  width: 100%;
+}
+.machine-icone {
+  font-size: clamp(1.8rem, 4vw, 2.6rem);
+  position: relative;
+  filter: brightness(0.45) saturate(0.4);
+  transition: filter 0.8s, transform 0.3s;
+  flex-shrink: 0;
+}
+.machine-icone::before, .machine-icone::after {
+  content: '';
+  position: absolute;
+  background: rgba(0,0,0,0.6);
+  pointer-events: none;
+}
+.machine-icone::before { width: 80%; height: 2px; top: 35%; left: 10%; transform: rotate(28deg); }
+.machine-icone::after  { width: 70%; height: 2px; top: 65%; left: 15%; transform: rotate(-22deg); }
+.machine-icone[data-repair="0"] { filter: brightness(0.4) saturate(0.3); }
+.machine-icone[data-repair="3"] { filter: brightness(0.6) saturate(0.55); }
+.machine-icone[data-repair="6"] { filter: brightness(0.85) saturate(0.85); }
+.machine-icone[data-repair="9"] { filter: brightness(1.1) saturate(1.1); }
+.machine-icone[data-repair="9"]::before { opacity: 0.3; }
+.machine-icone[data-repair="9"]::after  { opacity: 0.3; }
+.machine-icone[data-repair="10"] {
+  filter: brightness(1.4) saturate(1.4) drop-shadow(0 0 12px gold);
+  animation: pulse 1s infinite;
+}
+.machine-icone[data-repair="10"]::before,
+.machine-icone[data-repair="10"]::after { opacity: 0; }
+
+.repair-info { flex: 1; }
+.repair-bar {
+  height: 12px;
+  background: rgba(0,0,0,0.5);
+  border: 2px solid #444;
+  border-radius: 8px;
+  overflow: hidden;
+}
+.repair-fill {
+  height: 100%;
+  width: 0%;
+  background: linear-gradient(90deg, #FF4081, #FFD700);
+  transition: width 0.8s cubic-bezier(0.34, 1.56, 0.64, 1);
+  box-shadow: 0 0 8px rgba(255,215,0,0.7);
+}
+.repair-label {
+  font-size: clamp(0.7rem, 1.3vw, 0.9rem);
+  color: #FFD700;
+  text-align: center;
+  margin-top: 4px;
+  font-weight: bold;
+  letter-spacing: 0.5px;
+}
+
+/* Compagnon-porteur qui transporte une pierre vers la pyramide */
+.porteur {
+  position: fixed;
+  z-index: 200;
+  pointer-events: none;
+  font-size: clamp(1.5rem, 3.5vw, 2.6rem);
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  filter: drop-shadow(0 6px 10px rgba(0,0,0,0.4));
+}
+.porteur .porteur-perso { animation: walk-bob 0.3s ease-in-out infinite; }
+.porteur .porteur-pierre { animation: stone-wobble 0.6s ease-in-out infinite; }
+@keyframes walk-bob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-4px); } }
+@keyframes stone-wobble { 0%, 100% { transform: rotate(-5deg); } 50% { transform: rotate(5deg); } }
+
+.bloc {
+  width: clamp(36px, 5.5vw, 60px);
+  height: clamp(36px, 5.5vw, 60px);
+  border-radius: 6px;
+  background: rgba(120,120,120,0.25);
+  border: 3px solid rgba(80,80,80,0.4);
+  transition: all 0.5s cubic-bezier(0.34, 1.56, 0.64, 1);
+  position: relative;
+  overflow: hidden;
+}
+.bloc::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(circle at 30% 30%, rgba(255,255,255,0.3), transparent 50%);
+  pointer-events: none;
+}
+.bloc.posed { box-shadow: 0 3px 6px rgba(0,0,0,0.3), inset 0 -3px 6px rgba(0,0,0,0.25); }
+.bloc.posed.era-passe   { background: linear-gradient(135deg, #D2691E, #8B4513); border-color: #5C2C0C; }
+.bloc.posed.era-present { background: linear-gradient(135deg, #66CDAA, #2E8B57); border-color: #1B5E3A; }
+.bloc.posed.era-futur   { background: linear-gradient(135deg, #9370DB, #4B0082); border-color: #2D004F; }
+.bloc.posed.gold {
+  background: linear-gradient(135deg, #FFE45C, #FFB000, #FFD700);
+  border-color: #B8860B;
+  box-shadow: 0 0 25px #FFD700, inset 0 0 10px #FFF8DC, 0 3px 6px rgba(0,0,0,0.3);
+  animation: shine 1.8s infinite;
+}
+.bloc.just-posed { animation: drop-in 1.4s cubic-bezier(0.34, 1.56, 0.64, 1); }
+.bloc.just-posed.gold { animation: drop-in 1.4s cubic-bezier(0.34, 1.56, 0.64, 1), shine 1.8s infinite 1.4s; }
+
+@keyframes drop-in {
+  0%   { transform: translateY(-400px) rotate(-180deg) scale(1.5); opacity: 0; }
+  50%  { opacity: 1; }
+  70%  { transform: translateY(15px) rotate(0deg) scale(1); }
+  85%  { transform: translateY(-6px); }
+  100% { transform: translateY(0); }
+}
+
+/* Étiquette pyramide en bas */
+.pyramide-progress {
+  font-size: clamp(0.9rem, 1.8vw, 1.2rem);
+  font-weight: bold;
+  color: #2C2C2C;
+  text-align: center;
+}
+
+/* ============================================================
+   COLONNE DE JEU (compagnon + énigme)
+============================================================ */
+.game-content {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  overflow: hidden;
+  min-height: 0;
+}
+
+/* Bandeau du compagnon + bulle */
+.compagnon-zone {
+  display: flex;
+  align-items: center;
+  gap: 15px;
+  background: rgba(255,255,255,0.92);
+  border: 4px solid #2C2C2C;
+  border-radius: 25px;
+  padding: 10px 18px;
+  box-shadow: 0 4px 12px rgba(0,0,0,0.2);
+}
+.compagnon-perso {
+  font-size: clamp(2.5rem, 6vw, 4rem);
+  animation: bob 2s ease-in-out infinite;
+  flex-shrink: 0;
+  filter: drop-shadow(0 4px 6px rgba(0,0,0,0.25));
+}
+.compagnon-perso.excited { animation: jump 0.6s ease; }
+.compagnon-perso.sad { animation: shake-head 0.5s ease; filter: drop-shadow(0 4px 6px rgba(0,0,0,0.25)) grayscale(0.3); }
+.speech-bubble {
+  flex: 1;
+  background: #FFF8E1;
+  border: 3px solid #2C2C2C;
+  border-radius: 20px;
+  padding: 10px 18px;
+  font-size: clamp(0.9rem, 2.2vw, 1.2rem);
+  font-weight: bold;
+  color: #2C2C2C;
+  position: relative;
+  text-align: center;
+  min-height: 1.5em;
+}
+.speech-bubble::before {
+  content: '';
+  position: absolute;
+  left: -14px; top: 50%;
+  transform: translateY(-50%);
+  border: 10px solid transparent;
+  border-right-color: #2C2C2C;
+}
+.speech-bubble::after {
+  content: '';
+  position: absolute;
+  left: -10px; top: 50%;
+  transform: translateY(-50%);
+  border: 8px solid transparent;
+  border-right-color: #FFF8E1;
+}
+.speech-bubble.pop { animation: bubble-pop 0.4s cubic-bezier(0.34, 1.56, 0.64, 1); }
+@keyframes bubble-pop { 0% { transform: scale(0.7); } 60% { transform: scale(1.1); } 100% { transform: scale(1); } }
+
+/* ZONE ÉNIGME */
+.zone-enigme {
+  flex: 1;
+  background: rgba(255,255,255,0.94);
+  border: 4px solid #2C2C2C;
+  border-radius: 25px;
+  padding: clamp(15px, 2.5vw, 25px);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: clamp(15px, 2.5vw, 25px);
+  box-shadow: 0 4px 15px rgba(0,0,0,0.25);
+  overflow-y: auto;
+  min-height: 0;
+  text-align: center;
+}
+
+.consigne {
+  font-size: clamp(0.9rem, 2.2vw, 1.3rem);
+  text-align: center;
+  color: #555;
+  font-style: italic;
+  width: 100%;
+}
+
+/* Phrase à trou - centrée correctement */
+.phrase {
+  font-size: clamp(1.3rem, 3.5vw, 2.2rem);
+  text-align: center;
+  line-height: 1.8;
+  font-weight: bold;
+  color: #2C2C2C;
+  width: 100%;
+  word-spacing: 0.1em;
+}
+.phrase .mot-anim {
+  display: inline-block;
+  opacity: 0;
+  animation: word-in 0.5s forwards;
+}
+@keyframes word-in {
+  from { opacity: 0; transform: translateY(-15px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+.trou {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: clamp(80px, 14vw, 180px);
+  height: 1.4em;
+  line-height: 1;
+  padding: 0 14px;
+  background: #FFF3CD;
+  border: 3px dashed #FFA500;
+  border-radius: 12px;
+  margin: 0 8px;
+  vertical-align: middle;
+  transition: background 0.3s, border-color 0.3s;
+  animation: trou-pulse 1.5s infinite;
+  box-sizing: content-box;
+}
+@keyframes trou-pulse { 0%, 100% { box-shadow: 0 0 0 0 rgba(255,165,0,0.5); } 50% { box-shadow: 0 0 0 10px rgba(255,165,0,0); } }
+.trou.rempli { background: #C8E6C9; border-color: #4CAF50; border-style: solid; animation: none; }
+.trou.error { background: #FFCDD2; border-color: #F44336; animation: shake 0.5s; }
+.indicateur-temps {
+  display: inline-block;
+  padding: 0 6px;
+  border-radius: 6px;
+  transition: all 0.3s;
+}
+.indicateur-temps.surligne {
+  background: #FFEB3B;
+  box-shadow: 0 0 0 4px #FFEB3B, 0 0 12px #FFC107;
+  animation: pulse 1s infinite;
+}
+
+/* Options de réponse */
+.options {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 15px;
+  justify-content: center;
+  width: 100%;
+}
+.option-btn {
+  font-family: inherit;
+  font-size: clamp(1.1rem, 2.6vw, 1.7rem);
+  font-weight: bold;
+  padding: 14px 24px;
+  border: 4px solid #2C2C2C;
+  border-radius: 18px;
+  cursor: pointer;
+  background: linear-gradient(135deg, #E74C3C, #C0392B);
+  color: #fff;
+  box-shadow: 0 5px 0 #2C2C2C, 0 7px 12px rgba(0,0,0,0.3);
+  transition: transform 0.1s, box-shadow 0.1s, opacity 0.3s;
+  min-width: clamp(100px, 16vw, 200px);
+  opacity: 0;
+  animation: option-in 0.4s forwards;
+}
+@keyframes option-in {
+  from { opacity: 0; transform: translateY(20px) scale(0.8); }
+  to   { opacity: 1; transform: translateY(0) scale(1); }
+}
+.option-btn:hover { transform: translateY(-2px); }
+.option-btn:active { transform: translateY(3px); box-shadow: 0 2px 0 #2C2C2C; }
+.option-btn.disabled { opacity: 0.4; pointer-events: none; }
+.option-btn.correct { background: linear-gradient(135deg, #4CAF50, #2E7D32); animation: bounce-correct 0.6s; }
+.option-btn.wrong { background: linear-gradient(135deg, #9E9E9E, #616161); animation: shake 0.5s; }
+
+/* ============================================================
+   MODE FOUILLE - vraie boue à frotter (canvas)
+============================================================ */
+.phrase-fouille {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  justify-content: center;
+  width: 100%;
+}
+.mot-fouille-wrap {
+  position: relative;
+  display: inline-block;
+}
+.mot-fouille {
+  font-family: inherit;
+  font-size: clamp(1.2rem, 3vw, 2rem);
+  font-weight: bold;
+  padding: 14px 22px;
+  border: 4px solid #2C2C2C;
+  border-radius: 15px;
+  cursor: pointer;
+  background: #fff;
+  color: #2C2C2C;
+  box-shadow: 0 4px 0 #2C2C2C;
+  position: relative;
+  transition: transform 0.1s, background 0.3s;
+  display: block;
+}
+.mot-fouille:active { transform: translateY(2px); box-shadow: 0 2px 0 #2C2C2C; }
+.mud-canvas {
+  position: absolute;
+  inset: 0;
+  border-radius: 15px;
+  cursor: grab;
+  touch-action: none;
+  z-index: 2;
+}
+.mud-canvas:active { cursor: grabbing; }
+.mot-fouille-wrap.revealed .mud-canvas { display: none; }
+.mot-fouille-wrap.shaking { animation: word-shake 0.4s ease; }
+@keyframes word-shake { 0%, 100% { transform: rotate(0); } 25% { transform: rotate(-6deg) translateX(-3px); } 75% { transform: rotate(6deg) translateX(3px); } }
+
+.mot-fouille.selection-verbe  { background: linear-gradient(135deg, #E74C3C, #C0392B); color: #fff; animation: bounce-correct 0.6s; }
+.mot-fouille.selection-pronom { background: linear-gradient(135deg, #2196F3, #1565C0); color: #fff; animation: bounce-correct 0.6s; }
+.mot-fouille.selection-nom    { background: linear-gradient(135deg, #4CAF50, #2E7D32); color: #fff; animation: bounce-correct 0.6s; }
+.mot-fouille.wrong-pick { animation: shake 0.5s; background: #FFCDD2; }
+
+.cible-badge {
+  display: inline-block;
+  padding: 6px 16px;
+  border-radius: 20px;
+  font-weight: bold;
+  color: #fff;
+  margin: 0 6px;
+}
+.cible-verbe  { background: #E74C3C; }
+.cible-pronom { background: #2196F3; }
+.cible-nom    { background: #4CAF50; }
+
+/* ============================================================
+   BOSS - clavier personnalisé
+============================================================ */
+.boss-intro {
+  font-size: clamp(1.2rem, 3vw, 2rem);
+  text-align: center;
+  font-weight: bold;
+  animation: boss-roar 0.8s;
+}
+.boss-emoji {
+  font-size: clamp(3rem, 8vw, 5rem);
+  display: inline-block;
+  animation: roar 1s ease;
+  margin: 0 10px;
+}
+@keyframes boss-roar { 0% { transform: scale(0); } 50% { transform: scale(1.2); } 100% { transform: scale(1); } }
+@keyframes roar { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.3) rotate(-5deg); } }
+
+.boss-prompt {
+  font-size: clamp(1.3rem, 3.5vw, 2.2rem);
+  text-align: center;
+  line-height: 1.5;
+  font-weight: bold;
+  width: 100%;
+}
+.verbe-infinitif {
+  display: inline-block;
+  background: #FFEB3B;
+  padding: 4px 12px;
+  border-radius: 10px;
+  border: 3px dashed #FF9800;
+  font-style: italic;
+  color: #BF360C;
+}
+.boss-input {
+  font-family: 'Courier New', monospace;
+  font-size: clamp(1.8rem, 5vw, 2.8rem);
+  text-align: center;
+  letter-spacing: 4px;
+  padding: 14px 24px;
+  border: 4px solid #2C2C2C;
+  border-radius: 18px;
+  background: #FFF8E1;
+  width: min(92%, 520px);
+  color: #2C2C2C;
+  caret-color: #FF4081;
+  box-shadow: inset 0 3px 8px rgba(0,0,0,0.15);
+  outline: none;
+  font-weight: bold;
+  -webkit-appearance: none;
+  appearance: none;
+}
+.boss-input:focus {
+  border-color: #FFB000;
+  box-shadow: inset 0 3px 8px rgba(0,0,0,0.15), 0 0 0 5px rgba(255,176,0,0.35);
+}
+.boss-input.error { animation: shake 0.5s; background: #FFCDD2; }
+.boss-input.success { background: #C8E6C9; animation: bounce-correct 0.6s; }
+.boss-input::placeholder { color: #BBA77F; font-style: italic; }
+
+.btn-valider {
+  font-family: inherit;
+  font-size: clamp(1.1rem, 2.8vw, 1.6rem);
+  font-weight: bold;
+  padding: 14px 36px;
+  border: 4px solid #2C2C2C;
+  border-radius: 18px;
+  cursor: pointer;
+  background: linear-gradient(135deg, #4CAF50, #2E7D32);
+  color: #fff;
+  box-shadow: 0 5px 0 #2C2C2C, 0 7px 12px rgba(0,0,0,0.3);
+}
+.btn-valider:active { transform: translateY(3px); box-shadow: 0 2px 0 #2C2C2C; }
+
+.aide-accents {
+  display: flex; gap: 8px; flex-wrap: wrap; justify-content: center;
+  font-size: 0.9rem; color: #777;
+  margin-top: -8px;
+}
+.touche-accent {
+  font-family: inherit;
+  font-size: 1.1rem;
+  font-weight: bold;
+  padding: 6px 12px;
+  border: 2px solid #2C2C2C;
+  border-radius: 10px;
+  cursor: pointer;
+  background: #FFE0B2;
+  color: #2C2C2C;
+  box-shadow: 0 2px 0 #2C2C2C;
+}
+.touche-accent:active { transform: translateY(1px); box-shadow: 0 1px 0 #2C2C2C; }
+
+/* ============================================================
+   FEEDBACK overlay
+============================================================ */
+.feedback {
+  position: fixed;
+  inset: 0;
+  display: none;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+  z-index: 100;
+}
+.feedback.show { display: flex; animation: feedback-fade 1.4s forwards; }
+.feedback-emoji {
+  font-size: clamp(5rem, 18vw, 12rem);
+  animation: pop-big 0.6s;
+  filter: drop-shadow(0 8px 25px rgba(0,0,0,0.4));
+}
+@keyframes pop-big { 0% { transform: scale(0) rotate(-180deg); } 60% { transform: scale(1.3) rotate(15deg); } 100% { transform: scale(1) rotate(0deg); } }
+@keyframes feedback-fade { 0%, 70% { opacity: 1; } 100% { opacity: 0; } }
+
+/* Mini confettis bloc par bloc */
+.mini-confetti {
+  position: fixed;
+  width: 10px; height: 10px;
+  pointer-events: none;
+  z-index: 90;
+  animation: mini-burst 1s forwards;
+}
+@keyframes mini-burst {
+  0%   { transform: translate(0, 0) rotate(0); opacity: 1; }
+  100% { transform: translate(var(--dx), var(--dy)) rotate(720deg); opacity: 0; }
+}
+
+/* ============================================================
+   ÉCRAN DE VICTOIRE
+============================================================ */
+#screen-victory {
+  background: linear-gradient(135deg, #FFD700 0%, #FF4081 50%, #6A5ACD 100%);
+  align-items: center; justify-content: center; padding: 20px;
+}
+#screen-victory h1 {
+  font-size: clamp(2rem, 7vw, 5rem);
+  color: #fff;
+  text-shadow: 4px 4px 0 #2C2C2C, 8px 8px 15px rgba(0,0,0,0.4);
+  text-align: center;
+  margin-bottom: 20px;
+  animation: pop 0.8s, bounce 2s 0.8s infinite;
+}
+.victory-machine {
+  font-size: clamp(5rem, 15vw, 10rem);
+  animation: spin 4s linear infinite;
+  margin-bottom: 20px;
+  filter: drop-shadow(0 10px 30px rgba(0,0,0,0.4));
+}
+.victory-message {
+  background: rgba(255,255,255,0.95);
+  border: 5px solid #2C2C2C;
+  border-radius: 25px;
+  padding: 25px 30px;
+  max-width: 90%;
+  font-size: clamp(1.1rem, 2.6vw, 1.5rem);
+  line-height: 1.6;
+  text-align: center;
+  font-weight: bold;
+  color: #2C2C2C;
+  margin-bottom: 25px;
+  box-shadow: 0 8px 20px rgba(0,0,0,0.3);
+}
+.victory-detail {
+  display: inline-block;
+  background: linear-gradient(135deg, #FFE45C, #FFA500);
+  color: #5C2C0C;
+  border: 3px solid #8B4513;
+  padding: 10px 22px;
+  border-radius: 18px;
+  margin-bottom: 14px;
+  font-size: 1.1em;
+  box-shadow: 0 4px 0 #8B4513, 0 6px 12px rgba(0,0,0,0.3);
+}
+.victory-message .mot-secret {
+  display: inline-block;
+  background: linear-gradient(135deg, #8B4513, #5C2C0C);
+  color: #FFD700;
+  padding: 8px 25px;
+  border-radius: 15px;
+  font-size: 1.4em;
+  margin: 10px 0;
+  letter-spacing: 6px;
+  box-shadow: 0 4px 10px rgba(0,0,0,0.3);
+}
+.btn-rejouer {
+  font-family: inherit;
+  padding: 20px 40px;
+  font-size: clamp(1.2rem, 3vw, 1.8rem);
+  font-weight: bold;
+  border: 4px solid #2C2C2C;
+  border-radius: 20px;
+  cursor: pointer;
+  background: #fff;
+  color: #2C2C2C;
+  box-shadow: 0 6px 0 #2C2C2C;
+}
+.btn-rejouer:active { transform: translateY(4px); box-shadow: 0 2px 0 #2C2C2C; }
+
+/* Gros confettis fin */
+.confetti {
+  position: fixed;
+  width: 14px; height: 14px;
+  top: -20px;
+  z-index: 50;
+  animation: fall linear forwards;
+  pointer-events: none;
+}
+
+/* Effet flash de changement d'époque */
+.era-flash {
+  position: fixed;
+  inset: 0;
+  background: #fff;
+  z-index: 200;
+  opacity: 0;
+  pointer-events: none;
+}
+.era-flash.active { animation: flash-era 0.6s; }
+@keyframes flash-era { 0% { opacity: 0; } 30% { opacity: 0.7; } 100% { opacity: 0; } }
+
+/* Secousse d'écran pour boss */
+.game-shake { animation: screen-shake 0.5s; }
+@keyframes screen-shake {
+  0%, 100% { transform: translate(0,0); }
+  20% { transform: translate(-8px, 4px); }
+  40% { transform: translate(8px, -4px); }
+  60% { transform: translate(-6px, -3px); }
+  80% { transform: translate(6px, 3px); }
+}
+
+/* ============================================================
+   ANIMATIONS GÉNÉRIQUES
+============================================================ */
+@keyframes bounce { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-15px); } }
+@keyframes float  { 0%, 100% { transform: translateY(0) rotate(-3deg); } 50% { transform: translateY(-20px) rotate(3deg); } }
+@keyframes bob    { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-8px); } }
+@keyframes jump   { 0%, 100% { transform: translateY(0) scale(1); } 30% { transform: translateY(-25px) scale(1.1); } 60% { transform: translateY(0) scale(0.95); } }
+@keyframes shake-head { 0%, 100% { transform: rotate(0); } 25% { transform: rotate(-10deg); } 75% { transform: rotate(10deg); } }
+@keyframes shake  { 0%, 100% { transform: translateX(0); } 25% { transform: translateX(-10px); } 75% { transform: translateX(10px); } }
+@keyframes pulse  { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.08); } }
+@keyframes pop    { 0% { transform: scale(0); } 60% { transform: scale(1.2); } 100% { transform: scale(1); } }
+@keyframes shine  { 0%, 100% { filter: brightness(1); } 50% { filter: brightness(1.5) saturate(1.3); } }
+@keyframes spin   { 100% { transform: rotate(360deg); } }
+@keyframes fall   { 100% { transform: translateY(110vh) rotate(720deg); } }
+@keyframes bounce-correct { 0% { transform: scale(1); } 50% { transform: scale(1.2); } 100% { transform: scale(1); } }
+
+/* Bulle indice */
+.bulle-indice {
+  background: #FFF59D;
+  border: 3px solid #FBC02D;
+  border-radius: 20px;
+  padding: 14px 22px;
+  font-size: clamp(0.95rem, 2.3vw, 1.25rem);
+  max-width: 90%;
+  text-align: center;
+  font-weight: bold;
+  color: #5D4037;
+  animation: pop 0.4s;
+  margin: 0 auto;
+}
+.bulle-indice::before { content: '💡 '; }
+
+/* ============================================================
+   RESPONSIVE - portrait/mobile : pyramide en haut horizontale
+============================================================ */
+@media (max-width: 700px), (orientation: portrait) {
+  .game-main {
+    grid-template-columns: 1fr;
+    grid-template-rows: auto 1fr;
+    gap: 10px;
+    padding: 10px;
+  }
+  .pyramide-zone {
+    padding: 18px 12px 10px;
+  }
+  .pyramide {
+    flex-direction: column-reverse;
+    margin: 8px 0 4px;
+  }
+  .bloc {
+    width: clamp(28px, 7vw, 42px);
+    height: clamp(28px, 7vw, 42px);
+  }
+  .compagnon-zone { padding: 8px 12px; }
+}
+@media (max-height: 600px) and (orientation: landscape) {
+  .compagnon-zone { padding: 6px 12px; }
+  .compagnon-perso { font-size: 2.5rem; }
+  .speech-bubble { font-size: 0.95rem; padding: 6px 12px; }
+}
+</style>
+</head>
+<body>
+
+<!-- ============================================================
+     ÉCRAN ACCUEIL
+============================================================ -->
+<div id="screen-home" class="screen active">
+  <div class="home-machine">⏰</div>
+  <h1>Les Aventuriers du Temps</h1>
+  <p class="subtitle">Construis ta pyramide et répare la machine !</p>
+  <div class="mode-buttons">
+    <button class="mode-btn mode-btn-easy" onclick="lancerPartie('facile')">
+      🌟 Apprenti Explorateur
+      <small>Mode facile - On se met en confiance</small>
+    </button>
+    <button class="mode-btn mode-btn-aventure" onclick="lancerPartie('aventure')">
+      🏛️ Grande Aventure
+      <small>10 défis qui montent en difficulté</small>
+    </button>
+  </div>
+</div>
+
+<!-- ============================================================
+     ÉCRAN DE JEU
+============================================================ -->
+<div id="screen-game" class="screen">
+  <div class="game-header">
+    <div class="compteur-bloc">
+      Bloc <span id="num-bloc">1</span> / 10 — <span id="titre-bloc">Échauffement</span>
+    </div>
+    <div class="header-actions">
+      <button class="btn-icone" onclick="lireConsigne()" title="Écouter">🔊</button>
+      <button class="btn-icone" onclick="retourAccueil()" title="Retour">🏠</button>
+    </div>
+  </div>
+  <div class="game-main">
+    <aside class="pyramide-zone">
+      <div class="pyramide" id="pyramide"></div>
+      <div class="pyramide-progress" id="pyramide-progress">0 / 10 blocs</div>
+      <div class="machine-zone">
+        <div class="machine-icone" id="machine-icone" data-repair="0">⏰</div>
+        <div class="repair-info">
+          <div class="repair-bar"><div class="repair-fill" id="repair-fill"></div></div>
+          <div class="repair-label" id="repair-label">Machine 0 %</div>
+        </div>
+      </div>
+    </aside>
+    <section class="game-content">
+      <div class="compagnon-zone">
+        <div class="compagnon-perso" id="compagnon-emoji">🦜</div>
+        <div class="speech-bubble" id="speech-bubble">Bienvenue, aventurière !</div>
+      </div>
+      <div class="zone-enigme" id="zone-enigme"></div>
+    </section>
+  </div>
+</div>
+
+<!-- ============================================================
+     ÉCRAN DE VICTOIRE
+============================================================ -->
+<div id="screen-victory" class="screen">
+  <div class="victory-machine">🚀</div>
+  <h1 id="victory-titre">Bravo Aventurière !</h1>
+  <div class="victory-message">
+    <div id="victory-detail" class="victory-detail">Tu as posé 10 blocs sur 10 ! 🌟</div>
+    La machine est réparée et la pyramide est debout ! 🏛️✨<br>
+    Va vite voir Papa ou Maman et donne-leur le mot de passe secret :
+    <div class="mot-secret">CHOCOLAT</div>
+    pour recevoir ta surprise ! 🎁
+  </div>
+  <button class="btn-rejouer" onclick="retourAccueil()">🔄 Rejouer</button>
+</div>
+
+<!-- Overlay feedback + flash transition -->
+<div class="feedback" id="feedback"><div class="feedback-emoji" id="feedback-emoji">⭐</div></div>
+<div class="era-flash" id="era-flash"></div>
+
+<script>
+/* ============================================================
+   CORPUS DE PHRASES
+============================================================ */
+const COMPAGNONS = {
+  passe:   { emoji: '🦕' },
+  present: { emoji: '🦜' },
+  futur:   { emoji: '🤖' }
+};
+const PARTICULES_ERA = {
+  passe:   ['🍃','🌿','🦴'],
+  present: ['🌺','🦋','🌿'],
+  futur:   ['⭐','✨','💫']
+};
+
+// 3 niveaux de boue (légère / normale / épaisse)
+const MUD_LEVELS = {
+  1: { threshold: 0.40, taches: 18, cailloux: 1, grad: ['#A0764A','#6B4423'] },
+  2: { threshold: 0.55, taches: 35, cailloux: 5, grad: ['#6B4423','#3E2814'] },
+  3: { threshold: 0.70, taches: 60, cailloux: 12, grad: ['#4A2C0F','#1F0F05'] }
+};
+const INDICATEURS_TEMPS = ['Hier','Demain','Aujourd\'hui','Maintenant','Autrefois','Bientôt','Avant','Plus tard',"L'année dernière","L'année prochaine","Quand j'étais petit","Quand j'étais bébé","Dans une semaine","En ce moment"];
+
+const BLOC_1_2 = [
+  { era:'present', avant:"Aujourd'hui, je", apres:"une pomme.", reponse:"mange", leurres:["courons","finira"], indice:"Que fait-on avec une pomme ?" },
+  { era:'futur',   avant:"Demain, tu", apres:"à l'école.", reponse:"iras", leurres:["mangeons","dormait"], indice:"On va quelque part." },
+  { era:'present', avant:"Le toucan", apres:"dans le ciel.", reponse:"vole", leurres:["mangerons","dormais"], indice:"Que fait un oiseau dans le ciel ?" },
+  { era:'present', avant:"Maintenant, nous", apres:"dans la jungle.", reponse:"jouons", leurres:["finira","mangeait"], indice:"On s'amuse !" },
+  { era:'futur',   avant:"Plus tard, je", apres:"dans la tente.", reponse:"dormirai", leurres:["mangeons","joue"], indice:"On ferme les yeux." },
+  { era:'present', avant:"Le tricératops", apres:"de l'herbe.", reponse:"mange", leurres:["courent","finiront"], indice:"C'est son repas." },
+  { era:'futur',   avant:"Bientôt, vous", apres:"en vacances.", reponse:"partirez", leurres:["mangeons","dormais"], indice:"On prend la route." },
+  { era:'present', avant:"Je", apres:"très fort.", reponse:"chante", leurres:["finissons","courrai"], indice:"Avec la voix." },
+  { era:'futur',   avant:"Demain, nous", apres:"un gâteau.", reponse:"ferons", leurres:["dormez","chantais"], indice:"On cuisine !" },
+  { era:'present', avant:"Le robot", apres:"des étoiles.", reponse:"compte", leurres:["mangerez","courais"], indice:"1, 2, 3..." },
+  { era:'present', avant:"Tu", apres:"ton livre.", reponse:"lis", leurres:["dormons","courra"], indice:"Avec les yeux." },
+  { era:'futur',   avant:"Plus tard, elle", apres:"à la corde.", reponse:"sautera", leurres:["mangeons","lisait"], indice:"Hop hop hop !" }
+];
+const BLOC_3_4 = [
+  { era:'passe',   avant:"Hier, je", apres:"au parc.", reponse:"jouais", leurres:["jouons","jouerai"], indice:"Hier = avant = imparfait" },
+  { era:'futur',   avant:"Demain, nous", apres:"des fruits.", reponse:"mangerons", leurres:["mangeons","mangions"], indice:"Demain = après = futur" },
+  { era:'present', avant:"Maintenant, tu", apres:"tes devoirs.", reponse:"finis", leurres:["finissais","finiras"], indice:"Maintenant = présent" },
+  { era:'passe',   avant:"Autrefois, il", apres:"dans la forêt.", reponse:"chantait", leurres:["chante","chantera"], indice:"Autrefois = il y a longtemps" },
+  { era:'futur',   avant:"Bientôt, vous", apres:"en voyage.", reponse:"partirez", leurres:["partez","partiez"], indice:"Bientôt = futur proche" },
+  { era:'passe',   avant:"Avant, elles", apres:"à la balle.", reponse:"jouaient", leurres:["jouent","joueront"], indice:"Avant = passé" },
+  { era:'passe',   avant:"Quand j'étais petit, je", apres:"des cubes.", reponse:"construisais", leurres:["construis","construirai"], indice:"Quand j'étais petit = avant" },
+  { era:'futur',   avant:"Dans une semaine, tu", apres:"à la mer.", reponse:"iras", leurres:["allais","vas"], indice:"Dans une semaine = bientôt" },
+  { era:'passe',   avant:"L'année dernière, nous", apres:"à la montagne.", reponse:"allions", leurres:["allons","irons"], indice:"L'année dernière = passé" },
+  { era:'present', avant:"En ce moment, vous", apres:"très bien.", reponse:"chantez", leurres:["chantiez","chanterez"], indice:"En ce moment = présent" },
+  { era:'futur',   avant:"L'année prochaine, je", apres:"au CE2.", reponse:"irai", leurres:["allais","vais"], indice:"L'année prochaine = futur" }
+];
+const BLOC_5_BOSS = [
+  { era:'present', pronom:"Tu", verbe:"parler", reponse:"parles", indice:"Avec 'tu' au présent, le verbe se termine par -es" },
+  { era:'present', pronom:"Je", verbe:"jouer", reponse:"joue", indice:"Avec 'je' au présent, le verbe se termine par -e" },
+  { era:'present', pronom:"Nous", verbe:"chanter", reponse:"chantons", indice:"Avec 'nous' au présent, le verbe se termine par -ons" },
+  { era:'present', pronom:"Vous", verbe:"manger", reponse:"mangez", indice:"Avec 'vous' au présent, le verbe se termine par -ez" },
+  { era:'present', pronom:"Il", verbe:"regarder", reponse:"regarde", indice:"Avec 'il' au présent, le verbe se termine par -e" },
+  { era:'present', pronom:"Ils", verbe:"sauter", reponse:"sautent", indice:"Avec 'ils' au présent, le verbe se termine par -ent" },
+  { era:'present', pronom:"Elle", verbe:"danser", reponse:"danse", indice:"Avec 'elle' au présent, le verbe se termine par -e" },
+  { era:'present', pronom:"Tu", verbe:"écouter", reponse:"écoutes", indice:"Avec 'tu' au présent, le verbe se termine par -es" }
+];
+const BLOC_6_7 = [
+  { era:'present', phrase:["Le","toucan","vole","haut"], cible:"verbe", bonneReponse:"vole", indice:"Le verbe dit ce qu'on FAIT." },
+  { era:'present', phrase:["Elle","mange","une","pomme"], cible:"pronom", bonneReponse:"Elle", indice:"Le pronom remplace une personne." },
+  { era:'present', phrase:["Nous","jouons","ensemble"], cible:"pronom", bonneReponse:"Nous", indice:"Le pronom remplace plusieurs personnes." },
+  { era:'passe',   phrase:["Le","tricératops","courait","vite"], cible:"verbe", bonneReponse:"courait", indice:"Quelle action fait le tricératops ?" },
+  { era:'futur',   phrase:["Tu","iras","sur","Mars"], cible:"pronom", bonneReponse:"Tu", indice:"Le pronom est tout petit." },
+  { era:'present', phrase:["Mon","ami","lit","un","livre"], cible:"verbe", bonneReponse:"lit", indice:"Que fait l'ami ?" },
+  { era:'futur',   phrase:["Le","robot","dansera","demain"], cible:"verbe", bonneReponse:"dansera", indice:"C'est l'action que fait le robot." },
+  { era:'passe',   phrase:["Ils","chantaient","des","chansons"], cible:"pronom", bonneReponse:"Ils", indice:"Le pronom est au début." },
+  { era:'present', phrase:["Maman","prépare","le","repas"], cible:"verbe", bonneReponse:"prépare", indice:"Que fait maman ?" },
+  { era:'present', phrase:["Je","regarde","les","étoiles"], cible:"pronom", bonneReponse:"Je", indice:"C'est moi qui parle." }
+];
+const BLOC_8_9 = [
+  { era:'present', avant:"Le grand dinosaure", apres:"de l'herbe.", reponse:"mange", leurres:["mangent","mangeaient"], indice:"Le grand dinosaure → IL (un seul)" },
+  { era:'present', avant:"Mes parents", apres:"la télévision.", reponse:"regardent", leurres:["regarde","regardais"], indice:"Mes parents → ILS (plusieurs)" },
+  { era:'present', avant:"Les enfants de la classe", apres:"dans la cour.", reponse:"jouent", leurres:["joue","jouais"], indice:"Les enfants → ILS" },
+  { era:'present', avant:"Le toucan coloré", apres:"dans la jungle.", reponse:"vole", leurres:["volent","volais"], indice:"Le toucan → IL" },
+  { era:'passe',   avant:"Mes deux chats", apres:"dans le jardin autrefois.", reponse:"couraient", leurres:["courait","courent"], indice:"Mes deux chats → ILS, autrefois = imparfait" },
+  { era:'futur',   avant:"Ma petite sœur", apres:"à l'école demain.", reponse:"ira", leurres:["iront","allait"], indice:"Ma petite sœur → ELLE, demain = futur" },
+  { era:'present', avant:"Les robots de l'espace", apres:"des chansons.", reponse:"chantent", leurres:["chante","chantait"], indice:"Les robots → ILS" },
+  { era:'passe',   avant:"Le vieux pirate", apres:"des trésors autrefois.", reponse:"cherchait", leurres:["cherchaient","cherche"], indice:"Le pirate → IL" },
+  { era:'futur',   avant:"Tous mes amis", apres:"à mon anniversaire bientôt.", reponse:"viendront", leurres:["viendra","venaient"], indice:"Tous mes amis → ILS, bientôt = futur" },
+  { era:'present', avant:"La maîtresse", apres:"une histoire.", reponse:"raconte", leurres:["racontent","racontait"], indice:"La maîtresse → ELLE" }
+];
+const BLOC_10_BOSS = [
+  { era:'futur', avant:"Plus tard, nous", apres:"une cabane.", verbe:"avoir", reponse:"aurons", indice:"AVOIR au futur avec 'nous' → aurons" },
+  { era:'passe', avant:"Autrefois, ils", apres:"calmes.", verbe:"être", reponse:"étaient", indice:"ÊTRE à l'imparfait avec 'ils' → étaient" },
+  { era:'futur', avant:"Demain, tu", apres:"en vacances.", verbe:"être", reponse:"seras", indice:"ÊTRE au futur avec 'tu' → seras" },
+  { era:'passe', avant:"Hier, j'", apres:"très faim.", verbe:"avoir", reponse:"avais", indice:"AVOIR à l'imparfait avec 'je' → avais" },
+  { era:'futur', avant:"Bientôt, vous", apres:"une surprise.", verbe:"avoir", reponse:"aurez", indice:"AVOIR au futur avec 'vous' → aurez" },
+  { era:'passe', avant:"Avant, elle", apres:"toute petite.", verbe:"être", reponse:"était", indice:"ÊTRE à l'imparfait avec 'elle' → était" },
+  { era:'futur', avant:"Plus tard, je", apres:"un robot.", verbe:"avoir", reponse:"aurai", indice:"AVOIR au futur avec 'je' → aurai" },
+  { era:'passe', avant:"Quand j'étais bébé, nous", apres:"heureux.", verbe:"être", reponse:"étions", indice:"ÊTRE à l'imparfait avec 'nous' → étions" }
+];
+
+const SEQUENCE_AVENTURE = [
+  { type:'choix',   pool:BLOC_1_2,    titre:"Échauffement" },
+  { type:'choix',   pool:BLOC_1_2,    titre:"Échauffement" },
+  { type:'choix',   pool:BLOC_3_4,    titre:"Les terminaisons" },
+  { type:'choix',   pool:BLOC_3_4,    titre:"Les terminaisons" },
+  { type:'boss',    pool:BLOC_5_BOSS, titre:"👑 Boss : Le T-Rex" },
+  { type:'fouille', pool:BLOC_6_7,    titre:"Fouille archéo" },
+  { type:'fouille', pool:BLOC_6_7,    titre:"Fouille archéo" },
+  { type:'choix',   pool:BLOC_8_9,    titre:"Vers le CE2" },
+  { type:'choix',   pool:BLOC_8_9,    titre:"Vers le CE2" },
+  { type:'boss',    pool:BLOC_10_BOSS, titre:"🏆 BOSS FINAL" }
+];
+
+const PHRASES_COMPAGNON = {
+  bienvenue: ["Bienvenue, aventurière !","Prête pour l'aventure ?"],
+  bloc_start: ["Allez, à toi !","Tu peux le faire ! 💪","Concentre-toi 🌟","On regarde bien la phrase 👀","Lis bien, puis réponds !"],
+  bloc_start_boss: ["⚠️ ATTENTION, un BOSS !","Le combat commence ! 🔥","Sois courageuse ! 💪"],
+  fouille_start: ["Frotte la boue ! 🧽","Nettoie les mots, vite !","Avec ton doigt, frotte fort !"],
+  succes: ["BRAVO ! 🎉","Génial ! 🌟","Trop fort ! 💪","Magnifique ! ✨","Tu déchires ! 🚀"],
+  succes_boss: ["INCROYABLE ! ⭐","TU AS BATTU LE BOSS ! 🏆","WOW ! Tu es une championne ! 👑"],
+  erreur1: ["Pas grave, essaie encore !","Allez, on recommence 💪","Tu y es presque !"],
+  erreur2: ["Regarde l'indice jaune 💡","Pense au temps de la phrase","Concentre-toi sur les mots de temps"],
+  reveler: ["Pas de souci, on continue ! 🌈","La prochaine fois, tu l'auras !","On apprend en se trompant 💖"]
+};
+
+/* ============================================================
+   ÉTAT DU JEU
+============================================================ */
+const state = {
+  mode: null,
+  blocActuel: 0,
+  totalBlocs: 10,
+  erreursBloc: 0,
+  enigmeActuelle: null,
+  poolUtilises: new Set(),
+  blocsAcquis: [],
+  particles: []
+};
+
+/* ============================================================
+   AUDIO
+============================================================ */
+let audioCtx = null;
+function getAudio() {
+  if (!audioCtx) {
+    try { audioCtx = new (window.AudioContext || window.webkitAudioContext)(); }
+    catch(e) { return null; }
+  }
+  return audioCtx;
+}
+function playTone(freq, duration, type='sine', volume=0.15) {
+  const ctx = getAudio(); if (!ctx) return;
+  const osc = ctx.createOscillator();
+  const gain = ctx.createGain();
+  osc.type = type; osc.frequency.value = freq;
+  gain.gain.setValueAtTime(volume, ctx.currentTime);
+  gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + duration);
+  osc.connect(gain); gain.connect(ctx.destination);
+  osc.start(); osc.stop(ctx.currentTime + duration);
+}
+function playSuccess() { [523, 659, 784, 1047].forEach((f,i) => setTimeout(() => playTone(f, 0.2, 'sine', 0.2), i*80)); }
+function playError()   { playTone(200, 0.3, 'sawtooth', 0.1); }
+function playHint()    { playTone(880, 0.15, 'triangle', 0.15); setTimeout(()=>playTone(660, 0.2, 'triangle', 0.15), 150); }
+function playVictory() { [523, 659, 784, 1047, 1319].forEach((f,i)=>setTimeout(()=>playTone(f, 0.3, 'sine', 0.22), i*120)); }
+function playKeystroke() { playTone(440, 0.04, 'square', 0.06); }
+function playThunk() { playTone(80, 0.15, 'sawtooth', 0.15); playTone(120, 0.1, 'sine', 0.1); }
+function playRoar() {
+  playTone(80, 0.5, 'sawtooth', 0.2);
+  setTimeout(()=>playTone(60, 0.4, 'sawtooth', 0.15), 100);
+}
+function playScratch() { playTone(150 + Math.random()*100, 0.04, 'sawtooth', 0.04); }
+
+/* ============================================================
+   SYNTHÈSE VOCALE
+============================================================ */
+function lireConsigne() {
+  const e = state.enigmeActuelle; if (!e) return;
+  let texte = '';
+  if (e.avant && e.apres) texte = `${e.avant} ... ${e.apres}`;
+  else if (e.phrase) texte = e.phrase.join(' ');
+  else if (e.pronom && e.verbe) texte = `${e.pronom} ${e.verbe}`;
+  if (!texte || !window.speechSynthesis) return;
+  window.speechSynthesis.cancel();
+  const u = new SpeechSynthesisUtterance(texte);
+  u.lang = 'fr-FR'; u.rate = 0.85; u.pitch = 1.1;
+  window.speechSynthesis.speak(u);
+}
+
+/* ============================================================
+   COMPAGNON - bulle de dialogue
+============================================================ */
+function direCompagnon(categorie, opts={}) {
+  const phrases = PHRASES_COMPAGNON[categorie] || [];
+  const txt = phrases[Math.floor(Math.random()*phrases.length)] || '';
+  const bubble = document.getElementById('speech-bubble');
+  const persoEl = document.getElementById('compagnon-emoji');
+  bubble.textContent = txt;
+  bubble.classList.remove('pop');
+  void bubble.offsetWidth;
+  bubble.classList.add('pop');
+  if (opts.excited) {
+    persoEl.classList.remove('excited');
+    void persoEl.offsetWidth;
+    persoEl.classList.add('excited');
+    setTimeout(() => persoEl.classList.remove('excited'), 700);
+  }
+  if (opts.sad) {
+    persoEl.classList.remove('sad');
+    void persoEl.offsetWidth;
+    persoEl.classList.add('sad');
+    setTimeout(() => persoEl.classList.remove('sad'), 600);
+  }
+}
+
+/* ============================================================
+   NAVIGATION
+============================================================ */
+function montrer(idEcran) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.getElementById(idEcran).classList.add('active');
+}
+function retourAccueil() {
+  if (window.speechSynthesis) window.speechSynthesis.cancel();
+  state.mode = null; state.blocActuel = 0; state.blocsAcquis = []; state.poolUtilises.clear();
+  document.body.classList.remove('era-passe','era-present','era-futur');
+  arreterParticules();
+  // Nettoie les porteurs en cours
+  document.querySelectorAll('.porteur').forEach(p => p.remove());
+  // Reset visuel de la machine
+  const fill = document.getElementById('repair-fill'); if (fill) fill.style.width = '0%';
+  const lbl = document.getElementById('repair-label'); if (lbl) lbl.textContent = 'Machine 0 %';
+  const ico = document.getElementById('machine-icone'); if (ico) ico.dataset.repair = '0';
+  montrer('screen-home');
+}
+
+/* ============================================================
+   LANCEMENT D'UNE PARTIE
+============================================================ */
+function lancerPartie(mode) {
+  // Activer l'audio sur la première interaction
+  getAudio();
+  state.mode = mode;
+  state.blocActuel = 0;
+  state.erreursBloc = 0;
+  state.blocsAcquis = [];
+  state.poolUtilises.clear();
+  montrer('screen-game');
+  renderPyramide();
+  direCompagnon('bienvenue');
+  prochainBloc();
+}
+
+function prochainBloc() {
+  if (state.blocActuel >= state.totalBlocs) { ecranVictoire(); return; }
+  state.erreursBloc = 0;
+  const config = state.mode === 'facile'
+    ? { type:'choix', pool:BLOC_1_2, titre:`Apprenti Explorateur` }
+    : SEQUENCE_AVENTURE[state.blocActuel];
+  state.enigmeActuelle = tirerEnigme(config.pool);
+  state.enigmeActuelle._type = config.type;
+  state.enigmeActuelle._titre = config.titre;
+  const ancienneEra = document.body.classList.contains('era-passe') ? 'passe'
+                     : document.body.classList.contains('era-present') ? 'present'
+                     : document.body.classList.contains('era-futur') ? 'futur' : null;
+  appliquerTheme(state.enigmeActuelle.era, ancienneEra);
+  document.getElementById('num-bloc').textContent = state.blocActuel + 1;
+  document.getElementById('titre-bloc').textContent = config.titre;
+  document.getElementById('pyramide-progress').textContent = `${state.blocActuel} / 10 blocs`;
+  // Message du compagnon adapté au type
+  if (config.type === 'boss') {
+    direCompagnon('bloc_start_boss', { excited: true });
+    document.querySelector('.game-main').classList.add('game-shake');
+    setTimeout(() => document.querySelector('.game-main').classList.remove('game-shake'), 500);
+    playRoar();
+  } else if (config.type === 'fouille') {
+    direCompagnon('fouille_start');
+  } else {
+    direCompagnon('bloc_start');
+  }
+  renderEnigme();
+}
+
+function tirerEnigme(pool) {
+  const id = (i) => pool === BLOC_1_2 ? 'a'+i : pool === BLOC_3_4 ? 'b'+i : pool === BLOC_5_BOSS ? 'c'+i : pool === BLOC_6_7 ? 'd'+i : pool === BLOC_8_9 ? 'e'+i : 'f'+i;
+  const dispo = pool.filter((_,i) => !state.poolUtilises.has(id(i)));
+  const liste = dispo.length ? dispo : pool;
+  const e = liste[Math.floor(Math.random()*liste.length)];
+  state.poolUtilises.add(id(pool.indexOf(e)));
+  return JSON.parse(JSON.stringify(e));
+}
+
+/* ============================================================
+   THÈME + flash transition + particules
+============================================================ */
+function appliquerTheme(era, ancienne) {
+  if (era !== ancienne) {
+    const flash = document.getElementById('era-flash');
+    flash.classList.remove('active'); void flash.offsetWidth; flash.classList.add('active');
+  }
+  document.body.classList.remove('era-passe','era-present','era-futur');
+  document.body.classList.add('era-'+era);
+  document.getElementById('compagnon-emoji').textContent = COMPAGNONS[era].emoji;
+  lancerParticules(era);
+}
+
+function arreterParticules() {
+  state.particles.forEach(p => p.remove());
+  state.particles = [];
+}
+function lancerParticules(era) {
+  arreterParticules();
+  const emojis = PARTICULES_ERA[era] || [];
+  for (let i = 0; i < 8; i++) {
+    const p = document.createElement('div');
+    p.className = 'particle';
+    p.textContent = emojis[Math.floor(Math.random()*emojis.length)];
+    p.style.left = Math.random()*100 + 'vw';
+    p.style.top = (Math.random()*-50) + 'vh';
+    p.style.setProperty('--dx', (Math.random()*60-30) + 'vw');
+    p.style.animationDuration = (10 + Math.random()*10) + 's';
+    p.style.animationDelay = (Math.random()*5) + 's';
+    p.style.fontSize = (1.2 + Math.random()*1) + 'rem';
+    document.body.appendChild(p);
+    state.particles.push(p);
+  }
+}
+
+/* ============================================================
+   PYRAMIDE 4-3-2-1
+============================================================ */
+function renderPyramide() {
+  const p = document.getElementById('pyramide');
+  p.innerHTML = '';
+  const layout = [4, 3, 2, 1];
+  const etages = ['preh','jungle','futur','sommet'];
+  let idx = 0;
+  layout.forEach((n, niveau) => {
+    const row = document.createElement('div');
+    row.className = 'pyramide-row';
+    row.dataset.etage = etages[niveau];
+    for (let i = 0; i < n; i++) {
+      const b = document.createElement('div');
+      b.className = 'bloc';
+      b.dataset.idx = idx;
+      if (state.blocsAcquis[idx]) {
+        b.classList.add('posed', 'era-'+state.blocsAcquis[idx].era);
+        if (state.blocsAcquis[idx].gold) b.classList.add('gold');
+      }
+      row.appendChild(b);
+      idx++;
+    }
+    p.appendChild(row);
+  });
+}
+
+function poserBloc(era, gold=false) {
+  state.blocsAcquis[state.blocActuel] = { era, gold };
+  // On rend la pyramide AVANT l'animation pour connaître la cible
+  // mais on garde le bloc visuellement "vide" en le retirant temporairement
+  renderPyramide();
+  const blocs = document.querySelectorAll('#pyramide .bloc');
+  const cible = blocs[state.blocActuel];
+  // Retire les classes "posed/gold" pour ne pas montrer le bloc avant l'arrivée du porteur
+  let savedClasses = [];
+  if (cible) {
+    savedClasses = Array.from(cible.classList).filter(c => c.startsWith('era-') || c === 'posed' || c === 'gold');
+    cible.classList.remove(...savedClasses);
+  }
+  // Animation porteur, puis pose du bloc
+  animerCompagnonPorteur(era, cible, () => {
+    if (cible) {
+      cible.classList.add(...savedClasses, 'just-posed');
+    }
+    playThunk();
+    miniConfettiAutour(cible);
+  });
+  document.getElementById('pyramide-progress').textContent = `${state.blocActuel + 1} / 10 blocs`;
+  updateMachineRepair();
+}
+
+function animerCompagnonPorteur(era, cibleEl, done) {
+  if (!cibleEl) { done && done(); return; }
+  const emoji = COMPAGNONS[era].emoji;
+  const porter = document.createElement('div');
+  porter.className = 'porteur';
+  porter.innerHTML = `<span class="porteur-perso">${emoji}</span><span class="porteur-pierre">🪨</span>`;
+  document.body.appendChild(porter);
+
+  const rect = cibleEl.getBoundingClientRect();
+  // Départ depuis le bord droit, hauteur aléatoire (un peu en haut)
+  const startX = window.innerWidth - 60;
+  const startY = window.innerHeight * 0.25;
+  const endX = rect.left + rect.width/2 - 25;
+  const endY = rect.top + rect.height/2 - 20;
+
+  porter.style.left = startX + 'px';
+  porter.style.top  = startY + 'px';
+
+  const anim = porter.animate([
+    { left: startX + 'px', top: startY + 'px',                          opacity: 1, easing: 'ease-in' },
+    { left: endX + 'px',   top: endY + 'px',                            opacity: 1, offset: 0.7 },
+    { left: endX + 'px',   top: (endY + 6) + 'px',                      opacity: 1, offset: 0.85 },
+    { left: (endX - 100) + 'px', top: (endY - 60) + 'px',               opacity: 0 }
+  ], { duration: 1400, easing: 'cubic-bezier(0.4, 0.0, 0.2, 1)' });
+  // Au moment du dépôt (offset 0.7), on déclenche la pose
+  setTimeout(() => done && done(), 1000);
+  anim.onfinish = () => porter.remove();
+}
+
+function updateMachineRepair() {
+  const fait = state.blocsAcquis.filter(b => b).length;
+  const pct = Math.round((fait / state.totalBlocs) * 100);
+  document.getElementById('repair-fill').style.width = pct + '%';
+  document.getElementById('repair-label').textContent = `Machine ${pct} %`;
+  document.getElementById('machine-icone').dataset.repair = fait;
+}
+
+function miniConfettiAutour(el) {
+  if (!el) return;
+  const r = el.getBoundingClientRect();
+  const cx = r.left + r.width/2;
+  const cy = r.top + r.height/2;
+  const couleurs = ['#FFD700','#FF4081','#4CAF50','#2196F3','#9C27B0'];
+  for (let i = 0; i < 14; i++) {
+    const c = document.createElement('div');
+    c.className = 'mini-confetti';
+    c.style.left = cx + 'px';
+    c.style.top = cy + 'px';
+    c.style.background = couleurs[Math.floor(Math.random()*couleurs.length)];
+    c.style.borderRadius = Math.random()>0.5 ? '50%' : '2px';
+    const angle = (Math.PI*2 * i) / 14;
+    const dist = 70 + Math.random()*40;
+    c.style.setProperty('--dx', Math.cos(angle)*dist + 'px');
+    c.style.setProperty('--dy', Math.sin(angle)*dist + 'px');
+    document.body.appendChild(c);
+    setTimeout(() => c.remove(), 1100);
+  }
+}
+
+/* ============================================================
+   RENDU DE L'ÉNIGME
+============================================================ */
+function renderEnigme() {
+  const e = state.enigmeActuelle;
+  const z = document.getElementById('zone-enigme');
+  z.innerHTML = '';
+  if (e._type === 'choix')   renderEnigmeChoix(z, e);
+  else if (e._type === 'fouille') renderEnigmeFouille(z, e);
+  else if (e._type === 'boss')    renderEnigmeBoss(z, e);
+}
+
+/* --- CHOIX --- */
+function renderEnigmeChoix(z, e) {
+  const consigne = document.createElement('div');
+  consigne.className = 'consigne';
+  consigne.textContent = 'Complète la phrase 👇';
+  z.appendChild(consigne);
+
+  const phraseEl = document.createElement('div');
+  phraseEl.className = 'phrase';
+  const motsAvant = decoupeAnime(e.avant);
+  const motsApres = decoupeAnime(e.apres);
+  phraseEl.innerHTML = motsAvant + ' <span class="trou" id="trou"></span> ' + motsApres;
+  z.appendChild(phraseEl);
+
+  const opts = document.createElement('div');
+  opts.className = 'options';
+  const candidates = melanger([e.reponse, ...e.leurres]);
+  candidates.forEach((mot, i) => {
+    const b = document.createElement('button');
+    b.className = 'option-btn';
+    b.textContent = mot;
+    b.style.animationDelay = (0.4 + i*0.1) + 's';
+    b.onclick = () => choisirOption(b, mot);
+    opts.appendChild(b);
+  });
+  z.appendChild(opts);
+}
+
+function decoupeAnime(texte) {
+  // Sépare en mots, applique animation d'entrée, et surligne les indicateurs de temps
+  let i = 0;
+  return texte.split(/(\s+)/).map(token => {
+    if (!token.trim()) return token;
+    const indicateur = INDICATEURS_TEMPS.find(ind =>
+      token.toLowerCase().startsWith(ind.toLowerCase().split(' ')[0])
+    );
+    const delay = (i++ * 0.08) + 's';
+    const classe = indicateur ? 'mot-anim indicateur-temps' : 'mot-anim';
+    return `<span class="${classe}" style="animation-delay:${delay}">${token}</span>`;
+  }).join('');
+}
+
+function choisirOption(btn, mot) {
+  const e = state.enigmeActuelle;
+  document.querySelectorAll('.option-btn').forEach(b => b.classList.add('disabled'));
+  if (mot === e.reponse) {
+    btn.classList.add('correct');
+    const trou = document.getElementById('trou');
+    trou.classList.add('rempli');
+    trou.textContent = mot;
+    succesBloc();
+  } else {
+    btn.classList.add('wrong');
+    const trou = document.getElementById('trou');
+    trou.classList.add('error');
+    setTimeout(() => trou.classList.remove('error'), 500);
+    document.querySelectorAll('.option-btn').forEach(b => { if (!b.classList.contains('wrong')) b.classList.remove('disabled'); });
+    erreurBloc();
+  }
+}
+
+/* --- FOUILLE avec vraie boue à frotter (canvas) --- */
+function renderEnigmeFouille(z, e) {
+  const couleurCible = e.cible === 'verbe' ? 'cible-verbe' : e.cible === 'pronom' ? 'cible-pronom' : 'cible-nom';
+  z.insertAdjacentHTML('beforeend', `<div class="consigne">🔍 Frotte la boue pour révéler les mots !</div>`);
+  z.insertAdjacentHTML('beforeend', `<div class="consigne">Puis trouve <span class="cible-badge ${couleurCible}">${e.cible.toUpperCase()}</span> dans le désordre.</div>`);
+
+  // Mélange les mots + assigne un niveau de boue à chacun.
+  // Bloc 6 = boues 1+2 (douces), Bloc 7 = boues 2+3 (plus dures).
+  const niveauxParBloc = state.blocActuel === 5 ? [1, 2] : [2, 3];
+  const motsMelanges = melanger(e.phrase).map((mot, i) => ({
+    mot,
+    niveau: niveauxParBloc[i % niveauxParBloc.length]
+  }));
+
+  const phraseEl = document.createElement('div');
+  phraseEl.className = 'phrase-fouille';
+  motsMelanges.forEach(({ mot, niveau }) => {
+    const wrap = document.createElement('div');
+    wrap.className = 'mot-fouille-wrap';
+    wrap.dataset.niveau = niveau;
+    const b = document.createElement('button');
+    b.className = 'mot-fouille';
+    b.textContent = mot;
+    b.onclick = () => {
+      if (wrap.classList.contains('revealed')) {
+        motFouilleSelect(b, mot, wrap);
+      } else {
+        // Frotte d'abord !
+        wrap.classList.remove('shaking');
+        void wrap.offsetWidth;
+        wrap.classList.add('shaking');
+        playError();
+      }
+    };
+    wrap.appendChild(b);
+    const canvas = document.createElement('canvas');
+    canvas.className = 'mud-canvas';
+    wrap.appendChild(canvas);
+    phraseEl.appendChild(wrap);
+    requestAnimationFrame(() => initMudCanvas(canvas, wrap, niveau));
+  });
+  z.appendChild(phraseEl);
+}
+
+function initMudCanvas(canvas, wrap, niveau=2) {
+  const r = wrap.getBoundingClientRect();
+  if (r.width === 0) { requestAnimationFrame(() => initMudCanvas(canvas, wrap, niveau)); return; }
+  const cfg = MUD_LEVELS[niveau] || MUD_LEVELS[2];
+  // Rétina-friendly
+  const dpr = window.devicePixelRatio || 1;
+  canvas.width = r.width * dpr;
+  canvas.height = r.height * dpr;
+  canvas.style.width = r.width + 'px';
+  canvas.style.height = r.height + 'px';
+  const ctx = canvas.getContext('2d');
+  ctx.scale(dpr, dpr);
+  // Boue de base
+  const grad = ctx.createRadialGradient(r.width*0.3, r.height*0.4, 5, r.width*0.5, r.height*0.5, r.width*0.7);
+  grad.addColorStop(0, cfg.grad[0]);
+  grad.addColorStop(1, cfg.grad[1]);
+  ctx.fillStyle = grad;
+  ctx.fillRect(0, 0, r.width, r.height);
+  // Texture (taches plus claires/foncées)
+  for (let i = 0; i < cfg.taches; i++) {
+    ctx.beginPath();
+    const rb = 60 + Math.random()*40;
+    const gb = 40 + Math.random()*30;
+    const bb = 20 + Math.random()*20;
+    ctx.fillStyle = `rgba(${rb},${gb},${bb},${0.3+Math.random()*0.5})`;
+    ctx.arc(Math.random()*r.width, Math.random()*r.height, 3+Math.random()*10, 0, Math.PI*2);
+    ctx.fill();
+  }
+  // Cailloux
+  for (let i = 0; i < cfg.cailloux; i++) {
+    ctx.beginPath();
+    ctx.fillStyle = `rgba(${100+Math.random()*40}, ${80+Math.random()*30}, ${50+Math.random()*20}, 0.85)`;
+    ctx.arc(Math.random()*r.width, Math.random()*r.height, 2+Math.random()*4, 0, Math.PI*2);
+    ctx.fill();
+  }
+
+  // Suivi du frottage
+  let isDown = false;
+  let lastPt = null;
+  let erasedRatio = 0;
+  const totalPixels = r.width * r.height;
+  // Compteur estimé : on incrémente à chaque coup de gomme par l'aire d'un disque
+  const brushRadius = Math.max(14, r.width * 0.12);
+  const threshold = cfg.threshold;
+
+  const eventPt = (e) => {
+    const rect = canvas.getBoundingClientRect();
+    const pt = e.touches ? e.touches[0] : e;
+    return { x: pt.clientX - rect.left, y: pt.clientY - rect.top };
+  };
+
+  const eraseAt = (p) => {
+    ctx.globalCompositeOperation = 'destination-out';
+    ctx.beginPath();
+    ctx.arc(p.x, p.y, brushRadius, 0, Math.PI*2);
+    ctx.fill();
+    if (lastPt) {
+      // Trait entre les deux points (frottage continu)
+      ctx.lineWidth = brushRadius * 2;
+      ctx.lineCap = 'round';
+      ctx.strokeStyle = '#000';
+      ctx.beginPath();
+      ctx.moveTo(lastPt.x, lastPt.y);
+      ctx.lineTo(p.x, p.y);
+      ctx.stroke();
+      const d = Math.hypot(p.x - lastPt.x, p.y - lastPt.y);
+      erasedRatio += (d * brushRadius * 2) / totalPixels;
+    } else {
+      erasedRatio += (Math.PI * brushRadius * brushRadius) / totalPixels;
+    }
+    lastPt = p;
+    if (Math.random() < 0.3) playScratch();
+    if (erasedRatio >= threshold) {
+      // On efface tout pour finir proprement et on marque révélé
+      ctx.clearRect(0, 0, r.width, r.height);
+      wrap.classList.add('revealed');
+      // Petit son de "pouf"
+      playTone(660, 0.15, 'triangle', 0.12);
+    }
+  };
+
+  const start = (e) => { isDown = true; lastPt = null; eraseAt(eventPt(e)); e.preventDefault(); };
+  const move  = (e) => { if (!isDown) return; eraseAt(eventPt(e)); e.preventDefault(); };
+  const end   = () => { isDown = false; lastPt = null; };
+
+  canvas.addEventListener('mousedown', start);
+  canvas.addEventListener('mousemove', move);
+  canvas.addEventListener('mouseup', end);
+  canvas.addEventListener('mouseleave', end);
+  canvas.addEventListener('touchstart', start, { passive: false });
+  canvas.addEventListener('touchmove', move, { passive: false });
+  canvas.addEventListener('touchend', end);
+  canvas.addEventListener('touchcancel', end);
+}
+
+function motFouilleSelect(el, mot, wrap) {
+  const e = state.enigmeActuelle;
+  if (mot === e.bonneReponse) {
+    el.classList.add('selection-'+e.cible);
+    document.querySelectorAll('.mot-fouille').forEach(m => m.onclick = null);
+    succesBloc();
+  } else {
+    el.classList.add('wrong-pick');
+    setTimeout(() => el.classList.remove('wrong-pick'), 500);
+    erreurBloc();
+  }
+}
+
+/* --- BOSS (clavier natif : physique ou OS sur mobile) --- */
+function renderEnigmeBoss(z, e) {
+  const guardian = state.blocActuel === 4 ? '🦖' : '👁️';
+  const titreBoss = state.blocActuel === 4 ? "Le T-Rex te défie !" : "Le Gardien suprême t'attend !";
+  z.insertAdjacentHTML('beforeend', `<div class="boss-intro"><span class="boss-emoji">${guardian}</span><br>${titreBoss}</div>`);
+
+  let prompt;
+  if (e.pronom && e.verbe) {
+    // Boss 5 : on précise le temps explicitement
+    prompt = `<span class="indicateur-temps">Maintenant</span>, conjugue : <strong>${e.pronom}</strong> au présent <em>(verbe : <span class="verbe-infinitif">${e.verbe}</span>)</em>`;
+  } else {
+    prompt = `${decoupeAnime(e.avant)} <span class="verbe-infinitif">${e.verbe}</span> ${decoupeAnime(e.apres)}`;
+  }
+  z.insertAdjacentHTML('beforeend', `<div class="boss-prompt">${prompt}</div>`);
+
+  const input = document.createElement('input');
+  input.type = 'text';
+  input.className = 'boss-input';
+  input.id = 'boss-input';
+  input.autocomplete = 'off';
+  input.setAttribute('autocorrect', 'off');
+  input.setAttribute('autocapitalize', 'off');
+  input.spellcheck = false;
+  input.placeholder = 'Tape ta réponse ici…';
+  input.addEventListener('keydown', (ev) => {
+    if (ev.key === 'Enter') { ev.preventDefault(); validerBoss(); }
+  });
+  z.appendChild(input);
+
+  // Petite barre d'accents pour les claviers QWERTY sans accents faciles
+  const accents = document.createElement('div');
+  accents.className = 'aide-accents';
+  ['é','è','ê','à'].forEach(c => {
+    const t = document.createElement('button');
+    t.className = 'touche-accent';
+    t.textContent = c;
+    t.type = 'button';
+    t.onclick = (ev) => { ev.preventDefault(); insererAuCurseur(input, c); };
+    accents.appendChild(t);
+  });
+  z.appendChild(accents);
+
+  const val = document.createElement('button');
+  val.className = 'btn-valider';
+  val.textContent = '✓ Valider ma réponse';
+  val.onclick = validerBoss;
+  z.appendChild(val);
+
+  // Focus après transition d'affichage
+  setTimeout(() => input.focus(), 400);
+}
+
+function insererAuCurseur(input, c) {
+  const start = input.selectionStart ?? input.value.length;
+  const end = input.selectionEnd ?? input.value.length;
+  input.value = input.value.slice(0, start) + c + input.value.slice(end);
+  input.focus();
+  const pos = start + c.length;
+  try { input.setSelectionRange(pos, pos); } catch(e) {}
+  playKeystroke();
+}
+
+function validerBoss() {
+  const input = document.getElementById('boss-input');
+  const v = (input.value || '').trim().toLowerCase();
+  const e = state.enigmeActuelle;
+  const ref = e.reponse.toLowerCase();
+  if (!v) {
+    afficherIndice("Écris d'abord ta réponse ✍️");
+    return;
+  }
+  if (v === ref) {
+    input.classList.add('success');
+    input.disabled = true;
+    succesBloc();
+    return;
+  }
+  if (sansAccents(v) === sansAccents(ref)) {
+    input.classList.add('error');
+    setTimeout(() => input.classList.remove('error'), 500);
+    afficherIndice("Presque ! Regarde bien les accents 👀");
+    playError();
+    state.erreursBloc++;
+    if (state.erreursBloc >= 3) revelerReponse();
+    return;
+  }
+  input.classList.add('error');
+  setTimeout(() => input.classList.remove('error'), 500);
+  erreurBloc();
+}
+function sansAccents(s) { return s.normalize('NFD').replace(/[̀-ͯ]/g, ''); }
+
+/* ============================================================
+   SUCCÈS / ERREUR PROGRESSIVE
+============================================================ */
+function succesBloc() {
+  playSuccess();
+  showFeedback('⭐');
+  const era = state.enigmeActuelle.era;
+  const estBoss = state.enigmeActuelle._type === 'boss';
+  // Bloc d'or = aucune erreur sur ce bloc
+  const gold = state.erreursBloc === 0;
+  poserBloc(era, gold);
+  direCompagnon(estBoss ? 'succes_boss' : 'succes', { excited: true });
+  setTimeout(() => { state.blocActuel++; prochainBloc(); }, 2400);
+}
+
+function erreurBloc() {
+  state.erreursBloc++;
+  playError();
+  if (state.erreursBloc === 1) {
+    showFeedback('💪');
+    direCompagnon('erreur1', { sad: true });
+  } else if (state.erreursBloc === 2) {
+    showFeedback('💡');
+    direCompagnon('erreur2');
+    setTimeout(() => {
+      surlignerIndicateurTemps();
+      afficherIndice(state.enigmeActuelle.indice || "Regarde bien les mots de temps !");
+      playHint();
+    }, 200);
+  } else {
+    revelerReponse();
+  }
+}
+
+function revelerReponse() {
+  const e = state.enigmeActuelle;
+  const bonne = e.reponse || e.bonneReponse;
+  direCompagnon('reveler');
+  afficherIndice(`La bonne réponse était : « ${bonne} ». On passe au bloc suivant ! 🌈`);
+  if (e._type === 'choix') {
+    document.querySelectorAll('.option-btn').forEach(b => {
+      if (b.textContent === bonne) b.classList.add('correct');
+      else b.classList.add('disabled');
+    });
+    const trou = document.getElementById('trou');
+    if (trou) { trou.classList.add('rempli'); trou.textContent = bonne; }
+  } else if (e._type === 'fouille') {
+    document.querySelectorAll('.mot-fouille-wrap').forEach(w => {
+      w.classList.add('revealed');
+      const btn = w.querySelector('.mot-fouille');
+      if (btn && btn.textContent === bonne) btn.classList.add('selection-'+e.cible);
+      if (btn) btn.onclick = null;
+    });
+  } else if (e._type === 'boss') {
+    const input = document.getElementById('boss-input');
+    if (input) { input.value = bonne; input.classList.add('success'); input.disabled = true; }
+  }
+  poserBloc(state.enigmeActuelle.era, false);
+  setTimeout(() => { state.blocActuel++; prochainBloc(); }, 3200);
+}
+
+function afficherIndice(texte) {
+  document.querySelectorAll('.bulle-indice').forEach(b => b.remove());
+  const bulle = document.createElement('div');
+  bulle.className = 'bulle-indice';
+  bulle.textContent = texte;
+  document.getElementById('zone-enigme').appendChild(bulle);
+}
+
+function surlignerIndicateurTemps() {
+  document.querySelectorAll('.indicateur-temps').forEach(el => el.classList.add('surligne'));
+}
+
+function showFeedback(emoji) {
+  const f = document.getElementById('feedback');
+  const e = document.getElementById('feedback-emoji');
+  e.textContent = emoji;
+  f.classList.remove('show');
+  void f.offsetWidth;
+  f.classList.add('show');
+  setTimeout(() => f.classList.remove('show'), 1500);
+}
+
+/* ============================================================
+   VICTOIRE + CONFETTIS
+============================================================ */
+function ecranVictoire() {
+  arreterParticules();
+  // Calcule le titre selon le nombre de blocs d'or
+  const golds = state.blocsAcquis.filter(b => b && b.gold).length;
+  let titre, medaille, msg;
+  if (golds === 10)    { titre = "Légende Dorée";   medaille = "🏆"; msg = "ZÉRO faute ! Tu es une vraie légende du temps ! 🌟"; }
+  else if (golds === 9){ titre = "Légende Dorée";   medaille = "🏆"; msg = "Quasi sans-faute, magnifique !"; }
+  else if (golds >= 6) { titre = "Maître du Temps"; medaille = "👑"; msg = "Une maîtrise impressionnante !"; }
+  else if (golds >= 3) { titre = "Exploratrice";    medaille = "⭐"; msg = "Tu as bien exploré toutes les époques !"; }
+  else                 { titre = "Aventurière";     medaille = "🌱"; msg = "Tu as réparé la machine, bravo !"; }
+  document.getElementById('victory-titre').innerHTML = `${medaille} ${titre} ${medaille}`;
+  document.getElementById('victory-detail').innerHTML = `<strong>${golds} / 10</strong> blocs d'or — ${msg}`;
+  montrer('screen-victory');
+  playVictory();
+  lancerConfettis();
+}
+function lancerConfettis() {
+  const couleurs = ['#FF4081','#FFD700','#4CAF50','#2196F3','#9C27B0','#FF9800'];
+  for (let i = 0; i < 100; i++) {
+    setTimeout(() => {
+      const c = document.createElement('div');
+      c.className = 'confetti';
+      c.style.left = Math.random()*100 + 'vw';
+      c.style.background = couleurs[Math.floor(Math.random()*couleurs.length)];
+      c.style.animationDuration = (2 + Math.random()*2) + 's';
+      c.style.borderRadius = Math.random()>0.5 ? '50%' : '2px';
+      document.body.appendChild(c);
+      setTimeout(() => c.remove(), 4500);
+    }, i*40);
+  }
+}
+
+/* ============================================================
+   UTILS
+============================================================ */
+function melanger(arr) {
+  const a = [...arr];
+  for (let i = a.length-1; i > 0; i--) {
+    const j = Math.floor(Math.random()*(i+1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
+</script>
+
+</body>
+</html>

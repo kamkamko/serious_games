@@ -1,0 +1,2532 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<title>Vétérinaire en Herbe 🐾</title>
+<style>
+  /* ===== Réinitialisation et base ===== */
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    height: 100%;
+    font-family: 'Comic Sans MS', 'Trebuchet MS', sans-serif;
+    background: linear-gradient(135deg, #ffe6f0 0%, #e6f7ff 50%, #fff5e6 100%);
+    color: #3d2b56;
+    overflow-x: hidden;
+  }
+  body {
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 20px;
+  }
+
+  /* ===== Écrans ===== */
+  .screen {
+    display: none;
+    width: 100%;
+    max-width: 1280px;
+    animation: fadeIn 0.5s ease-out;
+  }
+  .screen.active { display: block; }
+
+  @keyframes fadeIn {
+    from { opacity: 0; transform: translateY(10px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  /* ===== Titres et textes ===== */
+  h1 {
+    font-size: 56px;
+    text-align: center;
+    color: #ff6b9d;
+    text-shadow: 3px 3px 0 #fff, 6px 6px 0 rgba(255, 107, 157, 0.2);
+    margin: 20px 0;
+  }
+  h2 {
+    font-size: 36px;
+    text-align: center;
+    color: #6a4c9c;
+    margin: 20px 0;
+  }
+  h3 { font-size: 26px; color: #6a4c9c; }
+  p { font-size: 22px; line-height: 1.5; }
+
+  /* ===== Boutons ===== */
+  .btn {
+    display: inline-block;
+    font-family: inherit;
+    font-size: 24px;
+    font-weight: bold;
+    padding: 18px 36px;
+    border: none;
+    border-radius: 50px;
+    background: linear-gradient(135deg, #ff9ec7 0%, #ff6b9d 100%);
+    color: #fff;
+    cursor: pointer;
+    box-shadow: 0 6px 0 #d14878, 0 10px 20px rgba(0,0,0,0.15);
+    transition: transform 0.15s, box-shadow 0.15s;
+    margin: 10px;
+  }
+  .btn:hover { transform: translateY(-2px); box-shadow: 0 8px 0 #d14878, 0 12px 24px rgba(0,0,0,0.2); }
+  .btn:active { transform: translateY(4px); box-shadow: 0 2px 0 #d14878, 0 4px 10px rgba(0,0,0,0.15); }
+  .btn:disabled { background: #ccc; box-shadow: 0 6px 0 #999; cursor: not-allowed; opacity: 0.6; }
+  .btn-secondary {
+    background: linear-gradient(135deg, #a3d8ff 0%, #6cb6ff 100%);
+    box-shadow: 0 6px 0 #4a8bd1, 0 10px 20px rgba(0,0,0,0.15);
+  }
+  .btn-secondary:hover { box-shadow: 0 8px 0 #4a8bd1, 0 12px 24px rgba(0,0,0,0.2); }
+  .btn-secondary:active { box-shadow: 0 2px 0 #4a8bd1, 0 4px 10px rgba(0,0,0,0.15); }
+  .btn-green {
+    background: linear-gradient(135deg, #b6e8a3 0%, #7cc96b 100%);
+    box-shadow: 0 6px 0 #5a9b4a, 0 10px 20px rgba(0,0,0,0.15);
+  }
+  .btn-green:hover { box-shadow: 0 8px 0 #5a9b4a, 0 12px 24px rgba(0,0,0,0.2); }
+  .btn-green:active { box-shadow: 0 2px 0 #5a9b4a, 0 4px 10px rgba(0,0,0,0.15); }
+
+  /* ===== Écran d'accueil ===== */
+  #screen-home {
+    text-align: center;
+    padding-top: 60px;
+  }
+  #screen-home .logo {
+    font-size: 140px;
+    margin: 20px;
+    animation: bounce 2s infinite;
+  }
+  #screen-home .subtitle {
+    font-size: 28px;
+    color: #6a4c9c;
+    margin-bottom: 40px;
+  }
+  @keyframes bounce {
+    0%, 100% { transform: translateY(0); }
+    50% { transform: translateY(-20px); }
+  }
+
+  /* ===== Création de personnage ===== */
+  #screen-create {
+    text-align: center;
+    padding-top: 40px;
+  }
+  #screen-create input {
+    font-family: inherit;
+    font-size: 28px;
+    padding: 15px 25px;
+    border: 4px solid #ff9ec7;
+    border-radius: 25px;
+    text-align: center;
+    margin: 20px;
+    width: 320px;
+    background: #fff;
+  }
+  #screen-create input:focus { outline: none; border-color: #ff6b9d; }
+  .color-choices {
+    display: flex;
+    justify-content: center;
+    gap: 30px;
+    margin: 30px 0;
+  }
+  .color-choice {
+    width: 90px;
+    height: 90px;
+    border-radius: 50%;
+    cursor: pointer;
+    border: 5px solid #fff;
+    box-shadow: 0 4px 10px rgba(0,0,0,0.2);
+    transition: transform 0.2s;
+  }
+  .color-choice:hover { transform: scale(1.1); }
+  .color-choice.selected {
+    border-color: #3d2b56;
+    transform: scale(1.15);
+  }
+
+  /* ===== Carte du monde ===== */
+  #screen-map {
+    padding: 20px;
+  }
+  .map-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 30px;
+    flex-wrap: wrap;
+  }
+  .player-info {
+    background: #fff;
+    border-radius: 25px;
+    padding: 15px 25px;
+    box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+    font-size: 22px;
+    display: flex;
+    align-items: center;
+    gap: 15px;
+  }
+  .player-avatar {
+    width: 50px;
+    height: 50px;
+    border-radius: 50%;
+    border: 3px solid #fff;
+    box-shadow: 0 2px 5px rgba(0,0,0,0.2);
+  }
+  .biomes-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+    gap: 25px;
+    padding: 20px 0;
+  }
+  .biome-card {
+    background: #fff;
+    border-radius: 30px;
+    padding: 30px 20px;
+    text-align: center;
+    cursor: pointer;
+    box-shadow: 0 8px 20px rgba(0,0,0,0.1);
+    transition: transform 0.2s, box-shadow 0.2s;
+    border: 4px solid transparent;
+    position: relative;
+  }
+  .biome-card:hover:not(.locked) {
+    transform: translateY(-8px);
+    box-shadow: 0 15px 30px rgba(0,0,0,0.15);
+    border-color: #ff9ec7;
+  }
+  .biome-card.locked {
+    opacity: 0.55;
+    cursor: not-allowed;
+    filter: grayscale(0.4);
+  }
+  .biome-card.mastered { border-color: #7cc96b; }
+  .biome-emoji { font-size: 90px; margin-bottom: 10px; }
+  .biome-name { font-size: 26px; font-weight: bold; color: #6a4c9c; }
+  .biome-status { font-size: 18px; margin-top: 10px; color: #888; }
+  .biome-card.mastered .biome-status { color: #5a9b4a; font-weight: bold; }
+  .biome-progress-bar {
+    margin-top: 15px;
+    background: #f0eaf7;
+    height: 12px;
+    border-radius: 10px;
+    overflow: hidden;
+  }
+  .biome-progress-fill {
+    height: 100%;
+    background: linear-gradient(90deg, #ff9ec7, #ff6b9d);
+    transition: width 0.5s;
+  }
+  .biome-card.mastered .biome-progress-fill {
+    background: linear-gradient(90deg, #b6e8a3, #7cc96b);
+  }
+
+  /* ===== Sélection de zone ===== */
+  #screen-zones {
+    padding: 20px;
+    text-align: center;
+  }
+  .zones-container {
+    display: flex;
+    justify-content: center;
+    gap: 40px;
+    flex-wrap: wrap;
+    margin: 40px 0;
+  }
+  .zone-card {
+    background: #fff;
+    border-radius: 30px;
+    padding: 40px;
+    width: 360px;
+    box-shadow: 0 8px 20px rgba(0,0,0,0.1);
+    cursor: pointer;
+    transition: transform 0.2s;
+    border: 5px solid transparent;
+  }
+  .zone-card:hover:not(.locked) {
+    transform: translateY(-8px);
+    border-color: #ff9ec7;
+  }
+  .zone-card.locked { opacity: 0.55; cursor: not-allowed; }
+  .zone-card.junior { border-color: #a3d8ff; }
+  .zone-card.expert { border-color: #ffb380; }
+  .zone-title { font-size: 32px; color: #6a4c9c; margin-bottom: 15px; }
+  .zone-table { font-size: 48px; color: #ff6b9d; margin: 15px 0; font-weight: bold; }
+  .zone-progress { font-size: 24px; margin: 15px 0; }
+  .zone-icon { font-size: 70px; }
+
+  /* ===== Session de jeu ===== */
+  #screen-game {
+    text-align: center;
+    padding: 20px;
+  }
+  .game-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 20px;
+    background: #fff;
+    border-radius: 20px;
+    padding: 15px 25px;
+    box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+  }
+  .session-counter {
+    font-size: 24px;
+    color: #6a4c9c;
+    font-weight: bold;
+  }
+  .progress-bar {
+    flex: 1;
+    margin: 0 30px;
+    height: 20px;
+    background: #f0eaf7;
+    border-radius: 15px;
+    overflow: hidden;
+  }
+  .progress-fill {
+    height: 100%;
+    background: linear-gradient(90deg, #ff9ec7, #ff6b9d);
+    transition: width 0.5s;
+    border-radius: 15px;
+  }
+  .animal-area {
+    background: #fff;
+    border-radius: 30px;
+    padding: 40px;
+    margin: 20px 0;
+    box-shadow: 0 8px 20px rgba(0,0,0,0.1);
+    min-height: 280px;
+    position: relative;
+  }
+  .animal-area.urgence {
+    background: linear-gradient(135deg, #ffe6e6 0%, #ffcccc 100%);
+    border: 5px dashed #ff4444;
+    animation: pulse-urgence 1.5s infinite;
+  }
+  @keyframes pulse-urgence {
+    0%, 100% { box-shadow: 0 0 30px rgba(255, 68, 68, 0.3); }
+    50% { box-shadow: 0 0 50px rgba(255, 68, 68, 0.6); }
+  }
+  .urgence-banner {
+    font-size: 32px;
+    color: #ff4444;
+    font-weight: bold;
+    margin-bottom: 15px;
+    animation: shake 0.5s infinite;
+  }
+  @keyframes shake {
+    0%, 100% { transform: translateX(0); }
+    25% { transform: translateX(-5px); }
+    75% { transform: translateX(5px); }
+  }
+  .animal-emoji {
+    font-size: 130px;
+    display: inline-block;
+    animation: sway 2s ease-in-out infinite;
+  }
+  .animal-emoji.sad { filter: grayscale(0.3) brightness(0.95); }
+  .animal-emoji.happy { animation: jump 0.6s ease-out 3; }
+  .animal-emoji.shake { animation: shake-anim 0.5s; }
+  @keyframes sway {
+    0%, 100% { transform: rotate(-3deg); }
+    50% { transform: rotate(3deg); }
+  }
+  @keyframes jump {
+    0%, 100% { transform: translateY(0); }
+    50% { transform: translateY(-50px) scale(1.15); }
+  }
+  @keyframes shake-anim {
+    0%, 100% { transform: translateX(0); }
+    20% { transform: translateX(-15px); }
+    40% { transform: translateX(15px); }
+    60% { transform: translateX(-10px); }
+    80% { transform: translateX(10px); }
+  }
+  .bandage {
+    position: absolute;
+    font-size: 50px;
+    top: 30px;
+    right: 30%;
+    transform: rotate(20deg);
+  }
+  .dialogue {
+    background: #fffaf0;
+    border-radius: 25px;
+    padding: 20px 30px;
+    margin: 20px auto;
+    font-size: 24px;
+    color: #6a4c9c;
+    max-width: 600px;
+    border: 3px solid #ffd4a3;
+    position: relative;
+  }
+  .dialogue::before {
+    content: '';
+    position: absolute;
+    top: -15px;
+    left: 50%;
+    transform: translateX(-50%);
+    border-left: 15px solid transparent;
+    border-right: 15px solid transparent;
+    border-bottom: 15px solid #ffd4a3;
+  }
+  .question {
+    font-size: 72px;
+    font-weight: bold;
+    color: #3d2b56;
+    margin: 30px 0;
+    letter-spacing: 5px;
+  }
+  .answers-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 20px;
+    max-width: 600px;
+    margin: 20px auto;
+  }
+  .answer-btn {
+    font-family: inherit;
+    font-size: 38px;
+    font-weight: bold;
+    padding: 25px;
+    border: none;
+    border-radius: 25px;
+    background: linear-gradient(135deg, #fff 0%, #f9f0ff 100%);
+    color: #3d2b56;
+    cursor: pointer;
+    box-shadow: 0 6px 0 #d4c5e8, 0 10px 20px rgba(0,0,0,0.1);
+    transition: transform 0.15s, box-shadow 0.15s;
+    border: 3px solid #d4c5e8;
+  }
+  .answer-btn:hover:not(:disabled) {
+    transform: translateY(-3px);
+    border-color: #ff9ec7;
+  }
+  .answer-btn:active:not(:disabled) {
+    transform: translateY(3px);
+    box-shadow: 0 3px 0 #d4c5e8;
+  }
+  .answer-btn.correct {
+    background: linear-gradient(135deg, #b6e8a3 0%, #7cc96b 100%) !important;
+    color: #fff;
+    border-color: #5a9b4a;
+    animation: correct-flash 0.6s;
+  }
+  .answer-btn.wrong {
+    background: linear-gradient(135deg, #ffb0b0 0%, #ff7878 100%) !important;
+    color: #fff;
+    border-color: #d14848;
+    animation: shake-anim 0.5s;
+  }
+  @keyframes correct-flash {
+    0%, 100% { transform: scale(1); }
+    50% { transform: scale(1.15); }
+  }
+  /* ===== Mode saisie clavier (quand un chiffre > 5) ===== */
+  .answer-input-container {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: 25px;
+    margin: 25px auto;
+    flex-wrap: wrap;
+  }
+  .answer-input {
+    font-family: inherit;
+    font-size: 56px;
+    font-weight: bold;
+    padding: 15px 25px;
+    border: 5px solid #ff9ec7;
+    border-radius: 25px;
+    width: 200px;
+    text-align: center;
+    background: #fff;
+    color: #3d2b56;
+    box-shadow: 0 4px 0 #d4a3bc, 0 6px 15px rgba(0,0,0,0.1);
+  }
+  .answer-input:focus {
+    outline: none;
+    border-color: #ff6b9d;
+    box-shadow: 0 4px 0 #d4a3bc, 0 0 0 5px rgba(255,107,157,0.25);
+  }
+  .answer-input.wrong-input {
+    animation: shake-anim 0.5s;
+    border-color: #d14848;
+    background: #ffe6e6;
+  }
+  .answer-input.correct-input {
+    background: linear-gradient(135deg, #b6e8a3 0%, #7cc96b 100%);
+    color: #fff;
+    border-color: #5a9b4a;
+    animation: correct-flash 0.6s;
+  }
+  /* Masquer les flèches du input number */
+  .answer-input::-webkit-outer-spin-button,
+  .answer-input::-webkit-inner-spin-button {
+    -webkit-appearance: none;
+    margin: 0;
+  }
+  .answer-input { -moz-appearance: textfield; }
+
+  /* ===== Mode BOSS ===== */
+  .animal-area.boss-mode {
+    background: linear-gradient(135deg, #2c1d4d 0%, #4a3b7d 50%, #2c1d4d 100%);
+    border: 5px solid #ffd700;
+    box-shadow: 0 0 60px rgba(255, 215, 0, 0.6), inset 0 0 30px rgba(255, 215, 0, 0.1);
+    animation: boss-glow 2s ease-in-out infinite;
+  }
+  @keyframes boss-glow {
+    0%, 100% { box-shadow: 0 0 60px rgba(255, 215, 0, 0.6), inset 0 0 30px rgba(255, 215, 0, 0.1); }
+    50% { box-shadow: 0 0 90px rgba(255, 215, 0, 0.9), inset 0 0 40px rgba(255, 215, 0, 0.2); }
+  }
+  .animal-area.boss-mode .dialogue {
+    background: #fff5e6;
+    border-color: #ffd700;
+    color: #3d2b56;
+    font-weight: bold;
+    font-size: 26px;
+  }
+  .animal-area.boss-mode .dialogue::before { border-bottom-color: #ffd700; }
+  .boss-banner {
+    font-size: 38px;
+    color: #ffd700;
+    font-weight: bold;
+    text-shadow: 2px 2px 6px rgba(0,0,0,0.6), 0 0 20px rgba(255, 215, 0, 0.5);
+    animation: boss-pulse 1s infinite;
+    margin-bottom: 15px;
+  }
+  .animal-area.boss-mode .animal-emoji {
+    font-size: 180px;
+    filter: drop-shadow(0 0 25px gold);
+    animation: boss-sway 1.8s ease-in-out infinite;
+  }
+  @keyframes boss-pulse {
+    0%, 100% { transform: scale(1); }
+    50% { transform: scale(1.08); }
+  }
+  @keyframes boss-sway {
+    0%, 100% { transform: rotate(-5deg) scale(1); }
+    50% { transform: rotate(5deg) scale(1.05); }
+  }
+  .boss-equation {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: 18px;
+    margin: 30px auto;
+    flex-wrap: wrap;
+  }
+  .boss-input {
+    font-family: inherit;
+    font-size: 52px;
+    font-weight: bold;
+    padding: 15px 20px;
+    border: 5px solid #ffd700;
+    border-radius: 25px;
+    width: 140px;
+    text-align: center;
+    background: #fff;
+    color: #3d2b56;
+    box-shadow: 0 4px 0 #c9a900, 0 6px 15px rgba(0,0,0,0.15);
+  }
+  .boss-input:focus {
+    outline: none;
+    border-color: #ffaa00;
+    box-shadow: 0 4px 0 #c9a900, 0 0 0 5px rgba(255, 170, 0, 0.4);
+  }
+  .boss-input.wrong-input {
+    animation: shake-anim 0.5s;
+    border-color: #d14848;
+    background: #ffe6e6;
+  }
+  .boss-input.correct-input {
+    background: linear-gradient(135deg, #b6e8a3 0%, #7cc96b 100%);
+    color: #fff;
+    border-color: #5a9b4a;
+    box-shadow: 0 4px 0 #5a9b4a, 0 6px 15px rgba(0,0,0,0.15);
+    animation: correct-flash 0.6s;
+  }
+  .boss-input::-webkit-outer-spin-button,
+  .boss-input::-webkit-inner-spin-button {
+    -webkit-appearance: none;
+    margin: 0;
+  }
+  .boss-input { -moz-appearance: textfield; }
+  .boss-operator {
+    font-size: 56px;
+    font-weight: bold;
+    color: #ffd700;
+    text-shadow: 2px 2px 4px rgba(0,0,0,0.3);
+  }
+  .biome-boss-badge, .zone-boss-badge {
+    color: #ff8c00;
+    font-weight: bold;
+  }
+
+  /* ===== Quiz inversé ===== */
+  .inverse-banner {
+    font-size: 28px;
+    color: #5b46a0;
+    font-weight: bold;
+    margin-bottom: 15px;
+    background: linear-gradient(135deg, #e8d8ff 0%, #c5a5ff 100%);
+    padding: 10px 25px;
+    border-radius: 20px;
+    display: inline-block;
+    border: 3px solid #a47bf0;
+  }
+  .inverse-result {
+    font-size: 52px;
+    font-weight: bold;
+    padding: 15px 30px;
+    border: 5px solid #a47bf0;
+    border-radius: 25px;
+    background: linear-gradient(135deg, #f0e6ff 0%, #d4b8ff 100%);
+    color: #3d2b56;
+    box-shadow: 0 4px 0 #8c5dd1, 0 6px 15px rgba(0,0,0,0.1);
+    min-width: 140px;
+  }
+  .animal-area.inverse-mode {
+    background: linear-gradient(135deg, #f5edff 0%, #e8d8ff 100%);
+    border: 4px dashed #a47bf0;
+  }
+  .revision-tag {
+    display: inline-block;
+    font-size: 16px;
+    color: #6a4c9c;
+    background: #fff5e6;
+    border: 2px solid #ffd4a3;
+    border-radius: 15px;
+    padding: 4px 12px;
+    margin-left: 10px;
+    vertical-align: middle;
+  }
+
+  /* ===== Badges & notifications ===== */
+  .badge-notification {
+    position: fixed;
+    top: 30px;
+    right: -400px;
+    background: linear-gradient(135deg, #fff 0%, #fff5e6 100%);
+    border: 4px solid #ffd700;
+    border-radius: 25px;
+    padding: 15px 25px;
+    box-shadow: 0 10px 30px rgba(0,0,0,0.25), 0 0 30px rgba(255, 215, 0, 0.4);
+    display: flex;
+    align-items: center;
+    gap: 20px;
+    transition: right 0.5s ease-out;
+    z-index: 10000;
+    max-width: 380px;
+  }
+  .badge-notification.badge-show { right: 30px; }
+  .badge-notification .badge-emoji {
+    font-size: 56px;
+    animation: badge-pulse 1s ease-in-out infinite;
+  }
+  @keyframes badge-pulse {
+    0%, 100% { transform: scale(1) rotate(-5deg); }
+    50% { transform: scale(1.15) rotate(5deg); }
+  }
+
+  .badges-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+    gap: 15px;
+    margin: 15px 0;
+  }
+  .badge-card {
+    background: linear-gradient(135deg, #fff 0%, #fff5e6 100%);
+    border: 3px solid #ffd700;
+    border-radius: 20px;
+    padding: 15px 10px;
+    text-align: center;
+    box-shadow: 0 4px 10px rgba(0,0,0,0.08);
+    transition: transform 0.2s;
+  }
+  .badge-card:hover { transform: translateY(-4px) rotate(-2deg); }
+  .badge-card.locked {
+    background: #f5f5f5;
+    border-color: #ddd;
+    filter: grayscale(1);
+    opacity: 0.55;
+  }
+  .badge-card .badge-emoji-big { font-size: 50px; }
+  .badge-card .badge-nom { font-size: 16px; font-weight: bold; color: #6a4c9c; margin-top: 5px; }
+  .badge-card .badge-desc { font-size: 13px; color: #888; margin-top: 3px; }
+
+  /* ===== Stats ===== */
+  .stats-section {
+    background: #fff;
+    border-radius: 25px;
+    padding: 25px;
+    margin: 20px 0;
+    box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+  }
+  .stats-section h3 { color: #6a4c9c; margin-bottom: 15px; font-size: 24px; }
+  .stat-table-row {
+    display: flex;
+    align-items: center;
+    padding: 10px 5px;
+    border-bottom: 1px solid #f0eaf7;
+    gap: 15px;
+  }
+  .stat-table-row:last-child { border-bottom: none; }
+  .stat-label { font-size: 22px; font-weight: bold; color: #6a4c9c; min-width: 80px; }
+  .stat-stars { font-size: 20px; min-width: 130px; letter-spacing: 2px; }
+  .stat-bar {
+    flex: 1;
+    height: 14px;
+    background: #f0eaf7;
+    border-radius: 10px;
+    overflow: hidden;
+  }
+  .stat-bar-fill {
+    height: 100%;
+    background: linear-gradient(90deg, #ff9ec7, #ff6b9d);
+    transition: width 0.5s;
+  }
+  .stat-text { font-size: 16px; color: #888; min-width: 80px; text-align: right; }
+
+  /* ===== Décorations refuge ===== */
+  .decorations-row {
+    display: flex;
+    gap: 10px;
+    flex-wrap: wrap;
+    margin: 10px 0 15px 0;
+    padding: 10px;
+    background: linear-gradient(135deg, #fff9e6 0%, #ffefc7 100%);
+    border-radius: 15px;
+    border: 2px dashed #ffd700;
+  }
+  .deco-item {
+    font-size: 40px;
+    animation: float 3s ease-in-out infinite;
+  }
+  .deco-item:nth-child(odd) { animation-delay: 0.5s; }
+  .deco-item:nth-child(3n) { animation-delay: 1s; }
+  @keyframes float {
+    0%, 100% { transform: translateY(0) rotate(-5deg); }
+    50% { transform: translateY(-8px) rotate(5deg); }
+  }
+
+  /* ===== Mode pratique ===== */
+  #screen-practice-setup {
+    padding: 20px;
+    text-align: center;
+  }
+  .practice-card {
+    background: #fff;
+    border-radius: 30px;
+    padding: 40px;
+    max-width: 600px;
+    margin: 30px auto;
+    box-shadow: 0 8px 25px rgba(0,0,0,0.1);
+  }
+  .practice-tables {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 12px;
+    margin: 20px 0;
+  }
+  .practice-table-btn {
+    font-family: inherit;
+    font-size: 28px;
+    font-weight: bold;
+    padding: 20px;
+    border: 4px solid #a3d8ff;
+    background: #fff;
+    border-radius: 20px;
+    cursor: pointer;
+    color: #6a4c9c;
+    transition: transform 0.15s;
+    box-shadow: 0 4px 0 #6cb6ff;
+  }
+  .practice-table-btn:hover {
+    transform: translateY(-2px);
+    border-color: #6cb6ff;
+    background: #f0f7ff;
+  }
+  .practice-table-btn.selected {
+    background: linear-gradient(135deg, #6cb6ff 0%, #4a8bd1 100%);
+    color: #fff;
+    border-color: #4a8bd1;
+  }
+  .practice-mode-tag {
+    position: absolute;
+    top: 80px;
+    right: 30px;
+    background: linear-gradient(135deg, #b6e8a3 0%, #7cc96b 100%);
+    color: #fff;
+    padding: 8px 18px;
+    border-radius: 20px;
+    font-size: 18px;
+    font-weight: bold;
+    box-shadow: 0 4px 10px rgba(0,0,0,0.15);
+    z-index: 100;
+  }
+
+  .feedback-message {
+    font-size: 32px;
+    margin: 20px 0;
+    min-height: 50px;
+    font-weight: bold;
+  }
+  .feedback-message.success { color: #5a9b4a; }
+  .feedback-message.error { color: #d14848; }
+  .feedback-message.hint { color: #6a4c9c; font-size: 26px; }
+
+  /* ===== Refuge ===== */
+  #screen-refuge {
+    padding: 20px;
+  }
+  .refuge-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 30px;
+  }
+  .refuge-stats {
+    background: #fff;
+    border-radius: 25px;
+    padding: 20px 30px;
+    text-align: center;
+    box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+    font-size: 26px;
+    color: #6a4c9c;
+    margin-bottom: 30px;
+  }
+  .refuge-stats strong { color: #ff6b9d; font-size: 40px; }
+  .refuge-biome {
+    background: #fff;
+    border-radius: 25px;
+    padding: 25px;
+    margin: 20px 0;
+    box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+  }
+  .refuge-biome-title {
+    font-size: 28px;
+    color: #6a4c9c;
+    margin-bottom: 15px;
+  }
+  .refuge-animals {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 15px;
+    padding: 10px 0;
+  }
+  .refuge-animal {
+    background: linear-gradient(135deg, #fff5fa 0%, #f0f7ff 100%);
+    border-radius: 20px;
+    padding: 15px;
+    text-align: center;
+    min-width: 110px;
+    border: 2px solid #ffd4e5;
+    transition: transform 0.2s;
+  }
+  .refuge-animal:hover { transform: scale(1.1) rotate(-3deg); }
+  .refuge-animal .emoji { font-size: 60px; display: block; }
+  .refuge-animal .name {
+    font-size: 16px;
+    color: #6a4c9c;
+    margin-top: 5px;
+  }
+  .refuge-animal input {
+    font-family: inherit;
+    font-size: 14px;
+    padding: 5px 8px;
+    border: 2px solid #ffd4e5;
+    border-radius: 10px;
+    width: 100px;
+    text-align: center;
+    margin-top: 5px;
+  }
+  .refuge-animal input:focus { outline: none; border-color: #ff6b9d; }
+  .refuge-biome-empty {
+    color: #999;
+    font-style: italic;
+    padding: 10px;
+  }
+
+  /* ===== Écran fin de session ===== */
+  #screen-end {
+    text-align: center;
+    padding: 40px 20px;
+  }
+  .end-celebration {
+    font-size: 100px;
+    margin: 20px;
+    animation: celebrate 1s infinite;
+  }
+  @keyframes celebrate {
+    0%, 100% { transform: scale(1) rotate(0deg); }
+    25% { transform: scale(1.1) rotate(-5deg); }
+    75% { transform: scale(1.1) rotate(5deg); }
+  }
+  .saved-animals-dance {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 20px;
+    margin: 30px 0;
+  }
+  .dancing-animal {
+    font-size: 70px;
+    display: inline-block;
+    animation: dance 1s ease-in-out infinite;
+  }
+  .dancing-animal:nth-child(odd) { animation-delay: 0.2s; }
+  .dancing-animal:nth-child(3n) { animation-delay: 0.4s; }
+  @keyframes dance {
+    0%, 100% { transform: translateY(0) rotate(-10deg); }
+    50% { transform: translateY(-20px) rotate(10deg); }
+  }
+
+  /* ===== Effets ===== */
+  .sparkles {
+    position: fixed;
+    pointer-events: none;
+    top: 0; left: 0; width: 100%; height: 100%;
+    z-index: 9999;
+  }
+  .sparkle {
+    position: absolute;
+    font-size: 30px;
+    animation: sparkle-anim 1s ease-out forwards;
+  }
+  @keyframes sparkle-anim {
+    0% { opacity: 1; transform: translateY(0) scale(0); }
+    50% { opacity: 1; transform: translateY(-100px) scale(1.2); }
+    100% { opacity: 0; transform: translateY(-200px) scale(0.5); }
+  }
+</style>
+</head>
+<body>
+
+<!-- ============================================================ -->
+<!-- ÉCRAN D'ACCUEIL                                              -->
+<!-- ============================================================ -->
+<div id="screen-home" class="screen active">
+  <div class="logo">🐾</div>
+  <h1>Vétérinaire en Herbe</h1>
+  <p class="subtitle">Soigne les animaux avec les multiplications !</p>
+  <div id="home-buttons"></div>
+</div>
+
+<!-- ============================================================ -->
+<!-- CRÉATION DE PERSONNAGE                                       -->
+<!-- ============================================================ -->
+<div id="screen-create" class="screen">
+  <h1>Bienvenue ! 🌟</h1>
+  <p>Comment t'appelles-tu, future vétérinaire ?</p>
+  <input type="text" id="input-name" placeholder="Ton prénom" maxlength="15">
+  <h3 style="margin-top: 40px;">Choisis la couleur de ta blouse :</h3>
+  <div class="color-choices" id="color-choices"></div>
+  <button class="btn" id="btn-create">C'est parti ! 🚀</button>
+</div>
+
+<!-- ============================================================ -->
+<!-- CARTE DU MONDE                                               -->
+<!-- ============================================================ -->
+<div id="screen-map" class="screen">
+  <div class="map-header">
+    <div class="player-info" id="player-info"></div>
+    <div>
+      <button class="btn btn-secondary" onclick="showPracticeSetup()" style="font-size: 20px; padding: 12px 22px;">Pratique 📚</button>
+      <button class="btn btn-secondary" onclick="showRefuge()" style="font-size: 20px; padding: 12px 22px;">Mon Refuge 🏡</button>
+    </div>
+  </div>
+  <h1 style="font-size: 42px;">La Carte du Monde 🗺️</h1>
+  <p style="text-align: center; font-size: 24px;" id="global-progress"></p>
+  <div class="biomes-grid" id="biomes-grid"></div>
+</div>
+
+<!-- ============================================================ -->
+<!-- SÉLECTION DE ZONE                                            -->
+<!-- ============================================================ -->
+<div id="screen-zones" class="screen">
+  <button class="btn btn-secondary" onclick="showMap()" style="float: left;">← Retour</button>
+  <h1 id="zones-biome-title"></h1>
+  <div class="zones-container" id="zones-container"></div>
+</div>
+
+<!-- ============================================================ -->
+<!-- MODE PRATIQUE — sélection                                    -->
+<!-- ============================================================ -->
+<div id="screen-practice-setup" class="screen">
+  <button class="btn btn-secondary" onclick="showMap()" style="float: left;">← Retour</button>
+  <h1>Mode Pratique 📚</h1>
+  <p style="font-size: 22px;">Entraîne-toi sur la table de ton choix, sans pression !</p>
+  <div class="practice-card">
+    <h3 style="text-align:center;">Choisis ta table</h3>
+    <div class="practice-tables" id="practice-tables"></div>
+    <button class="btn btn-green" id="practice-start" style="font-size: 28px; margin-top: 20px;">Commencer ! 🚀</button>
+  </div>
+</div>
+
+<!-- ============================================================ -->
+<!-- SESSION DE JEU                                               -->
+<!-- ============================================================ -->
+<div id="screen-game" class="screen" style="position: relative;">
+  <div class="practice-mode-tag" id="practice-mode-tag" style="display:none;">📚 Mode Pratique</div>
+  <div class="game-header">
+    <button class="btn btn-secondary" onclick="quitGame()" style="font-size: 18px; padding: 10px 20px;">← Quitter</button>
+    <div class="session-counter" id="session-counter">Soin 1/10</div>
+    <div class="progress-bar"><div class="progress-fill" id="session-progress"></div></div>
+  </div>
+  <div class="animal-area" id="animal-area">
+    <div id="urgence-banner-container"></div>
+    <div class="animal-emoji sad" id="animal-display">🐰</div>
+    <div class="bandage">🩹</div>
+    <div class="dialogue" id="animal-dialogue">Aïe ! Pour me soigner, résous cette opération :</div>
+    <div class="question" id="question">2 × 3 = ?</div>
+  </div>
+  <div class="answers-grid" id="answers-grid"></div>
+  <div class="feedback-message" id="feedback"></div>
+</div>
+
+<!-- ============================================================ -->
+<!-- FIN DE SESSION                                               -->
+<!-- ============================================================ -->
+<div id="screen-end" class="screen">
+  <div class="end-celebration">🎉</div>
+  <h1 id="end-title">Bravo !</h1>
+  <p id="end-message" style="font-size: 28px; margin: 20px;"></p>
+  <div class="saved-animals-dance" id="end-animals"></div>
+  <button class="btn btn-green" onclick="showMap()">Retour à la carte 🗺️</button>
+  <button class="btn btn-secondary" onclick="showRefuge()">Voir mon refuge 🏡</button>
+</div>
+
+<!-- ============================================================ -->
+<!-- REFUGE                                                       -->
+<!-- ============================================================ -->
+<div id="screen-refuge" class="screen">
+  <div class="refuge-header">
+    <button class="btn btn-secondary" onclick="showMap()">← Retour à la carte</button>
+    <h1 style="font-size: 42px; margin: 0;">Mon Refuge 🏡</h1>
+    <div style="width: 200px;"></div>
+  </div>
+  <div class="refuge-stats" id="refuge-stats"></div>
+  <div id="refuge-biomes"></div>
+</div>
+
+<div class="sparkles" id="sparkles"></div>
+
+<script>
+/* ================================================================ */
+/*  CONFIGURATION DES BIOMES                                        */
+/* ================================================================ */
+const BIOMES = {
+  ferme: {
+    id: 'ferme',
+    nom: 'La Ferme',
+    emoji: '🌾',
+    junior: { table: 2, animaux: ['🐔', '🐰', '🐤', '🐑'] },
+    expert: { table: 6, animaux: ['🐄', '🐖', '🐐', '🦃'] }
+  },
+  foret: {
+    id: 'foret',
+    nom: 'La Forêt',
+    emoji: '🌲',
+    junior: { table: 3, animaux: ['🐿️', '🦊', '🦔', '🐦'] },
+    expert: { table: 7, animaux: ['🦌', '🐺', '🦉', '🐗'] }
+  },
+  savane: {
+    id: 'savane',
+    nom: 'La Savane',
+    emoji: '🌍',
+    junior: { table: 4, animaux: ['🦓', '🦒', '🦘', '🦏'] },
+    expert: { table: 8, animaux: ['🦁', '🐘', '🐆', '🦛'] }
+  },
+  ocean: {
+    id: 'ocean',
+    nom: "L'Océan",
+    emoji: '🌊',
+    junior: { table: 5, animaux: ['🐬', '🐢', '🐠', '🦭'] },
+    expert: { table: 9, animaux: ['🦈', '🐳', '🐙', '🦑'] }
+  },
+  ecurie: {
+    id: 'ecurie',
+    nom: "L'Écurie",
+    emoji: '🐴',
+    junior: { table: 10, animaux: ['🐎', '🦄', '🐴', '🐎'] },
+    expert: { table: 'mix', animaux: ['🐎', '🐴', '🦄', '🐎'] }
+  }
+};
+
+const ORDRE_BIOMES = ['ferme', 'foret', 'savane', 'ocean', 'ecurie'];
+
+const COULEURS_BLOUSE = [
+  { id: 'rose',  hex: '#ff9ec7' },
+  { id: 'bleu',  hex: '#6cb6ff' },
+  { id: 'vert',  hex: '#7cc96b' },
+  { id: 'jaune', hex: '#ffd966' }
+];
+
+const MESSAGES_SUCCES = [
+  'Bravo ! 🌟', 'Tu es une super véto ! 🐾', 'Excellent ! 💚',
+  'Incroyable ! 🎉', 'Tu es trop forte ! ⭐', 'Génial ! 🌈',
+  'Parfait ! ✨', "Quel talent ! 💖"
+];
+const MESSAGES_ERREUR = [
+  'Pas tout à fait, réessaie 😊', 'Presque ! Tu y es presque 💪',
+  "L'animal t'encourage, continue ! 🐾", 'Un autre essai ! 🌟'
+];
+
+// Phrases racontées par les animaux. Placeholders : {prenom}, {a}, {b}
+const PHRASES_ANIMAUX = [
+  "Coucou {prenom} ! Il me faut {a} médicaments pendant {b} jours.",
+  "Aïe {prenom} ! Donne-moi {a} bisous pendant {b} minutes, ça me soignera !",
+  "Au secours {prenom} ! J'ai {b} bébés qui veulent chacun {a} biberons.",
+  "S'il te plaît {prenom}, {a} friandises par jour pendant {b} jours !",
+  "{prenom}, je dois prendre {a} gouttes, {b} fois par jour.",
+  "Vite {prenom} ! Je dois faire {a} pas dans chacune de mes {b} promenades.",
+  "Hé {prenom}, peux-tu me brosser {a} fois pendant {b} minutes ?",
+  "Oh {prenom}... j'ai croqué {a} fleurs dans {b} jardins différents !",
+  "{prenom}, mes {b} amis veulent chacun {a} câlins, ça fait combien ?",
+  "Coucou {prenom}, donne-moi {a} cuillères de sirop pendant {b} jours.",
+  "{prenom}, j'ai {b} cachettes avec {a} trésors dans chacune !",
+  "Oh {prenom} ! Je veux {a} graines à chacun de mes {b} repas.",
+  "{prenom}, j'ai croisé {b} amis qui m'ont fait {a} bisous chacun.",
+  "Coucou {prenom} ! J'ai cueilli {a} fruits dans chacun de mes {b} arbres.",
+  "{prenom}, j'ai compté {a} étoiles pendant {b} nuits... ça fait combien ?",
+  "Hé {prenom} ! J'ai sauté {a} fois par-dessus {b} barrières !",
+  "À l'aide {prenom} ! J'ai {b} bobos qui ont besoin de {a} pansements chacun."
+];
+
+// Config des BOSS de fin de zone (un boss par zone, émojis distincts des animaux normaux)
+const BOSS_CONFIG = {
+  ferme:  { junior: { emoji: '🐂', nom: 'Le Grand Taureau' },   expert: { emoji: '🦬', nom: 'Le Bison Royal' } },
+  foret:  { junior: { emoji: '🐻', nom: "L'Ours des Bois" },     expert: { emoji: '🦅', nom: "L'Aigle Majestueux" } },
+  savane: { junior: { emoji: '🐅', nom: 'Le Tigre Rugissant' },  expert: { emoji: '🐊', nom: 'Le Crocodile Géant' } },
+  ocean:  { junior: { emoji: '🐡', nom: 'Le Poisson-Globe' },    expert: { emoji: '🦞', nom: 'Le Homard Légendaire' } },
+  ecurie: { junior: { emoji: '🦄', nom: 'La Licorne Magique' },  expert: { emoji: '🐉', nom: 'Le Dragon des Plaines' } }
+};
+
+// Récompenses décoratives débloquées en vainquant un boss (une par zone)
+const BOSS_REWARDS = {
+  ferme:  { junior: { emoji: '🌻', nom: 'Tournesol joyeux' },  expert: { emoji: '🚜', nom: 'Tracteur miniature' } },
+  foret:  { junior: { emoji: '🌳', nom: 'Grand chêne' },        expert: { emoji: '🍄', nom: 'Champignon rare' } },
+  savane: { junior: { emoji: '🌴', nom: 'Palmier majestueux' }, expert: { emoji: '🪨', nom: 'Rocher ancien' } },
+  ocean:  { junior: { emoji: '🐚', nom: 'Coquillage nacré' },    expert: { emoji: '🪸', nom: 'Corail légendaire' } },
+  ecurie: { junior: { emoji: '🌹', nom: 'Rose magique' },        expert: { emoji: '🏰', nom: 'Château royal' } }
+};
+
+// Phrases pour le quiz inversé (résultat connu, facteurs à trouver)
+const PHRASES_INVERSE = [
+  "Hmm {prenom}... ça faisait {r}, mais quels chiffres déjà ?",
+  "Énigme {prenom} ! Quelle multiplication donne {r} ?",
+  "J'ai oublié {prenom}... le résultat était {r}, à toi de trouver !",
+  "{prenom}, le vieux carnet dit : ? × ? = {r}. Aide-moi !",
+  "Tu peux deviner {prenom} ? Deux chiffres qui donnent {r} !"
+];
+
+// Phrases prononcées par le BOSS (contiennent les deux chiffres)
+const PHRASES_BOSS = [
+  "Tu oses me défier {prenom} ? Calcule {a} × {b} et écris toute l'équation pour me vaincre !",
+  "GRRRR ! J'ai {a} groupes de {b} compagnons. Combien sommes-nous en tout, héros ?",
+  "ARG ! {a} fois {b}... petit {prenom}, montre-moi ton talent !",
+  "{prenom}... tu es brave. Trouve combien font {a} × {b} et écris toute l'équation !",
+  "Je suis le BOSS ! {a} attaques sur chacune de mes {b} cibles : calcule mon score !",
+  "Hahaha {prenom} ! Pour me vaincre, résous {a} × {b}. Toute l'équation !",
+  "Mes {a} sortilèges agissent {b} fois chacun... calcule, mortel !"
+];
+
+// Phrases plus dramatiques pour les URGENCES
+const PHRASES_URGENCE = [
+  "Vite {prenom} ! {a} soins toutes les {b} minutes, c'est urgent !",
+  "Au secours {prenom} ! {b} blessures à soigner avec {a} pansements chacune !",
+  "{prenom} ! Aide-moi vite : {a} médicaments d'urgence pendant {b} heures !",
+  "Aïe aïe aïe {prenom} ! {a} piqûres dans chacune de mes {b} pattes !",
+  "À l'aide {prenom} ! Mes {b} amis sont blessés et veulent {a} bandages chacun !"
+];
+
+/* ================================================================ */
+/*  ÉTAT DU JEU (sauvegardé)                                        */
+/* ================================================================ */
+let etat = {
+  prenom: '',
+  couleurBlouse: 'rose',
+  progression: {
+    ferme:  { junior: 0, expert: 0 },
+    foret:  { junior: 0, expert: 0 },
+    savane: { junior: 0, expert: 0 },
+    ocean:  { junior: 0, expert: 0 },
+    ecurie: { junior: 0, expert: 0 }
+  },
+  animauxSauves: [],   // [{biome, zone, emoji, nom?}]
+  nomsChevaux: {},     // {index: nom}
+  totalSoins: 0,
+  bossVaincus: {       // true = vaincu sans révélation
+    ferme:  { junior: false, expert: false },
+    foret:  { junior: false, expert: false },
+    savane: { junior: false, expert: false },
+    ocean:  { junior: false, expert: false },
+    ecurie: { junior: false, expert: false }
+  },
+  stats: {},           // "AxB" -> { reussites, echecs }
+  badges: [],          // liste d'identifiants de badges débloqués
+  decorations: {       // emojis débloqués par biome (1 par boss vaincu)
+    ferme: [], foret: [], savane: [], ocean: [], ecurie: []
+  }
+};
+
+/* ================================================================ */
+/*  ÉTAT DE LA SESSION DE JEU EN COURS                              */
+/* ================================================================ */
+let session = null;
+
+/* ================================================================ */
+/*  AUDIO — bips simples via Web Audio API                          */
+/* ================================================================ */
+let audioCtx = null;
+function getAudioCtx() {
+  if (!audioCtx) {
+    try { audioCtx = new (window.AudioContext || window.webkitAudioContext)(); }
+    catch(e) { return null; }
+  }
+  return audioCtx;
+}
+function jouerSon(frequences, durees) {
+  const ctx = getAudioCtx();
+  if (!ctx) return;
+  let temps = ctx.currentTime;
+  frequences.forEach((freq, i) => {
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = 'sine';
+    osc.frequency.value = freq;
+    osc.connect(gain);
+    gain.connect(ctx.destination);
+    const duree = durees[i] || 0.15;
+    gain.gain.setValueAtTime(0, temps);
+    gain.gain.linearRampToValueAtTime(0.25, temps + 0.01);
+    gain.gain.exponentialRampToValueAtTime(0.001, temps + duree);
+    osc.start(temps);
+    osc.stop(temps + duree);
+    temps += duree;
+  });
+}
+const sonSucces  = () => jouerSon([523, 659, 784, 1047], [0.12, 0.12, 0.12, 0.25]);
+const sonErreur  = () => jouerSon([330, 247], [0.15, 0.25]);
+const sonUrgence = () => jouerSon([880, 660, 880, 660], [0.1, 0.1, 0.1, 0.15]);
+const sonClic    = () => jouerSon([784], [0.05]);
+const sonBoss    = () => jouerSon([220, 180, 220, 180, 165], [0.18, 0.18, 0.18, 0.18, 0.4]);
+const sonBadge   = () => jouerSon([784, 988, 1318, 1568], [0.1, 0.1, 0.1, 0.3]);
+
+/* ================================================================ */
+/*  BADGES — définitions et conditions                              */
+/* ================================================================ */
+const BADGES = [
+  { id: 'premiere_patiente', emoji: '🎓', nom: 'Première patiente', desc: 'Soigne 1 animal',
+    cond: () => etat.totalSoins >= 1 },
+  { id: 'dix_animaux', emoji: '🐾', nom: 'Soigneuse', desc: 'Soigne 10 animaux',
+    cond: () => etat.totalSoins >= 10 },
+  { id: 'cinquante_animaux', emoji: '✨🐾', nom: 'Protectrice', desc: 'Soigne 50 animaux',
+    cond: () => etat.totalSoins >= 50 },
+  { id: 'cent_animaux', emoji: '👑🐾', nom: 'Héroïne', desc: 'Soigne 100 animaux',
+    cond: () => etat.totalSoins >= 100 },
+  { id: 'premier_boss', emoji: '⚔️', nom: 'Premier boss', desc: 'Vainc ton premier boss',
+    cond: () => ORDRE_BIOMES.some(id => etat.bossVaincus[id].junior || etat.bossVaincus[id].expert) },
+  { id: 'maitre_bosses', emoji: '👑', nom: 'Maître des boss', desc: 'Vainc 5 boss',
+    cond: () => ORDRE_BIOMES.reduce((s, id) => s + (etat.bossVaincus[id].junior?1:0) + (etat.bossVaincus[id].expert?1:0), 0) >= 5 },
+  { id: 'tous_bosses', emoji: '👑✨', nom: 'Boss légendaire', desc: 'Vainc les 10 boss',
+    cond: () => ORDRE_BIOMES.every(id => etat.bossVaincus[id].junior && etat.bossVaincus[id].expert) },
+  { id: 'session_parfaite', emoji: '🌟', nom: 'Session parfaite', desc: '10 soins sans aucune erreur',
+    cond: () => false }, // déclenché manuellement
+  { id: 'ferme_maitre',  emoji: '🌾', nom: 'Reine de la Ferme',  desc: 'Maîtrise la Ferme',  cond: () => estBiomeMaitrise('ferme') },
+  { id: 'foret_maitre',  emoji: '🌲', nom: 'Reine de la Forêt',  desc: 'Maîtrise la Forêt',  cond: () => estBiomeMaitrise('foret') },
+  { id: 'savane_maitre', emoji: '🌍', nom: 'Reine de la Savane', desc: 'Maîtrise la Savane', cond: () => estBiomeMaitrise('savane') },
+  { id: 'ocean_maitre',  emoji: '🌊', nom: "Reine de l'Océan",   desc: "Maîtrise l'Océan",   cond: () => estBiomeMaitrise('ocean') },
+  { id: 'ecurie_maitre', emoji: '🐴', nom: "Reine de l'Écurie",  desc: "Maîtrise l'Écurie",  cond: () => estBiomeMaitrise('ecurie') },
+  { id: 'diplomee', emoji: '🏅', nom: 'Diplôme de vétérinaire', desc: 'Maîtrise tous les biomes !',
+    cond: () => ORDRE_BIOMES.every(estBiomeMaitrise) }
+];
+
+function enregistrerStat(a, b, type) {
+  const cle = `${a}x${b}`;
+  if (!etat.stats[cle]) etat.stats[cle] = { reussites: 0, echecs: 0 };
+  etat.stats[cle][type === 'reussite' ? 'reussites' : 'echecs']++;
+}
+
+function getMultiplicationsFaibles(table) {
+  return Object.keys(etat.stats).filter(cle => {
+    const [a] = cle.split('x').map(Number);
+    if (a !== table) return false;
+    const s = etat.stats[cle];
+    return s.echecs > 0 && s.echecs >= s.reussites;
+  });
+}
+
+function getStatsTable(table) {
+  let reussites = 0, total = 0;
+  Object.keys(etat.stats).forEach(cle => {
+    const [a] = cle.split('x').map(Number);
+    if (a === table) {
+      reussites += etat.stats[cle].reussites;
+      total += etat.stats[cle].reussites + etat.stats[cle].echecs;
+    }
+  });
+  return { reussites, total, pct: total > 0 ? Math.round(reussites / total * 100) : 0 };
+}
+
+function aFactorisationValide(r) {
+  for (let a = 2; a <= 10; a++) {
+    if (r % a === 0) {
+      const b = r / a;
+      if (b >= 2 && b <= 10) return true;
+    }
+  }
+  return false;
+}
+
+function verifierBadges() {
+  const nouveaux = [];
+  BADGES.forEach(b => {
+    if (!etat.badges.includes(b.id) && b.cond()) {
+      etat.badges.push(b.id);
+      nouveaux.push(b);
+    }
+  });
+  if (nouveaux.length > 0) {
+    sauvegarder();
+    nouveaux.forEach((b, i) => setTimeout(() => notifierBadge(b), i * 1400));
+  }
+}
+
+function declencherBadge(id) {
+  if (etat.badges.includes(id)) return;
+  const b = BADGES.find(x => x.id === id);
+  if (!b) return;
+  etat.badges.push(id);
+  sauvegarder();
+  notifierBadge(b);
+}
+
+function notifierBadge(badge) {
+  const div = document.createElement('div');
+  div.className = 'badge-notification';
+  div.innerHTML = `
+    <div class="badge-emoji">${badge.emoji}</div>
+    <div>
+      <div style="font-size:16px;color:#888;">Badge débloqué !</div>
+      <div style="font-size:22px;font-weight:bold;color:#6a4c9c;">${badge.nom}</div>
+      <div style="font-size:14px;color:#aaa;">${badge.desc}</div>
+    </div>
+  `;
+  document.body.appendChild(div);
+  sonBadge();
+  setTimeout(() => div.classList.add('badge-show'), 50);
+  setTimeout(() => {
+    div.classList.remove('badge-show');
+    setTimeout(() => div.remove(), 600);
+  }, 3800);
+}
+
+/* ================================================================ */
+/*  SAUVEGARDE                                                      */
+/* ================================================================ */
+const CLE_SAUVEGARDE = 'veterinaire-en-herbe-save';
+function sauvegarder() {
+  try { localStorage.setItem(CLE_SAUVEGARDE, JSON.stringify(etat)); }
+  catch(e) { console.warn('Sauvegarde impossible', e); }
+}
+function charger() {
+  try {
+    const data = localStorage.getItem(CLE_SAUVEGARDE);
+    if (data) {
+      const parsed = JSON.parse(data);
+      etat = Object.assign(etat, parsed);
+      // Normalisation : assurer que tous les champs requis existent
+      // (pour les sauvegardes faites avec d'anciennes versions du jeu)
+      if (!etat.stats) etat.stats = {};
+      if (!etat.badges) etat.badges = [];
+      if (!etat.decorations) etat.decorations = {};
+      if (!etat.bossVaincus) etat.bossVaincus = {};
+      ORDRE_BIOMES.forEach(id => {
+        if (!etat.bossVaincus[id]) etat.bossVaincus[id] = { junior: false, expert: false };
+        if (!etat.decorations[id]) etat.decorations[id] = [];
+      });
+      return true;
+    }
+  } catch(e) { console.warn('Chargement impossible', e); }
+  return false;
+}
+
+/* ================================================================ */
+/*  NAVIGATION ENTRE ÉCRANS                                         */
+/* ================================================================ */
+function afficherEcran(id) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+  window.scrollTo(0, 0);
+}
+
+/* ================================================================ */
+/*  ÉCRAN D'ACCUEIL                                                 */
+/* ================================================================ */
+function initAccueil() {
+  const sauvegardeExiste = charger();
+  const container = document.getElementById('home-buttons');
+  container.innerHTML = '';
+
+  if (sauvegardeExiste && etat.prenom) {
+    const pBienvenue = document.createElement('p');
+    pBienvenue.style.fontSize = '26px';
+    pBienvenue.style.color = '#6a4c9c';
+    pBienvenue.style.marginBottom = '20px';
+    pBienvenue.innerHTML = `Bon retour, <strong>${etat.prenom}</strong> ! 💕`;
+    container.appendChild(pBienvenue);
+
+    const btnContinuer = document.createElement('button');
+    btnContinuer.className = 'btn btn-green';
+    btnContinuer.textContent = 'Continuer 🌟';
+    btnContinuer.onclick = () => { sonClic(); showMap(); };
+    container.appendChild(btnContinuer);
+
+    const btnNouveau = document.createElement('button');
+    btnNouveau.className = 'btn btn-secondary';
+    btnNouveau.textContent = 'Nouvelle partie';
+    btnNouveau.onclick = () => {
+      if (confirm('Êtes-vous sûr ? La sauvegarde actuelle sera effacée.')) {
+        localStorage.removeItem(CLE_SAUVEGARDE);
+        location.reload();
+      }
+    };
+    container.appendChild(btnNouveau);
+  } else {
+    const btnJouer = document.createElement('button');
+    btnJouer.className = 'btn';
+    btnJouer.textContent = 'Jouer ! 🚀';
+    btnJouer.style.fontSize = '32px';
+    btnJouer.style.padding = '25px 60px';
+    btnJouer.onclick = () => { sonClic(); afficherEcran('screen-create'); initCreation(); };
+    container.appendChild(btnJouer);
+  }
+}
+
+/* ================================================================ */
+/*  CRÉATION DE PERSONNAGE                                          */
+/* ================================================================ */
+function initCreation() {
+  const container = document.getElementById('color-choices');
+  container.innerHTML = '';
+  let couleurChoisie = 'rose';
+
+  COULEURS_BLOUSE.forEach((c, i) => {
+    const div = document.createElement('div');
+    div.className = 'color-choice' + (i === 0 ? ' selected' : '');
+    div.style.background = c.hex;
+    div.dataset.couleur = c.id;
+    div.onclick = () => {
+      document.querySelectorAll('.color-choice').forEach(el => el.classList.remove('selected'));
+      div.classList.add('selected');
+      couleurChoisie = c.id;
+      sonClic();
+    };
+    container.appendChild(div);
+  });
+
+  document.getElementById('btn-create').onclick = () => {
+    const prenom = document.getElementById('input-name').value.trim();
+    if (!prenom) {
+      alert('Donne-moi ton prénom !');
+      return;
+    }
+    etat.prenom = prenom;
+    etat.couleurBlouse = couleurChoisie;
+    sauvegarder();
+    sonSucces();
+    showMap();
+  };
+}
+
+/* ================================================================ */
+/*  CARTE DU MONDE                                                  */
+/* ================================================================ */
+function showMap() {
+  afficherEcran('screen-map');
+  renderPlayerInfo();
+  renderBiomes();
+  renderGlobalProgress();
+}
+
+function getCouleurHex(id) {
+  const c = COULEURS_BLOUSE.find(x => x.id === id);
+  return c ? c.hex : '#ff9ec7';
+}
+
+function renderPlayerInfo() {
+  const div = document.getElementById('player-info');
+  const couleur = getCouleurHex(etat.couleurBlouse);
+  div.innerHTML = `
+    <div class="player-avatar" style="background: ${couleur};">
+      <span style="font-size:30px; line-height:50px;">👧</span>
+    </div>
+    <div>
+      <strong>${etat.prenom}</strong><br>
+      <span style="font-size:18px; color:#888;">${etat.totalSoins} animaux sauvés</span>
+    </div>
+  `;
+}
+
+function biomesMaitrisesCount() {
+  return ORDRE_BIOMES.filter(id => estBiomeMaitrise(id) && id !== 'ecurie').length;
+}
+
+function estZoneDeverrouillee(biomeId, zone) {
+  if (zone === 'junior') {
+    if (biomeId === 'ecurie') {
+      // L'écurie nécessite 20 animaux sauvés
+      return etat.totalSoins >= 20;
+    }
+    return true;
+  }
+  // Zone expert : la zone junior du même biome doit avoir 10 soins
+  return etat.progression[biomeId].junior >= 10;
+}
+
+function estBiomeMaitrise(biomeId) {
+  const p = etat.progression[biomeId];
+  return p.junior >= 10 && p.expert >= 10;
+}
+
+function renderBiomes() {
+  const grid = document.getElementById('biomes-grid');
+  grid.innerHTML = '';
+
+  ORDRE_BIOMES.forEach(id => {
+    const biome = BIOMES[id];
+    const p = etat.progression[id];
+    const maitrise = estBiomeMaitrise(id);
+    const juniorOk = estZoneDeverrouillee(id, 'junior');
+    const verrouille = !juniorOk;
+
+    const total = p.junior + p.expert;
+    const pourcentage = (total / 20) * 100;
+    const bossCount = (etat.bossVaincus[id].junior ? 1 : 0) + (etat.bossVaincus[id].expert ? 1 : 0);
+    const bossBadge = bossCount > 0
+      ? `<div class="biome-boss-badge">👑 ${bossCount}/2 boss vaincus</div>`
+      : '';
+
+    const card = document.createElement('div');
+    card.className = 'biome-card' + (verrouille ? ' locked' : '') + (maitrise ? ' mastered' : '');
+    card.innerHTML = `
+      <div class="biome-emoji">${biome.emoji}</div>
+      <div class="biome-name">${biome.nom}</div>
+      <div class="biome-status">
+        ${verrouille
+          ? `🔒 Verrouillé — ${etat.totalSoins}/20 animaux sauvés`
+          : maitrise
+            ? '✅ Maîtrisé !'
+            : `${total}/20 soins`
+        }
+      </div>
+      <div class="biome-progress-bar">
+        <div class="biome-progress-fill" style="width: ${pourcentage}%;"></div>
+      </div>
+      ${bossBadge}
+    `;
+    if (!verrouille) {
+      card.onclick = () => { sonClic(); showZones(id); };
+    }
+    grid.appendChild(card);
+  });
+}
+
+function renderGlobalProgress() {
+  const totalPossible = 100; // 5 biomes × 2 zones × 10 soins
+  const totalAct = ORDRE_BIOMES.reduce((s, id) => s + etat.progression[id].junior + etat.progression[id].expert, 0);
+  document.getElementById('global-progress').innerHTML =
+    `🐾 Animaux sauvés : <strong style="color:#ff6b9d; font-size:32px;">${totalAct}</strong> / ${totalPossible}`;
+}
+
+/* ================================================================ */
+/*  SÉLECTION DE ZONE                                               */
+/* ================================================================ */
+let biomeSelectionne = null;
+
+function showZones(biomeId) {
+  biomeSelectionne = biomeId;
+  const biome = BIOMES[biomeId];
+  afficherEcran('screen-zones');
+  document.getElementById('zones-biome-title').innerHTML = `${biome.emoji} ${biome.nom}`;
+
+  const container = document.getElementById('zones-container');
+  container.innerHTML = '';
+
+  ['junior', 'expert'].forEach(zone => {
+    const config = biome[zone];
+    const deverrouille = estZoneDeverrouillee(biomeId, zone);
+    const progression = etat.progression[biomeId][zone];
+
+    const card = document.createElement('div');
+    card.className = 'zone-card ' + zone + (deverrouille ? '' : ' locked');
+
+    const tableLabel = config.table === 'mix' ? 'Toutes les tables' : `Table × ${config.table}`;
+    const titre = zone === 'junior' ? 'Zone Junior' : 'Zone Expert';
+    const icone = zone === 'junior' ? '🌱' : '⭐';
+    const bossVaincu = etat.bossVaincus[biomeId][zone];
+    const bossLabel = bossVaincu
+      ? `<div class="zone-boss-badge" style="font-size:22px; margin-top:10px;">👑 Boss vaincu !</div>`
+      : `<div style="font-size:18px; color:#888; margin-top:10px;">⚔️ Boss à vaincre</div>`;
+
+    let msgLock = '';
+    if (!deverrouille) {
+      if (zone === 'expert') msgLock = '<p style="color:#888;">🔒 Termine la Zone Junior d\'abord !</p>';
+      else msgLock = `<p style="color:#888;">🔒 Sauve 20 animaux pour débloquer (${etat.totalSoins}/20) !</p>`;
+    }
+
+    card.innerHTML = `
+      <div class="zone-icon">${icone}</div>
+      <div class="zone-title">${titre}</div>
+      <div class="zone-table">${tableLabel}</div>
+      <div class="zone-progress">📊 ${progression}/10 soins</div>
+      ${deverrouille ? bossLabel : ''}
+      ${msgLock}
+    `;
+    if (deverrouille) {
+      card.onclick = () => { sonClic(); demarrerSession(biomeId, zone); };
+    }
+    container.appendChild(card);
+  });
+}
+
+/* ================================================================ */
+/*  SESSION DE JEU                                                  */
+/* ================================================================ */
+function demarrerSession(biomeId, zone) {
+  const biome = BIOMES[biomeId];
+  const config = biome[zone];
+
+  session = {
+    biomeId, zone,
+    table: config.table,
+    animaux: config.animaux,
+    soinsActuels: 0,
+    questionsPosees: [],
+    tentatives: 0,
+    animauxSauvesSession: [],
+    questionActuelle: null,
+    estUrgence: false,
+    biomesUrgenceDispo: getBiomesDejaJoues(biomeId),
+    bossEnCours: false,
+    bossVaincu: null,
+    boss: null,
+    aucuneErreur: true,
+    nbInverses: 0,
+    maxInverses: Math.random() < 0.5 ? 1 : 2,
+    modeEntrainement: false
+  };
+  document.getElementById('practice-mode-tag').style.display = 'none';
+  afficherEcran('screen-game');
+  poserQuestion();
+}
+
+function demarrerPratique(table) {
+  // Session libre sur une table choisie, sans progression ni boss
+  const animauxPratique = ['🐰', '🐱', '🐶', '🐹', '🦔', '🐭', '🐧', '🦦'];
+  session = {
+    biomeId: null, zone: null,
+    table,
+    animaux: animauxPratique,
+    soinsActuels: 0,
+    questionsPosees: [],
+    tentatives: 0,
+    animauxSauvesSession: [],
+    questionActuelle: null,
+    estUrgence: false,
+    biomesUrgenceDispo: [],
+    bossEnCours: false,
+    bossVaincu: null,
+    boss: null,
+    aucuneErreur: true,
+    nbInverses: 0,
+    maxInverses: 1,
+    modeEntrainement: true,
+    reussitesPratique: 0
+  };
+  document.getElementById('practice-mode-tag').style.display = 'block';
+  afficherEcran('screen-game');
+  poserQuestion();
+}
+
+function getBiomesDejaJoues(biomeActuelId) {
+  // Renvoie la liste des biomes déjà visités (au moins 1 soin) — sauf celui en cours
+  return ORDRE_BIOMES.filter(id => {
+    if (id === biomeActuelId) return false;
+    return etat.progression[id].junior > 0 || etat.progression[id].expert > 0;
+  });
+}
+
+function genererQuestion(table) {
+  // Révision intelligente : 25% de chance d'injecter une multiplication faible
+  if (table !== 'mix' && Math.random() < 0.25) {
+    const faibles = getMultiplicationsFaibles(table)
+      .filter(c => !session.questionsPosees.includes(c));
+    if (faibles.length > 0) {
+      const cible = faibles[Math.floor(Math.random() * faibles.length)];
+      session.questionsPosees.push(cible);
+      const [aw, bw] = cible.split('x').map(Number);
+      return { a: aw, b: bw, resultat: aw * bw, estRevision: true };
+    }
+  }
+
+  // Sinon : tirage aléatoire normal, sans doublon
+  let a, b, cle;
+  let tentatives = 0;
+  do {
+    if (table === 'mix') {
+      const tablesDispo = [2, 3, 4, 5, 6, 7, 8, 9, 10];
+      a = tablesDispo[Math.floor(Math.random() * tablesDispo.length)];
+    } else {
+      a = table;
+    }
+    b = Math.floor(Math.random() * 10) + 1;
+    cle = `${a}x${b}`;
+    tentatives++;
+  } while (session.questionsPosees.includes(cle) && tentatives < 50);
+
+  session.questionsPosees.push(cle);
+  return { a, b, resultat: a * b };
+}
+
+function genererDistracteurs(bonneReponse, a, b) {
+  // Crée 3 distracteurs proches de la bonne réponse
+  const set = new Set([bonneReponse]);
+  const candidats = [
+    bonneReponse + 1,
+    bonneReponse - 1,
+    bonneReponse + 2,
+    bonneReponse - 2,
+    bonneReponse + a,
+    bonneReponse - a,
+    bonneReponse + b,
+    bonneReponse - b,
+    a * (b + 1),
+    a * (b - 1),
+    (a + 1) * b
+  ].filter(n => n > 0 && n !== bonneReponse);
+
+  // Mélanger les candidats
+  candidats.sort(() => Math.random() - 0.5);
+
+  for (const c of candidats) {
+    if (set.size >= 4) break;
+    set.add(c);
+  }
+  // Au cas où : compléter avec des valeurs aléatoires
+  while (set.size < 4) {
+    const r = bonneReponse + Math.floor(Math.random() * 10) - 5;
+    if (r > 0 && r !== bonneReponse) set.add(r);
+  }
+
+  const arr = Array.from(set);
+  arr.sort(() => Math.random() - 0.5);
+  return arr;
+}
+
+function poserQuestion() {
+  const numero = session.soinsActuels + 1;
+  // Urgences : seulement en mode normal (pas en mode pratique), toutes les 5 questions
+  const estUrgence = !session.modeEntrainement
+                     && (numero % 5 === 0)
+                     && session.biomesUrgenceDispo.length > 0;
+
+  session.tentatives = 0;
+  session.estUrgence = estUrgence;
+
+  let table, animal, biomeName;
+  if (estUrgence) {
+    const urgBiomeId = session.biomesUrgenceDispo[Math.floor(Math.random() * session.biomesUrgenceDispo.length)];
+    const urgBiome = BIOMES[urgBiomeId];
+    const zonesDispos = [];
+    if (etat.progression[urgBiomeId].junior > 0) zonesDispos.push('junior');
+    if (etat.progression[urgBiomeId].expert > 0) zonesDispos.push('expert');
+    const zoneUrg = zonesDispos[Math.floor(Math.random() * zonesDispos.length)];
+    const configUrg = urgBiome[zoneUrg];
+    table = configUrg.table === 'mix' ? [2,3,4,5,6,7,8,9,10][Math.floor(Math.random() * 9)] : configUrg.table;
+    animal = configUrg.animaux[Math.floor(Math.random() * configUrg.animaux.length)];
+    biomeName = urgBiome.nom;
+    sonUrgence();
+  } else {
+    table = session.table;
+    animal = session.animaux[Math.floor(Math.random() * session.animaux.length)];
+  }
+
+  // Générer la question
+  let question;
+  if (estUrgence) {
+    const b = Math.floor(Math.random() * 10) + 1;
+    question = { a: table, b, resultat: table * b };
+  } else {
+    question = genererQuestion(table);
+  }
+
+  // Quiz inversé : 25% de chance hors urgence/revision, avec cap par session,
+  // et seulement si une factorisation à 2 facteurs >= 2 existe
+  let estInverse = false;
+  if (!estUrgence && !question.estRevision
+      && session.nbInverses < session.maxInverses
+      && numero >= 3
+      && aFactorisationValide(question.resultat)
+      && Math.random() < 0.25) {
+    estInverse = true;
+    session.nbInverses++;
+  }
+
+  session.questionActuelle = { ...question, animal, estUrgence, biomeName, estInverse };
+
+  // En-tête / progression
+  const compteurLabel = session.modeEntrainement
+    ? `Question ${numero}/10`
+    : `Soin ${numero}/10`;
+  document.getElementById('session-counter').textContent = compteurLabel;
+  document.getElementById('session-progress').style.width = ((numero - 1) / 10 * 100) + '%';
+
+  const animalArea = document.getElementById('animal-area');
+  animalArea.classList.remove('boss-mode', 'inverse-mode');
+  animalArea.classList.toggle('urgence', estUrgence);
+  if (estInverse) animalArea.classList.add('inverse-mode');
+  document.getElementById('question').style.display = '';
+
+  // Bannière (urgence / inversé / révision)
+  const banner = document.getElementById('urgence-banner-container');
+  if (estUrgence) {
+    banner.innerHTML = `<div class="urgence-banner">🚨 URGENCE — ${biomeName} 🚨</div>`;
+  } else if (estInverse) {
+    banner.innerHTML = `<div class="inverse-banner">🔍 Quiz inversé — trouve les facteurs !</div>`;
+  } else if (question.estRevision) {
+    banner.innerHTML = `<span class="revision-tag">📖 Révision</span>`;
+  } else {
+    banner.innerHTML = '';
+  }
+
+  const animalDisplay = document.getElementById('animal-display');
+  animalDisplay.textContent = animal;
+  animalDisplay.className = 'animal-emoji sad';
+
+  document.querySelector('.bandage').style.display = 'block';
+
+  // Dialogue
+  let phrase;
+  if (estUrgence) {
+    phrase = PHRASES_URGENCE[Math.floor(Math.random() * PHRASES_URGENCE.length)];
+  } else if (estInverse) {
+    phrase = PHRASES_INVERSE[Math.floor(Math.random() * PHRASES_INVERSE.length)];
+  } else {
+    phrase = PHRASES_ANIMAUX[Math.floor(Math.random() * PHRASES_ANIMAUX.length)];
+  }
+  document.getElementById('animal-dialogue').textContent = phrase
+    .replace('{prenom}', etat.prenom)
+    .replace('{a}', question.a)
+    .replace('{b}', question.b)
+    .replace('{r}', question.resultat);
+
+  document.getElementById('feedback').textContent = '';
+  document.getElementById('feedback').className = 'feedback-message';
+
+  const grid = document.getElementById('answers-grid');
+  grid.innerHTML = '';
+
+  if (estInverse) {
+    // UI quiz inversé : R = ? × ?
+    document.getElementById('question').style.display = 'none';
+    grid.style.display = 'block';
+    grid.innerHTML = `
+      <div class="boss-equation">
+        <span class="inverse-result">${question.resultat}</span>
+        <span class="boss-operator">=</span>
+        <input type="number" class="boss-input" id="inv-a" placeholder="?" autocomplete="off" inputmode="numeric" />
+        <span class="boss-operator">×</span>
+        <input type="number" class="boss-input" id="inv-b" placeholder="?" autocomplete="off" inputmode="numeric" />
+      </div>
+      <button class="btn btn-green" id="inv-submit" style="font-size: 28px;">Valider ✓</button>
+    `;
+    const submit = () => verifierInverse();
+    document.getElementById('inv-submit').onclick = submit;
+    ['inv-a', 'inv-b'].forEach(id => {
+      document.getElementById(id).addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') { e.preventDefault(); submit(); }
+      });
+    });
+    setTimeout(() => document.getElementById('inv-a').focus(), 150);
+    return;
+  }
+
+  document.getElementById('question').textContent = `${question.a} × ${question.b} = ?`;
+
+  // Mode saisie clavier si l'un des chiffres dépasse 5, sinon QCM à 4 boutons
+  const utiliserInput = (question.a > 5 || question.b > 5);
+  if (utiliserInput) {
+    grid.style.display = 'block';
+    const cont = document.createElement('div');
+    cont.className = 'answer-input-container';
+    cont.innerHTML = `
+      <input type="number" class="answer-input" id="answer-input" placeholder="?" autocomplete="off" inputmode="numeric" />
+      <button class="btn btn-green" id="answer-submit">Valider ✓</button>
+    `;
+    grid.appendChild(cont);
+    const input = document.getElementById('answer-input');
+    const submitBtn = document.getElementById('answer-submit');
+    const submit = () => {
+      const val = parseInt(input.value, 10);
+      if (isNaN(val)) { input.focus(); return; }
+      verifierReponse(val, null);
+    };
+    submitBtn.onclick = submit;
+    input.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') { e.preventDefault(); submit(); }
+    });
+    setTimeout(() => input.focus(), 100);
+  } else {
+    grid.style.display = 'grid';
+    const reponses = genererDistracteurs(question.resultat, question.a, question.b);
+    reponses.forEach(r => {
+      const btn = document.createElement('button');
+      btn.className = 'answer-btn';
+      btn.textContent = r;
+      btn.onclick = () => verifierReponse(r, btn);
+      grid.appendChild(btn);
+    });
+  }
+}
+
+function enregistrerSoinReussi() {
+  // Enregistre l'animal soigné et avance le compteur de session
+  const q = session.questionActuelle;
+  if (session.modeEntrainement) {
+    // Mode pratique : pas de progression, mais on sauve les stats accumulées
+    session.soinsActuels++;
+    session.animauxSauvesSession.push(q.animal);
+    sauvegarder();
+    return;
+  }
+  if (!q.estUrgence) {
+    etat.animauxSauves.push({
+      biome: session.biomeId,
+      zone: session.zone,
+      emoji: q.animal,
+      index: etat.animauxSauves.length
+    });
+    session.animauxSauvesSession.push(q.animal);
+    session.soinsActuels++;
+    etat.progression[session.biomeId][session.zone]++;
+    etat.totalSoins++;
+    sauvegarder();
+    verifierBadges();
+  } else {
+    session.soinsActuels++;
+    session.animauxSauvesSession.push(q.animal);
+  }
+}
+
+function passerSuite() {
+  if (session.soinsActuels >= 10) {
+    // Mode pratique : pas de boss, on termine directement
+    if (session.modeEntrainement) terminerSession();
+    else if (session.bossVaincu === null) lancerBoss();
+    else terminerSession();
+  } else {
+    poserQuestion();
+  }
+}
+
+function verifierReponse(reponse, bouton) {
+  const q = session.questionActuelle;
+  const modeInput = (bouton === null);
+  const input = modeInput ? document.getElementById('answer-input') : null;
+  const submitBtn = modeInput ? document.getElementById('answer-submit') : null;
+
+  if (reponse === q.resultat) {
+    // BONNE RÉPONSE
+    if (modeInput) {
+      input.classList.add('correct-input');
+      input.disabled = true;
+      submitBtn.disabled = true;
+    } else {
+      bouton.classList.add('correct');
+      document.querySelectorAll('.answer-btn').forEach(b => b.disabled = true);
+    }
+
+    const animal = document.getElementById('animal-display');
+    animal.classList.remove('sad');
+    animal.classList.add('happy');
+    document.querySelector('.bandage').style.display = 'none';
+
+    const msg = MESSAGES_SUCCES[Math.floor(Math.random() * MESSAGES_SUCCES.length)];
+    document.getElementById('feedback').textContent = `${msg.replace('!', '')} ${etat.prenom} ! 🌟`;
+    document.getElementById('feedback').className = 'feedback-message success';
+
+    sonSucces();
+    creerEtincelles();
+    // Stat : succès au 1er essai (compteur de tentatives est 0)
+    if (session.tentatives === 0) enregistrerStat(q.a, q.b, 'reussite');
+    if (session.modeEntrainement && session.tentatives === 0) session.reussitesPratique++;
+    enregistrerSoinReussi();
+
+    setTimeout(passerSuite, 1700);
+
+  } else {
+    // MAUVAISE RÉPONSE
+    session.tentatives++;
+    session.aucuneErreur = false;
+    enregistrerStat(q.a, q.b, 'echec');
+    sonErreur();
+
+    const animal = document.getElementById('animal-display');
+    animal.classList.add('shake');
+    setTimeout(() => animal.classList.remove('shake'), 500);
+
+    if (modeInput) {
+      input.classList.add('wrong-input');
+      setTimeout(() => {
+        input.classList.remove('wrong-input');
+        if (session.tentatives < 3) {
+          input.value = '';
+          input.focus();
+        }
+      }, 500);
+    } else {
+      bouton.classList.add('wrong');
+      bouton.disabled = true;
+    }
+
+    if (session.tentatives >= 3) {
+      // Après 3 erreurs : montrer la bonne réponse + explication
+      const explication = creerExplication(q.a, q.b, q.resultat);
+      document.getElementById('feedback').innerHTML = `
+        La bonne réponse est <strong>${q.resultat}</strong>.<br>
+        <span style="font-size:22px;">${explication}</span>
+      `;
+      document.getElementById('feedback').className = 'feedback-message hint';
+
+      if (modeInput) {
+        input.value = q.resultat;
+        input.disabled = true;
+        input.classList.add('correct-input');
+        submitBtn.disabled = true;
+      } else {
+        document.querySelectorAll('.answer-btn').forEach(b => {
+          b.disabled = true;
+          if (parseInt(b.textContent) === q.resultat) b.classList.add('correct');
+        });
+      }
+
+      setTimeout(() => {
+        const animal2 = document.getElementById('animal-display');
+        animal2.classList.remove('sad');
+        animal2.classList.add('happy');
+        document.querySelector('.bandage').style.display = 'none';
+        enregistrerSoinReussi();
+        setTimeout(passerSuite, 1500);
+      }, 3500);
+
+    } else {
+      const msg = MESSAGES_ERREUR[Math.floor(Math.random() * MESSAGES_ERREUR.length)];
+      document.getElementById('feedback').textContent = msg;
+      document.getElementById('feedback').className = 'feedback-message error';
+    }
+  }
+}
+
+function creerExplication(a, b, resultat) {
+  // ex: "6 × 7, c'est 6 groupes de 7 : 7+7+7+7+7+7 = 42"
+  const groupes = Array(a).fill(b).join('+');
+  return `${a} × ${b}, c'est ${a} groupes de ${b} : ${groupes} = ${resultat}`;
+}
+
+function verifierInverse() {
+  const aEl = document.getElementById('inv-a');
+  const bEl = document.getElementById('inv-b');
+  const a = parseInt(aEl.value, 10);
+  const b = parseInt(bEl.value, 10);
+  const q = session.questionActuelle;
+
+  if (isNaN(a) || isNaN(b)) {
+    if (isNaN(a)) aEl.focus(); else bEl.focus();
+    return;
+  }
+  const ok = (a * b === q.resultat) && a >= 2 && b >= 2 && a <= 10 && b <= 10;
+
+  if (ok) {
+    [aEl, bEl].forEach(el => { el.classList.add('correct-input'); el.disabled = true; });
+    document.getElementById('inv-submit').disabled = true;
+
+    const animal = document.getElementById('animal-display');
+    animal.classList.remove('sad');
+    animal.classList.add('happy');
+    document.querySelector('.bandage').style.display = 'none';
+
+    const msg = MESSAGES_SUCCES[Math.floor(Math.random() * MESSAGES_SUCCES.length)];
+    document.getElementById('feedback').textContent = `${msg.replace('!', '')} ${etat.prenom} ! 🌟`;
+    document.getElementById('feedback').className = 'feedback-message success';
+
+    sonSucces();
+    creerEtincelles();
+    if (session.tentatives === 0) enregistrerStat(q.a, q.b, 'reussite');
+    if (session.modeEntrainement && session.tentatives === 0) session.reussitesPratique++;
+    enregistrerSoinReussi();
+    setTimeout(passerSuite, 1700);
+  } else {
+    session.tentatives++;
+    session.aucuneErreur = false;
+    enregistrerStat(q.a, q.b, 'echec');
+    sonErreur();
+
+    const animal = document.getElementById('animal-display');
+    animal.classList.add('shake');
+    setTimeout(() => animal.classList.remove('shake'), 500);
+
+    [aEl, bEl].forEach(el => el.classList.add('wrong-input'));
+    setTimeout(() => [aEl, bEl].forEach(el => el.classList.remove('wrong-input')), 500);
+
+    if (session.tentatives >= 3) {
+      aEl.value = q.a;
+      bEl.value = q.b;
+      [aEl, bEl].forEach(el => { el.classList.add('correct-input'); el.disabled = true; });
+      document.getElementById('inv-submit').disabled = true;
+
+      document.getElementById('feedback').innerHTML = `
+        Une bonne réponse : <strong>${q.a} × ${q.b} = ${q.resultat}</strong><br>
+        <span style="font-size:22px;">${creerExplication(q.a, q.b, q.resultat)}</span>
+      `;
+      document.getElementById('feedback').className = 'feedback-message hint';
+
+      setTimeout(() => {
+        const animal2 = document.getElementById('animal-display');
+        animal2.classList.remove('sad');
+        animal2.classList.add('happy');
+        document.querySelector('.bandage').style.display = 'none';
+        enregistrerSoinReussi();
+        setTimeout(passerSuite, 1500);
+      }, 3500);
+    } else {
+      const msg = MESSAGES_ERREUR[Math.floor(Math.random() * MESSAGES_ERREUR.length)];
+      document.getElementById('feedback').textContent = msg;
+      document.getElementById('feedback').className = 'feedback-message error';
+      setTimeout(() => {
+        aEl.value = ''; bEl.value = '';
+        aEl.focus();
+      }, 550);
+    }
+  }
+}
+
+/* ================================================================ */
+/*  BOSS DE FIN DE ZONE                                             */
+/* ================================================================ */
+function lancerBoss() {
+  // Cohérence : un facteur est la table de la zone, l'autre est un "gros" facteur (6, 7 ou 8)
+  // Pour l'Écurie Expert (table = 'mix'), on tire une table aléatoire
+  const tableBase = session.table === 'mix'
+    ? [2, 3, 4, 5, 6, 7, 8, 9, 10][Math.floor(Math.random() * 9)]
+    : session.table;
+  const facteurDur = [6, 7, 8][Math.floor(Math.random() * 3)];
+  let a = tableBase;
+  let b = facteurDur;
+  // On laisse parfois l'ordre s'inverser pour varier le visuel
+  if (Math.random() < 0.5) [a, b] = [b, a];
+
+  const bossInfo = BOSS_CONFIG[session.biomeId][session.zone];
+  session.boss = {
+    a, b,
+    resultat: a * b,
+    emoji: bossInfo.emoji,
+    nom: bossInfo.nom,
+    tentatives: 0
+  };
+  session.bossEnCours = true;
+
+  document.getElementById('session-counter').textContent = '👑 BOSS 👑';
+  document.getElementById('session-progress').style.width = '100%';
+
+  const animalArea = document.getElementById('animal-area');
+  animalArea.classList.remove('urgence');
+  animalArea.classList.add('boss-mode');
+
+  document.getElementById('urgence-banner-container').innerHTML =
+    `<div class="boss-banner">👑 ${bossInfo.nom} 👑</div>`;
+
+  const animalDisplay = document.getElementById('animal-display');
+  animalDisplay.textContent = bossInfo.emoji;
+  animalDisplay.className = 'animal-emoji';
+
+  document.querySelector('.bandage').style.display = 'none';
+  document.getElementById('question').style.display = 'none';
+
+  const phrase = PHRASES_BOSS[Math.floor(Math.random() * PHRASES_BOSS.length)];
+  document.getElementById('animal-dialogue').textContent = phrase
+    .replace('{prenom}', etat.prenom)
+    .replace('{a}', a)
+    .replace('{b}', b);
+
+  document.getElementById('feedback').textContent = '';
+  document.getElementById('feedback').className = 'feedback-message';
+
+  const grid = document.getElementById('answers-grid');
+  grid.style.display = 'block';
+  grid.innerHTML = `
+    <div class="boss-equation">
+      <input type="number" class="boss-input" id="boss-a" placeholder="?" autocomplete="off" inputmode="numeric" />
+      <span class="boss-operator">×</span>
+      <input type="number" class="boss-input" id="boss-b" placeholder="?" autocomplete="off" inputmode="numeric" />
+      <span class="boss-operator">=</span>
+      <input type="number" class="boss-input" id="boss-r" placeholder="?" autocomplete="off" inputmode="numeric" />
+    </div>
+    <button class="btn btn-green" id="boss-submit" style="font-size: 28px;">Vaincre ! ⚔️</button>
+  `;
+
+  const submit = () => verifierBoss();
+  document.getElementById('boss-submit').onclick = submit;
+  ['boss-a', 'boss-b', 'boss-r'].forEach(id => {
+    document.getElementById(id).addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') { e.preventDefault(); submit(); }
+    });
+  });
+  setTimeout(() => document.getElementById('boss-a').focus(), 150);
+
+  sonBoss();
+}
+
+function verifierBoss() {
+  const aEl = document.getElementById('boss-a');
+  const bEl = document.getElementById('boss-b');
+  const rEl = document.getElementById('boss-r');
+  const a = parseInt(aEl.value, 10);
+  const b = parseInt(bEl.value, 10);
+  const r = parseInt(rEl.value, 10);
+
+  // Toutes les cases doivent être remplies
+  if (isNaN(a) || isNaN(b) || isNaN(r)) {
+    if (isNaN(a)) aEl.focus();
+    else if (isNaN(b)) bEl.focus();
+    else rEl.focus();
+    return;
+  }
+
+  const boss = session.boss;
+  const facteursOk = (a === boss.a && b === boss.b) || (a === boss.b && b === boss.a);
+  const produitOk = (a * b === r);
+
+  if (facteursOk && produitOk) {
+    // VICTOIRE
+    [aEl, bEl, rEl].forEach(el => { el.classList.add('correct-input'); el.disabled = true; });
+    document.getElementById('boss-submit').disabled = true;
+
+    document.getElementById('animal-display').classList.add('happy');
+    document.getElementById('feedback').innerHTML = `🎉 Tu as vaincu ${boss.nom}, ${etat.prenom} ! 🎉`;
+    document.getElementById('feedback').className = 'feedback-message success';
+
+    session.bossVaincu = true;
+    etat.bossVaincus[session.biomeId][session.zone] = true;
+    enregistrerStat(boss.a, boss.b, 'reussite');
+
+    // Débloquer la déco du biome
+    const reward = BOSS_REWARDS[session.biomeId][session.zone];
+    if (reward && !etat.decorations[session.biomeId].includes(reward.emoji)) {
+      etat.decorations[session.biomeId].push(reward.emoji);
+      session.decoDebloquee = reward;
+    }
+    sauvegarder();
+    verifierBadges();
+
+    sonSucces();
+    creerEtincelles();
+    setTimeout(creerEtincelles, 350);
+    setTimeout(creerEtincelles, 700);
+
+    setTimeout(terminerSession, 2800);
+  } else {
+    // ÉCHEC
+    boss.tentatives++;
+    session.aucuneErreur = false;
+    enregistrerStat(boss.a, boss.b, 'echec');
+    sonErreur();
+    [aEl, bEl, rEl].forEach(el => el.classList.add('wrong-input'));
+    setTimeout(() => {
+      [aEl, bEl, rEl].forEach(el => el.classList.remove('wrong-input'));
+    }, 500);
+
+    const animal = document.getElementById('animal-display');
+    animal.classList.add('shake');
+    setTimeout(() => animal.classList.remove('shake'), 500);
+
+    if (boss.tentatives >= 3) {
+      // Révéler la réponse et continuer
+      session.bossVaincu = false;
+      aEl.value = boss.a;
+      bEl.value = boss.b;
+      rEl.value = boss.resultat;
+      [aEl, bEl, rEl].forEach(el => { el.classList.add('correct-input'); el.disabled = true; });
+      document.getElementById('boss-submit').disabled = true;
+
+      document.getElementById('feedback').innerHTML = `
+        La bonne équation : <strong>${boss.a} × ${boss.b} = ${boss.resultat}</strong><br>
+        <span style="font-size:22px;">${creerExplication(boss.a, boss.b, boss.resultat)}</span>
+      `;
+      document.getElementById('feedback').className = 'feedback-message hint';
+
+      setTimeout(terminerSession, 4500);
+    } else {
+      const msg = MESSAGES_ERREUR[Math.floor(Math.random() * MESSAGES_ERREUR.length)];
+      document.getElementById('feedback').textContent = msg + ' ⚔️';
+      document.getElementById('feedback').className = 'feedback-message error';
+
+      // Vider les cases incorrectes, garder les correctes
+      setTimeout(() => {
+        if (!facteursOk) { aEl.value = ''; bEl.value = ''; }
+        if (!produitOk)  { rEl.value = ''; }
+        if (!aEl.value) aEl.focus();
+        else if (!bEl.value) bEl.focus();
+        else rEl.focus();
+      }, 550);
+    }
+  }
+}
+
+function terminerSession() {
+  afficherEcran('screen-end');
+  document.getElementById('practice-mode-tag').style.display = 'none';
+
+  // Mode pratique : écran adapté, pas de boss / pas de progression / pas de badge biome
+  if (session.modeEntrainement) {
+    const score = session.reussitesPratique;
+    const tableLabel = session.table === 'mix' ? 'Mix' : `× ${session.table}`;
+    document.getElementById('end-title').textContent = `Bien joué ${etat.prenom} ! 📚`;
+    document.getElementById('end-message').innerHTML = `
+      Score d'entraînement (table <strong>${tableLabel}</strong>) :
+      <strong style="color:#ff6b9d; font-size:42px;">${score}/10</strong>
+      <br><span style="font-size:20px;color:#888;">réponses justes au premier essai</span>
+    `;
+    const container = document.getElementById('end-animals');
+    container.innerHTML = '';
+    session.animauxSauvesSession.slice(0, 10).forEach(emoji => {
+      const span = document.createElement('span');
+      span.className = 'dancing-animal';
+      span.textContent = emoji;
+      container.appendChild(span);
+    });
+    sonSucces();
+    setTimeout(creerEtincelles, 200);
+    return;
+  }
+
+  // Badge "session parfaite" : 10 soins consécutifs sans aucune erreur
+  if (session.aucuneErreur && session.soinsActuels >= 10) {
+    declencherBadge('session_parfaite');
+  }
+
+  const biome = BIOMES[session.biomeId];
+  let titre = `Félicitations ${etat.prenom} ! 🎊`;
+  let bossLigne = '';
+  let decoLigne = '';
+
+  if (session.bossVaincu === true) {
+    titre = `👑 Boss vaincu, ${etat.prenom} ! 👑`;
+    bossLigne = `<br><span style="color:#ff8c00; font-size:26px; font-weight:bold;">⚔️ Tu as terrassé ${session.boss.nom} !</span>`;
+    if (session.decoDebloquee) {
+      decoLigne = `<br><span style="color:#5a9b4a; font-size:22px;">🎁 Nouvelle déco débloquée : ${session.decoDebloquee.emoji} ${session.decoDebloquee.nom} !</span>`;
+    }
+  } else if (session.bossVaincu === false) {
+    bossLigne = `<br><span style="color:#6a4c9c; font-size:22px;">${session.boss.nom} t'a échappé... reviens t'entraîner ! 💪</span>`;
+  }
+
+  document.getElementById('end-title').textContent = titre;
+  document.getElementById('end-message').innerHTML = `
+    Tu as soigné <strong style="color:#ff6b9d; font-size:36px;">${session.animauxSauvesSession.length}</strong> animaux
+    dans ${biome.emoji} ${biome.nom} !${bossLigne}${decoLigne}
+  `;
+
+  const container = document.getElementById('end-animals');
+  container.innerHTML = '';
+  session.animauxSauvesSession.forEach(emoji => {
+    const span = document.createElement('span');
+    span.className = 'dancing-animal';
+    span.textContent = emoji;
+    container.appendChild(span);
+  });
+  if (session.bossVaincu === true && session.boss) {
+    const bossSpan = document.createElement('span');
+    bossSpan.className = 'dancing-animal';
+    bossSpan.textContent = session.boss.emoji;
+    bossSpan.style.fontSize = '100px';
+    bossSpan.style.filter = 'drop-shadow(0 0 15px gold)';
+    container.appendChild(bossSpan);
+  }
+
+  sonSucces();
+  setTimeout(sonSucces, 400);
+  creerEtincelles();
+  setTimeout(creerEtincelles, 600);
+}
+
+function quitGame() {
+  if (confirm('Tu vas quitter la partie en cours. Tes soins déjà terminés sont sauvegardés. Continuer ?')) {
+    showMap();
+  }
+}
+
+/* ================================================================ */
+/*  REFUGE                                                          */
+/* ================================================================ */
+function showRefuge() {
+  afficherEcran('screen-refuge');
+  renderRefuge();
+}
+
+function showPracticeSetup() {
+  afficherEcran('screen-practice-setup');
+  const container = document.getElementById('practice-tables');
+  container.innerHTML = '';
+  let tableChoisie = 2;
+  const tables = [2, 3, 4, 5, 6, 7, 8, 9, 10, 'mix'];
+
+  tables.forEach((t, i) => {
+    const btn = document.createElement('button');
+    btn.className = 'practice-table-btn' + (i === 0 ? ' selected' : '');
+    btn.textContent = t === 'mix' ? 'Mix 🎲' : `× ${t}`;
+    btn.onclick = () => {
+      container.querySelectorAll('.practice-table-btn').forEach(b => b.classList.remove('selected'));
+      btn.classList.add('selected');
+      tableChoisie = t;
+      sonClic();
+    };
+    container.appendChild(btn);
+  });
+
+  document.getElementById('practice-start').onclick = () => {
+    sonClic();
+    demarrerPratique(tableChoisie);
+  };
+}
+
+function renderRefuge() {
+  document.getElementById('refuge-stats').innerHTML = `
+    🐾 <strong>${etat.totalSoins}</strong> animaux dans ton refuge
+  `;
+
+  const container = document.getElementById('refuge-biomes');
+  container.innerHTML = '';
+
+  // ===== Mes Badges =====
+  const badgesUnlocked = BADGES.filter(b => etat.badges.includes(b.id));
+  const badgesLocked = BADGES.filter(b => !etat.badges.includes(b.id));
+  const badgesSection = document.createElement('div');
+  badgesSection.className = 'stats-section';
+  badgesSection.innerHTML = `
+    <h3>🏆 Mes badges (${badgesUnlocked.length}/${BADGES.length})</h3>
+    <div class="badges-grid">
+      ${BADGES.map(b => `
+        <div class="badge-card${etat.badges.includes(b.id) ? '' : ' locked'}">
+          <div class="badge-emoji-big">${etat.badges.includes(b.id) ? b.emoji : '🔒'}</div>
+          <div class="badge-nom">${b.nom}</div>
+          <div class="badge-desc">${b.desc}</div>
+        </div>
+      `).join('')}
+    </div>
+  `;
+  container.appendChild(badgesSection);
+
+  // ===== Mes statistiques =====
+  const statsSection = document.createElement('div');
+  statsSection.className = 'stats-section';
+  const tablesAvecStats = [2,3,4,5,6,7,8,9,10].filter(t => getStatsTable(t).total > 0);
+  if (tablesAvecStats.length > 0) {
+    statsSection.innerHTML = `
+      <h3>📊 Mes statistiques par table</h3>
+      ${tablesAvecStats.map(t => {
+        const s = getStatsTable(t);
+        const etoiles = Math.max(1, Math.round(s.pct / 20)); // 1 à 5
+        const niveau = s.pct >= 90 ? '⭐ Maîtrisée !' : s.pct >= 70 ? 'Excellent !' : s.pct >= 50 ? 'Bon travail' : 'À retravailler';
+        return `
+          <div class="stat-table-row">
+            <div class="stat-label">× ${t}</div>
+            <div class="stat-stars">${'⭐'.repeat(etoiles)}${'☆'.repeat(5 - etoiles)}</div>
+            <div class="stat-bar"><div class="stat-bar-fill" style="width:${s.pct}%;"></div></div>
+            <div class="stat-text">${s.pct}% — ${niveau}</div>
+          </div>
+        `;
+      }).join('')}
+    `;
+  } else {
+    statsSection.innerHTML = `
+      <h3>📊 Mes statistiques</h3>
+      <p style="color:#888;">Joue quelques sessions pour voir tes statistiques apparaître ici !</p>
+    `;
+  }
+  container.appendChild(statsSection);
+
+  // ===== Biomes & animaux =====
+  ORDRE_BIOMES.forEach(biomeId => {
+    const biome = BIOMES[biomeId];
+    const animaux = etat.animauxSauves.filter(a => a.biome === biomeId);
+    const decos = etat.decorations[biomeId] || [];
+
+    const div = document.createElement('div');
+    div.className = 'refuge-biome';
+
+    const decosHtml = decos.length === 0
+      ? ''
+      : `<div class="decorations-row">${decos.map(d => `<span class="deco-item">${d}</span>`).join('')}</div>`;
+
+    const animauxHtml = animaux.length === 0
+      ? '<div class="refuge-biome-empty">Aucun animal sauvé pour le moment...</div>'
+      : `<div class="refuge-animals">${animaux.map(a => {
+          const estCheval = biomeId === 'ecurie';
+          const nomActuel = etat.nomsChevaux[a.index] || '';
+          if (estCheval) {
+            return `
+              <div class="refuge-animal">
+                <span class="emoji">${a.emoji}</span>
+                <input type="text" placeholder="Nom..." value="${nomActuel}"
+                  maxlength="12"
+                  onchange="renommerCheval(${a.index}, this.value)">
+              </div>
+            `;
+          }
+          return `
+            <div class="refuge-animal">
+              <span class="emoji">${a.emoji}</span>
+              <div class="name">Sauvé !</div>
+            </div>
+          `;
+        }).join('')}</div>`;
+
+    div.innerHTML = `
+      <div class="refuge-biome-title">${biome.emoji} ${biome.nom} <span style="font-size:20px;color:#888;">(${animaux.length})</span></div>
+      ${decosHtml}
+      ${animauxHtml}
+    `;
+    container.appendChild(div);
+  });
+}
+
+function renommerCheval(index, nom) {
+  etat.nomsChevaux[index] = nom.trim();
+  sauvegarder();
+}
+
+/* ================================================================ */
+/*  EFFETS VISUELS                                                  */
+/* ================================================================ */
+function creerEtincelles() {
+  const container = document.getElementById('sparkles');
+  const emojis = ['⭐', '✨', '🌟', '💫', '💖', '🎉'];
+  for (let i = 0; i < 15; i++) {
+    const sparkle = document.createElement('div');
+    sparkle.className = 'sparkle';
+    sparkle.textContent = emojis[Math.floor(Math.random() * emojis.length)];
+    sparkle.style.left = Math.random() * 100 + '%';
+    sparkle.style.top = (50 + Math.random() * 40) + '%';
+    sparkle.style.animationDelay = (Math.random() * 0.3) + 's';
+    container.appendChild(sparkle);
+    setTimeout(() => sparkle.remove(), 1500);
+  }
+}
+
+/* ================================================================ */
+/*  DÉMARRAGE                                                       */
+/* ================================================================ */
+initAccueil();
+</script>
+
+</body>
+</html>
