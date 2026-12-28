@@ -1,7 +1,7 @@
 /* L'œil de la naturaliste : une carte vue 10 secondes, puis une fiche avec 7 erreurs à retrouver de mémoire.
  * Les cartes réussies reviennent les jours suivants, à résoudre sans les revoir.
  * Pas de score, pas de chrono pendant la recherche, aucune pénalité si l'on ne joue pas. */
-const CLE = 'naturaliste-memoire-v1';
+const CLE = Parties.cle('naturaliste-memoire-v1');
 const NB_ERREURS = 7;
 const ESSAIS = 3; // essais à côté avant de devoir revoir la carte, pour éviter de toucher au hasard
 const DUREES = [5, 10, 15]; // premier regard, au choix des parents

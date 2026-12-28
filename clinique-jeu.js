@@ -1,7 +1,7 @@
 /* La clinique de la mémoire : dictée → image-mémoire → tour de la pièce → révisions espacées.
  * Le rythme des révisions est celui d'Anki (voir clinique-rythme.js).
  * Ni chrono, ni score à battre, ni pénalité si l'on ne joue pas. */
-const CLE = 'clinique-memoire-v1';
+const CLE = Parties.cle('clinique-memoire-v1');
 const TAILLE_RONDE = 20;
 const ANCRE = 21; // un mot est « ancré » quand sa stabilité atteint 21 jours, comme les cartes mûres d'Anki
 const JOUR = 86400000;
@@ -156,7 +156,7 @@ function lettresFausses(saisie, mot) {
 
 /* ---------- Accueil ---------- */
 function prenom() {
-  try { return (JSON.parse(localStorage.getItem('veterinaire-en-herbe-save')) || {}).prenom || ''; } catch (e) { return ''; }
+  try { return (JSON.parse(localStorage.getItem(Parties.cle('veterinaire-en-herbe-save'))) || {}).prenom || ''; } catch (e) { return ''; }
 }
 const compter = mots => mots.filter(m => etat.mots[m.id]).length;
 const ouverts = new Set([LISTES[0].id]); // les listes dépliées sur l'accueil

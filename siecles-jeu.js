@@ -1,7 +1,7 @@
 /* « La soigneuse des siècles » : le déroulement du jeu.
  * Chapitres (récit, découvertes, épreuves), niveaux et perles, veillées au rythme d'Anki (clinique-rythme.js).
  * Ni chrono, ni série de jours, ni pénalité si l'on ne joue pas. */
-const CLE = 'soigneuse-siecles-v1', JOUR = 86400000;
+const CLE = Parties.cle('soigneuse-siecles-v1'), JOUR = 86400000;
 const PAS_NIVEAU = 15; // points de savoir par niveau : 3 du premier coup, 2 corrigé, 1 après la solution ou une découverte
 const VEILLEE = 6; // savoirs revus par veillée, au plus
 const app = document.getElementById('app');
