@@ -1,7 +1,7 @@
 /* Le refuge des grands nombres : le déroulement du jeu.
  * On découvre une étape (leçon, puis série), et les révisions reviennent au rythme d'Anki (clinique-rythme.js).
  * Ni chrono, ni score à battre, ni pénalité si l'on ne joue pas. */
-const CLE = 'refuge-nombres-v1';
+const CLE = Parties.cle('refuge-nombres-v1');
 const JOUR = 86400000;
 const TOURNEE = 12; // faits des tables par tournée, au plus
 const REUSSITE = .7; // part de réussite demandée pour finir une étape (une réponse corrigée seule compte pour 0,7)
@@ -111,7 +111,7 @@ function dire(texte) {
 }
 
 /* ---------- Accueil ---------- */
-function prenom() { try { return (JSON.parse(localStorage.getItem('veterinaire-en-herbe-save')) || {}).prenom || ''; } catch (e) { return ''; } }
+function prenom() { try { return (JSON.parse(localStorage.getItem(Parties.cle('veterinaire-en-herbe-save'))) || {}).prenom || ''; } catch (e) { return ''; } }
 function nomSerie(c) {
   if (c === 'tournee') return 'La tournée du jour';
   const e = etapeDe(c);
