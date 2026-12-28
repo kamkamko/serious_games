@@ -88,7 +88,7 @@ const Verbes = (() => {
   };
   const accepte = (k, s) => k === 'x' ? true : s.k === k;
   const verbes = Object.keys(PHRASES);
-  const maj = t => t[0].toUpperCase() + t.slice(1);
+  const maj = t => t.charAt(0).toUpperCase() + t.slice(1);
   const voyelle = t => /^[aeiouyhàâéèêëîïôû]/i.test(t);
   /* Avec « je », le pronom fait partie de la réponse : c'est à l'élève de choisir « je » ou « j' ». */
   const ecrites = (v, t, s) => formes(v, t, s).map(f => s.p === 0 ? (voyelle(f) ? 'j\'' : 'je ') + f : f);

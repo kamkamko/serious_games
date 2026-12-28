@@ -14,7 +14,7 @@ const Gazette = (() => {
   const LISTE = [
     { id: 'pl-s', niveau: 'CE2', titre: 'Le pluriel en -s', sous: 'des petits loups gris', nom: 'Le pluriel avec -s',
       regle: ['Quand le petit mot du début est au pluriel, tout le groupe suit : le nom et tous ses adjectifs prennent un « s ».', 'Un mot qui finit déjà par s, x ou z ne bouge pas : une souris, des souris.'], exemples: ['la tortue verte → **les tortues vertes**'],
-      animal: ['herisson', {}], une: 'Le hérisson se met en boule', article: 'Le hérisson porte plusieurs milliers de piquants. Au moindre danger, il se roule en boule et attend.',
+      animal: ['herisson', { pomme: false }], une: 'Le hérisson se met en boule', article: 'Le hérisson porte plusieurs milliers de piquants. Au moindre danger, il se roule en boule et attend.',
       textes: `
 G au pluriel|un petit loup gris|des petits loups gris/de petits loups gris|« gris » finit déjà par un « s ».
 G au pluriel|la tortue verte|les tortues vertes|Le nom et l'adjectif prennent un « s ».
@@ -46,7 +46,7 @@ D Mes deux tortues préfèrent les salades fraîches.` },
 
     { id: 'fem-e', niveau: 'CE2', titre: 'Le féminin en -e', sous: 'une petite renarde rusée', nom: 'Le féminin avec -e',
       regle: ['Au féminin, le nom et l\'adjectif prennent un « e », même si on ne l\'entend pas : une renarde rusée.', 'Parfois la consonne se double : une chienne, une lionne, gentille. Un mot qui finit déjà par « e » ne bouge pas : rouge.'], exemples: ['un lion endormi → **une lionne endormie**'],
-      animal: ['lion', {}], une: 'Les lionnes chassent ensemble', article: 'Dans la savane, les lionnes chassent souvent en groupe. Certaines font le tour du troupeau pendant que les autres attendent, cachées dans l\'herbe.',
+      animal: ['lion', {}], une: 'Le lion et sa crinière', article: 'Une crinière épaisse entoure la tête du lion adulte. La lionne n\'en a presque jamais. C\'est elle qui chasse le plus souvent, avec ses sœurs.',
       textes: `
 G au féminin|un petit renard rusé|une petite renarde rusée|Chaque mot prend un « e ».
 G au féminin|un chat gris|une chatte grise|« chat » double son « t ».

@@ -953,6 +953,7 @@ body.era-futur   { background: linear-gradient(180deg, #1A1A40 0%, #6A5ACD 100%)
 <div class="feedback" id="feedback"><div class="feedback-emoji" id="feedback-emoji">⭐</div></div>
 <div class="era-flash" id="era-flash"></div>
 
+<script src="parties.js"></script>
 <script>
 /* ============================================================
    CORPUS DE PHRASES
@@ -1090,7 +1091,7 @@ const state = {
 /* ============================================================
    SAUVEGARDE : la partie reprend au bloc où on l'a laissée
 ============================================================ */
-const CLE_PARTIE = 'aventuriers-temps-v1';
+const CLE_PARTIE = Parties.cle('aventuriers-temps-v1');
 let partie = 0; // change à chaque départ, pour ignorer les minuteurs d'une partie quittée
 function sauverPartie(bloc, enigme) {
   try {

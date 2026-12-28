@@ -205,7 +205,7 @@
   const photo = e => h('figure', { class: 'souvenir' }, dessin(decorDe(e, true)), h('figcaption', {}, h('b', {}, e.titre), h('p', {}, e.fait)));
 
   window.JEU = Fr.jeu({
-    cle: 'expedition-temps-v1', titre: 'L\'expédition du temps', sousTitre: 'La machine est réparée. À toi de voyager, sans te tromper de temps.', retour: ['conjugaison.html', '← Les Aventuriers du Temps'],
+    cle: Parties.cle('expedition-temps-v1'), titre: 'L\'expédition du temps', sousTitre: 'La machine est réparée. À toi de voyager, sans te tromper de temps.', retour: ['conjugaison.html', '← Les Aventuriers du Temps'],
     etapes: ESCALES, regles: REGLES, decor: e => decorDe(e), vignette: vignetteDe, valide, copie, autre, revoir,
     question: (q, ctx) => QUESTIONS[q.t](q, ctx), page: photo, recompense: photo,
     mots: { niveau: 'Voyage', etapes: 'Escales validées', commencer: 'Partir', suivante: 'Escale suivante', reprendre: 'Reprendre l\'escale', ronde: 'Le journal de bord', reprendreRonde: 'Reprendre le journal de bord', finRonde: 'Le journal est à jour', album: 'Mon album de voyage', reussi: 'Escale validée', presque: 'La machine tousse un peu', refaire: 'Il faut 70 % de réussite pour repartir. Relis la règle, puis retente l\'escale, aujourd\'hui ou demain : les phrases seront différentes.' },
