@@ -104,7 +104,7 @@ function motMarque(m) {
   });
 }
 const petitArticle = a => a ? h('small', {}, a + (a.endsWith("'") ? '' : ' ')) : null;
-const grandMot = m => h('div', { class: 'grand-mot' }, petitArticle(m.article), motMarque(m));
+const grandMot = m => h('div', { class: 'grand-mot', style: `--n:${m.mot.length + (m.article ? 2 : 0)}` }, petitArticle(m.article), motMarque(m));
 const definir = m => h('details', { class: 'sens' }, h('summary', {}, 'Que veut dire ce mot ?'), h('p', {}, m.definition));
 const monImage = m => etat.images[m.id] || m.aide;
 function vignette(m) {
@@ -207,7 +207,7 @@ function accueil() {
       h('button', { class: 'principal', clic: () => ouvrirPiece(neuve) }, 'Ouvrir cette pièce')));
   }
   afficher(blocs, h('h2', {}, 'Les dictées et leurs histoires'), LISTES.map(etage),
-    h('h2', {}, 'Le grand vocabulaire'), AILES.map(etage),
+    ['CE2', 'CM1', 'CM2'].flatMap(n => [h('h2', {}, `Le grand vocabulaire, niveau ${n}`), ...AILES.filter(a => a.niveau === n).map(etage)]),
     h('button', { class: 'discret', clic: parents }, 'Pour les parents'));
 }
 
@@ -301,7 +301,7 @@ function ecranEcrire(m) {
   function outilClavier() {
     let texte = '';
     const zone = h('div', { class: 'saisie', 'aria-live': 'polite', 'aria-label': 'Ta réponse' });
-    const maj = () => { zone.textContent = texte; message.textContent = ''; };
+    const maj = () => { zone.textContent = texte; zone.style.setProperty('--n', texte.length || 1); message.textContent = ''; };
     clavier = creerClavier({
       lettre: c => { if (texte.length < 30) texte += c; maj(); },
       effacer: () => { texte = [...texte].slice(0, -1).join(''); maj(); },
@@ -466,7 +466,7 @@ function creerClavier({ lettre, effacer, valider }) {
     touches.push([b, c]); return b;
   };
   const el = h('div', { class: 'clavier' },
-    h('div', { class: 'accents' }, [...'éèêàâôîçùûœ'].map(touche)),
+    h('div', { class: 'accents' }, [...'éèêëàâ'].map(touche)), h('div', { class: 'accents' }, [...'îïôùûçœ'].map(touche)),
     h('div', {}, [...'azertyuiop'].map(touche)), h('div', {}, [...'qsdfghjklm'].map(touche)),
     h('div', {}, boutonMaj, [...'wxcvbn'].map(touche), h('button', { class: 'l2', type: 'button', 'aria-label': 'Effacer', clic: effacer }, '⌫')),
     h('div', {}, touche("'"), touche('-'), h('button', { class: 'espace', type: 'button', clic: () => lettre(' ') }, 'espace'),

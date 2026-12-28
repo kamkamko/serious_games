@@ -340,7 +340,7 @@ const MURAUX = ['fenetre', 'tableau', 'horloge', 'etagere', 'lampe', 'miroir', '
 const AU_SOL = ['comptoir', 'chaise', 'tapis', 'plante', 'panier', 'lit', 'aquarium', 'coffre', 'tabouret', 'balance', 'coussin', 'evier', 'bureau', 'cheminee', 'echelle', 'piano'];
 let numero = 0;
 const AILES = CORPUS.map(aile => ({
-  id: aile.id, titre: aile.titre, pieces: aile.pieces.map(([id, nom, animal, lignes]) => {
+  id: aile.id, titre: aile.titre, niveau: aile.niveau || 'CE2', pieces: aile.pieces.map(([id, nom, animal, lignes]) => {
     const k = numero++;
     const mots = lignes.trim().split('\n').map(l => {
       const paire = l[0] === '+';
