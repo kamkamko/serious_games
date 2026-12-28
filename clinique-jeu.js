@@ -148,8 +148,8 @@ function accueil() {
   if (v) {
     const p = PIECES.find(x => x.id === v.piece);
     blocs.push(h('div', { class: 'carte' },
-      h('p', {}, h('b', {}, v.type === 'ronde' ? 'Ta ronde est en cours.' : `${p.animal} ${p.patient} t'attend. ${p.nom}, c'est là que tu t'es arrêtée.`)),
-      h('p', { class: 'note' }, v.phase === 'tour' ? 'Il reste le tour de la pièce.' : `Tu en es au mot ${v.i + 1} sur ${v.file.length}.`),
+      h('p', {}, h('b', {}, v.type === 'ronde' ? 'Ta ronde est en cours.' : `${p.animal} ${p.patient} t'attend.`)),
+      h('p', { class: 'note' }, v.phase === 'tour' ? 'Il reste le tour de la pièce.' : `${v.piece ? PIECES.find(x => x.id === v.piece).nom + ', mot' : 'Mot'} ${v.i + 1} sur ${v.file.length}.`),
       h('button', { class: 'principal', clic: reprendre }, 'Reprendre ma visite')));
   }
   if (revoir.length) {
@@ -164,7 +164,7 @@ function accueil() {
       const vus = p.mots.filter(m => etat.mots[m.id]).length;
       const b = h('button', { class: 'piece', style: `background:${p.mur}`, clic: () => ouvrirPiece(p) },
         h('span', { class: 'animal' }, p.animal), h('b', {}, p.nom), h('small', {}, p.patient),
-        h('small', {}, etat.finies[p.id] ? 'Guéri ✓' : `${vus} mots sur ${p.mots.length}`),
+        h('small', {}, etat.finies[p.id] ? 'Guéri ✓' : `${vus} mot${vus > 1 ? 's' : ''} sur ${p.mots.length}`),
         h('div', { class: 'fil' }, h('i', { style: `width:${100 * vus / p.mots.length}%` })));
       return b;
     })));
@@ -467,7 +467,7 @@ function parents() {
   afficher(
     h('div', { class: 'barre' }, h('button', { clic: accueil }, '← Clinique')),
     h('h1', {}, 'Pour les parents'),
-    h('p', {}, `${Object.keys(etat.mots).length} mots vus sur ${total}, dont ${solides} bien ancrés (réussis à plusieurs jours d'écart).`),
+    h('p', {}, `Mots vus : ${Object.keys(etat.mots).length} sur ${total}, dont ${solides} bien ancrés (réussis à plusieurs jours d'écart).`),
     h('h2', {}, "Réviser sans écran"),
     h('p', {}, 'Imprime les cartes : une image et une phrase à trou devant, le mot et son aide derrière.'),
     h('a', { class: 'bouton', href: 'cartes.html' }, 'Ouvrir les cartes à imprimer'),
