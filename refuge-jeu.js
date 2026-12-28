@@ -196,9 +196,10 @@ const DESSINS_LECON = {
 };
 function lecon(e, fin) {
   const l = e.lecon, bouton = () => h('button', { class: 'principal', clic: fin }, 'À moi');
-  const tete = retour => h('div', { class: 'barre' }, h('button', { clic: retour }, retour === accueil ? 'Pause' : '← Avant'), h('span', { class: 'etape' }, e.nom));
+  const sortie = etat.series[e.id] ? quitter : accueil;
+  const tete = retour => h('div', { class: 'barre' }, h('button', { clic: retour }, retour === sortie ? 'Quitter' : '← Avant'), h('span', { class: 'etape' }, e.nom));
   const exemple = () => afficher('question', tete(() => lecon(e, fin)), demonstration(l.exemple, bouton()));
-  afficher('question', tete(accueil),
+  afficher('question', tete(sortie),
     h('div', { class: 'carte' }, l.v && dessin(DESSINS_LECON[l.v[0]](...l.v.slice(1))), h('p', { class: 'histoire' }, l.t)),
     h('div', { class: 'actions' }, bouton(), l.exemple && h('button', { clic: exemple }, 'Voir un exemple')));
   toucheClavier = k => k === 'Enter' && (fin(), true);
@@ -233,8 +234,19 @@ function jouer(c) {
 }
 function entete() {
   const s = etat.series[cle];
-  return [h('div', { class: 'barre' }, h('button', { clic: accueil }, 'Pause'), h('span', { class: 'etape' }, `${nomSerie(cle)} · ${s.i + 1} / ${s.file.length}`)),
+  return [h('div', { class: 'barre' }, h('button', { clic: quitter }, 'Quitter'), h('span', { class: 'etape' }, `${nomSerie(cle)} · ${s.i + 1} / ${s.file.length}`)),
     h('div', { class: 'fil' }, h('i', { style: `width:${100 * s.i / s.file.length}%` }))];
+}
+/* Quitter la partie : la garder pour plus tard, ou l'arrêter pour de bon. */
+function quitter() {
+  if (synth) synth.cancel();
+  const s = etat.series[cle];
+  if (!s) { accueil(); return; }
+  const arreter = () => { delete etat.series[cle]; if (etat.derniere === cle) etat.derniere = null; sauver(); accueil(); };
+  afficher('', h('h1', {}, 'Quitter la partie ?'), h('p', { class: 'note' }, `${nomSerie(cle)} · ${s.lecon ? 'leçon' : `question ${s.i + 1} sur ${s.file.length}`}`),
+    h('div', { class: 'actions' }, h('button', { class: 'principal', clic: () => jouer(cle) }, 'Continuer à jouer'),
+      h('button', { clic: accueil }, 'Quitter et garder ma partie'), h('button', { clic: arreter }, 'Quitter et effacer cette partie')),
+    h('p', { class: 'note' }, 'Effacer cette partie ne change rien à tes animaux ni à tes étapes finies.'));
 }
 const ecouter = t => synth ? h('button', { class: 'discret', clic: () => dire(t) }, '🔊 Écouter') : null;
 function enonce(k) {
