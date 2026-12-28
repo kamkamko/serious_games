@@ -89,7 +89,7 @@ input:focus-visible { outline:3px solid var(--ambre); outline-offset:1px; }
 .tri-bacs { display:flex; gap:5px; } .tri-bacs button { min-height:46px; padding:4px 9px; font-size:.98rem; line-height:1.1; width:92px; border-radius:11px; } .trois .tri-bacs button { flex:1; width:auto; min-height:44px; }
 .tri-bacs .pris { background:var(--vert); border-color:var(--vert); color:#fff; } .tri.faux { border-color:var(--brique); }
 .reponses, .suite { display:grid; gap:7px; } .reponse { text-align:left; line-height:1.3; } .reponse.pris { background:var(--vert-clair); border-color:var(--vert); box-shadow:inset 0 0 0 1px var(--vert); }
-.document { background:var(--carte); border-radius:14px; padding:10px 14px; margin-bottom:10px; } .document .vignette { float:right; width:92px; height:92px; margin:0 0 4px 10px; } .document p { margin:0; }
+.document { background:var(--carte); border-radius:14px; padding:10px 14px; margin-bottom:10px; display:flow-root; } .document .vignette { float:right; width:92px; height:92px; margin:0 0 4px 10px; } .document p { margin:0; }
 .paires { display:grid; grid-template-columns:1fr 1.25fr; gap:10px; } .paires > div { display:grid; gap:7px; grid-auto-rows:1fr; }
 .lien { display:grid; grid-template-columns:28px 1fr; gap:8px; align-items:center; text-align:left; padding:6px 9px; line-height:1.2; font-size:1rem; } .lien .vignette { width:52px; height:52px; margin:auto; }
 .lien i { font-style:normal; font-weight:bold; width:28px; height:28px; border-radius:50%; display:grid; place-items:center; background:#e7e1d3; } .lien.pris i { background:var(--vert); color:#fff; } .lien.actif { border-color:var(--ambre); box-shadow:0 0 0 2px var(--ambre); } .lien.faux { border-color:var(--brique); background:#f9e6df; }
