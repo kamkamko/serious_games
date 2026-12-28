@@ -138,7 +138,7 @@ const Calculs = (() => {
     fixes.push([2, 0, '×']);
     const ligne = (nom, r) => ({ nom, r, c0: 1, c1: cols - 1, sens: -1 });
     const zones = [...[...B].map((_, i) => ligne('partiel', 3 + i)), ligne('resultat', 3 + B.length)];
-    return { sorte: 'mult', rangs: 4 + B.length, cols, fixes, traits: [2, 2 + B.length], retenues: { nom: 'retenue', r: 0, c0: 1, c1: cols - 1, sens: -1 }, zones };
+    return { sorte: 'mult', rangs: 4 + B.length, cols, fixes, traits: [2, 2 + B.length], retenues: { nom: 'retenue', r: 0, c0: 2, c1: cols - 1, sens: -1 }, zones };
   }
   function feuilleDivision(a, b, decimales = 0) {
     const n = String(a).length + decimales, tours = toursDivision(a, b, decimales).length, barre = n + 1, l = Math.max(String(a).length + decimales, 2);

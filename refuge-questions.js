@@ -28,7 +28,7 @@ const TYPES = {
   },
   refaire({ n }) {
     return {
-      consigne: 'Voici une seule part. Combien de parts comme celle-ci faut-il pour refaire la tarte entière ?', visuel: unePart(n, true),
+      consigne: 'Voici une seule part. Combien de parts comme celle-ci faut-il pour refaire la tarte entière ?', visuel: unePart(n),
       champs: [{ avant: 'Il faut', apres: 'parts', attendu: n }], aide: 'Fais tourner la part dans ta tête, tout autour du cercle, et compte.',
       calcul: `${n} × 1/${n} = 1`, solution: `Cette part est ${n === 3 ? 'un tiers' : 'un ' + (NOMS[n] || LETTRES[n][0])} de la tarte. Il en faut ${n}.`, solVisuel: figure(0, n, 1)
     };

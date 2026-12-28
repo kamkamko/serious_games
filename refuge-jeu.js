@@ -184,22 +184,21 @@ function ouvrir(id) {
     h('div', { class: 'actions' },
       encours && h('button', { class: 'principal', clic: () => jouer(id) }, 'Reprendre ma partie'),
       !encours && h('button', { class: 'principal', clic: () => { preparerEtape(e); etat.series[id].lecon = false; jouer(id); } }, 'Refaire une série, avec d\'autres nombres'),
-      h('button', { clic: () => lecon(e, 0, () => ouvrir(id)) }, 'Revoir la leçon')));
+      h('button', { clic: () => lecon(e, () => ouvrir(id)) }, 'Revoir la leçon')));
 }
 
-/* ---------- Leçon : quelques idées, une par écran ---------- */
+/* ---------- Leçon : une idée, un seul écran ---------- */
 const DESSINS_LECON = {
-  aire, tarte: (n, k) => figure(0, n, k), carre: (n, k) => figure(1, n, k), part: n => unePart(n, true), barre, famille,
-  partage: dessinPartage, groupes: dessinGroupes, deux: (a, b) => deuxMorceaux(a, b, true)
+  tarte: (n, k) => figure(0, n, k), barre, famille, partage: dessinPartage, deux: (a, b) => deuxMorceaux(a, b, true)
 };
-function lecon(e, i, fin) {
-  const l = e.lecon[i], dernier = i === e.lecon.length - 1, suite = () => dernier ? fin() : lecon(e, i + 1, fin);
-  const suivant = h('button', { class: 'principal', clic: suite }, dernier ? 'J\'ai compris' : 'Suite');
-  afficher('question',
-    h('div', { class: 'barre' }, h('button', { clic: i ? () => lecon(e, i - 1, fin) : accueil }, i ? '← Avant' : 'Pause'), h('span', { class: 'etape' }, `${e.nom} · leçon`)),
-    h('div', { class: 'fil' }, h('i', { style: `width:${100 * (i + 1) / e.lecon.length}%` })),
-    l.demo ? demonstration(l.demo, suivant) : [h('div', { class: 'carte' }, l.v && dessin(DESSINS_LECON[l.v[0]](...l.v.slice(1))), h('p', { class: 'histoire' }, l.t)), suivant]);
-  if (!l.demo) toucheClavier = k => k === 'Enter' && (suite(), true);
+function lecon(e, fin) {
+  const l = e.lecon, bouton = () => h('button', { class: 'principal', clic: fin }, 'À moi');
+  const tete = retour => h('div', { class: 'barre' }, h('button', { clic: retour }, retour === accueil ? 'Pause' : '← Avant'), h('span', { class: 'etape' }, e.nom));
+  const exemple = () => afficher('question', tete(() => lecon(e, fin)), demonstration(l.exemple, bouton()));
+  afficher('question', tete(accueil),
+    h('div', { class: 'carte' }, l.v && dessin(DESSINS_LECON[l.v[0]](...l.v.slice(1))), h('p', { class: 'histoire' }, l.t)),
+    h('div', { class: 'actions' }, bouton(), l.exemple && h('button', { clic: exemple }, 'Voir un exemple')));
+  toucheClavier = k => k === 'Enter' && (fin(), true);
 }
 /* Un exemple qui se construit pas à pas, au rythme de l'enfant. */
 function demonstration(q, suivant) {
@@ -222,7 +221,7 @@ function jouer(c) {
   const s = etat.series[c];
   if (!s) { accueil(); return; }
   cle = c; etat.derniere = c; sauver();
-  if (s.lecon) { lecon(etapeDe(c), 0, () => { s.lecon = false; sauver(); jouer(c); }); return; }
+  if (s.lecon) { lecon(etapeDe(c), () => { s.lecon = false; sauver(); jouer(c); }); return; }
   const q = s.file[s.i], k = TYPES[q.t](q);
   if (k.plan) ecranPoser(q, k);
   else if (k.decoupe) ecranCouper(q, k);
@@ -433,7 +432,7 @@ function ecranPoser(q, k) {
   const s = etat.series[cle], { feuille: f } = k, cases = {}, message = h('p', { class: 'message', 'aria-live': 'polite' });
   const zones = f.retenues ? [f.retenues, ...f.zones] : f.zones, zoneDe = (r, c) => zones.find(z => z.r === r && c >= z.c0 && c <= z.c1);
   const debut = z => z.sens < 0 ? z.c1 : z.c0;
-  let z = f.zones[0], col = debut(z), rouges = [];
+  let z = f.zones[0], col = debut(z), rouges = [], quitte = null; // `quitte` : la case laissée pour aller noter une retenue
   const el = h('div', { class: `poser feuille ${f.sorte}`, style: `--c:${f.cols};--r:${f.rangs}` });
   for (let r = 0; r < f.rangs; r++) for (let c = 0; c < f.cols; c++) {
     const libre = zoneDe(r, c), e = h('span', { style: `grid-area:${r + 1} / ${c + 1}`, class: libre ? `libre ${libre.nom}` : '', 'data-case': libre ? `${r},${c}` : null });
@@ -447,6 +446,7 @@ function ecranPoser(q, k) {
   }
   f.fixes.forEach(([r, c, t]) => { cases[`${r},${c}`].textContent = t; if (!/\d/.test(t)) cases[`${r},${c}`].classList.add('signe'); });
   if (f.zones.some(x => x.nom === 'reste')) el.append(h('small', { style: `grid-area:4 / ${f.barre + 1} / 5 / ${f.cols + 1}` }, 'reste'));
+  if (f.retenues) el.append(h('small', { class: 'nom', style: 'grid-area:1 / 1 / 2 / 3' }, 'retenues'));
   el.addEventListener('click', ev => {
     const c = ev.target.closest('[data-case]');
     if (c) { const [r, x] = c.dataset.case.split(',').map(Number); aller(zoneDe(r, x), x); }
@@ -460,10 +460,10 @@ function ecranPoser(q, k) {
     } });
     pav.querySelector('.ok').textContent = derniere() ? 'Valider' : 'Ligne suivante';
   };
-  const aller = (nz, c) => { z = nz; col = c; maj(); };
+  const aller = (nz, c) => { if (nz !== f.retenues) quitte = null; else if (z !== nz) quitte = [z, col]; z = nz; col = c; maj(); };
   const bouger = d => { if (col + d >= z.c0 && col + d <= z.c1) col += d; };
   const change = () => { rouges = rouges.filter(id => id !== `${z.r},${col}`); sauver(); };
-  const taper = c => { s.ecrit[`${z.r},${col}`] = c; change(); bouger(z.sens); maj(); };
+  const taper = c => { s.ecrit[`${z.r},${col}`] = c; change(); if (quitte) aller(...quitte); else { bouger(z.sens); maj(); } };
   const effacer = () => {
     if (!s.ecrit[`${z.r},${col}`]) bouger(-z.sens);
     delete s.ecrit[`${z.r},${col}`];
@@ -497,7 +497,9 @@ function ecranPoser(q, k) {
     if (t === ',' || t === '.') { if (q.v) virgule(); return true; }
     if (t === 'ArrowLeft' || t === 'ArrowRight') { bouger(t === 'ArrowLeft' ? -1 : 1); maj(); return true; }
     if (t === 'ArrowUp' || t === 'ArrowDown') {
-      const n = zoneDe(z.r + (t === 'ArrowUp' ? -1 : 1), col);
+      const pas = t === 'ArrowUp' ? -1 : 1;
+      let n, r = z.r;
+      do n = zoneDe(r += pas, col); while (!n && r > 0 && r < f.rangs);
       if (n) aller(n, col);
       return true;
     }
@@ -548,7 +550,7 @@ function bilan(c, s) {
     afficher('', h('div', { class: 'fiche' }, dessin(vignetteAnimal(e.animal)).firstChild, h('h1', {}, `${e.prenom} a encore besoin de toi`)),
       h('p', {}, seuls ? `${seuls} réponse${seuls > 1 ? 's' : ''} sur ${total} du premier coup. Ce n'est pas encore solide.` : 'C\'était difficile. Ce n\'est pas encore solide.'),
       h('p', {}, 'Relis la leçon, puis refais une série avec d\'autres nombres. Tu peux aussi revenir un autre jour.'),
-      h('div', { class: 'actions' }, h('button', { class: 'principal', clic: () => lecon(e, 0, () => { preparerEtape(e); etat.series[c].lecon = false; jouer(c); }) }, 'Relire la leçon et recommencer'), h('button', { clic: accueil }, 'Retour au refuge')));
+      h('div', { class: 'actions' }, h('button', { class: 'principal', clic: () => lecon(e, () => { preparerEtape(e); etat.series[c].lecon = false; jouer(c); }) }, 'Relire la leçon et recommencer'), h('button', { clic: accueil }, 'Retour au refuge')));
   } else if (e) {
     afficher('', h('h1', {}, s.nouvelle ? `${e.prenom} rejoint le pré` : 'La série est finie'), dessin(pre(Object.keys(etat.etapes))).firstChild,
       h('p', {}, compte), h('p', { class: 'note' }, `Ces calculs reviendront dans ta tournée ${enJours(prochaine(e))}, pour que tu ne les oublies pas. Tu peux t'arrêter là : tout est gardé.`), retour);
