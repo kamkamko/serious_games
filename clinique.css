@@ -1,5 +1,5 @@
 @font-face { font-family:"Playwrite FR Moderne"; src:url("polices/playwrite-fr-moderne.woff2") format("woff2"); font-display:swap; }
-:root { --encre:#33403a; --doux:#5d6b63; --fond:#f3f6ee; --carte:#fff; --vert:#3f7d58; --vert-clair:#dcebdc; --brique:#b84a32; --ligne:#cfd8cb; }
+:root { --encre:#33403a; --doux:#5d6b63; --fond:#f3f6ee; --carte:#fff; --vert:#3a7552; --vert-clair:#dcebdc; --brique:#b84a32; --ligne:#cfd8cb; --taille-mot:2.4rem; --taille-saisie:1.8rem; color-scheme:only light; }
 * { box-sizing: border-box; }
 body { margin:0; background:var(--fond); color:var(--encre); font-family:'Trebuchet MS','Segoe UI',Verdana,sans-serif; font-size:18px; line-height:1.4; -webkit-text-size-adjust:100%; }
 #app { max-width:600px; margin:0 auto; padding:14px 14px 28px; }
@@ -14,7 +14,7 @@ button:focus-visible, .bouton:focus-visible { outline:3px solid #e0a43a; outline
 .principal { background:var(--vert); border-color:var(--vert); color:#fff; font-weight:bold; width:100%; }
 .discret { background:none; border-color:transparent; color:var(--doux); text-decoration:underline; padding:8px; }
 .carte { background:var(--carte); border:2px solid var(--ligne); border-radius:18px; padding:16px; margin:12px 0; }
-.barre { display:flex; align-items:center; gap:10px; margin-bottom:6px; }
+.barre { display:flex; align-items:center; gap:10px; margin-bottom:10px; }
 .barre button { padding:8px 12px; min-height:44px; flex:none; }
 .barre .etape { flex:1; text-align:right; color:var(--doux); font-size:.95rem; }
 .fil { height:8px; border-radius:4px; background:var(--ligne); overflow:hidden; }
@@ -24,11 +24,11 @@ button:focus-visible, .bouton:focus-visible { outline:3px solid #e0a43a; outline
 .piece .animal { font-size:2rem; line-height:1.1; }
 .piece b { line-height:1.2; }
 .piece .fil { width:100%; margin-top:auto; background:rgba(255,255,255,.75); }
-.piece small { font-size:.85rem; }
+.piece small { font-size:.9rem; }
 .phrase { font-size:1.3rem; line-height:1.45; margin:8px 0; text-align:center; }
 .trou { display:inline-block; min-width:4.5em; border-bottom:3px solid var(--vert); }
 .sons { display:flex; gap:8px; justify-content:center; }
-.saisie { min-height:62px; margin:10px 0; border:3px solid var(--vert); border-radius:14px; background:#fff; font-size:1.8rem; letter-spacing:.05em; text-align:center; padding:6px; white-space:pre-wrap; overflow-wrap:anywhere; }
+.saisie { min-height:62px; margin:10px 0; border:3px solid var(--vert); border-radius:14px; background:#fff; letter-spacing:.05em; text-align:center; padding:6px; line-height:44px; white-space:pre-wrap; overflow-wrap:anywhere; }
 .saisie::after { content:''; display:inline-block; width:2px; height:1.1em; background:var(--vert); vertical-align:-.15em; margin-left:2px; }
 .message { min-height:1.4em; text-align:center; font-weight:bold; margin:4px 0; }
 .clavier { display:grid; gap:5px; user-select:none; -webkit-user-select:none; }
@@ -38,8 +38,8 @@ button:focus-visible, .bouton:focus-visible { outline:3px solid #e0a43a; outline
 .clavier .l2 { max-width:none; flex:1.7 1 0; font-size:1rem; }
 .clavier .espace { max-width:none; flex:4 1 0; font-size:1rem; }
 .clavier .actif { background:var(--vert); color:#fff; }
-.grand-mot { font-size:2.4rem; font-weight:bold; text-align:center; margin:4px 0; letter-spacing:.03em; overflow-wrap:anywhere; }
-.grand-mot small { font-size:1.2rem; font-weight:normal; color:var(--doux); }
+.grand-mot { font-weight:bold; text-align:center; margin:4px 0; letter-spacing:.03em; overflow-wrap:anywhere; }
+.grand-mot small { font-size:.5em; font-weight:normal; color:var(--doux); }
 .piege { color:var(--brique); text-decoration:underline; text-decoration-thickness:3px; text-underline-offset:6px; }
 .essai { text-align:center; color:var(--doux); }
 .essai .faux { color:var(--brique); font-weight:bold; border-bottom:2px dotted; }
@@ -55,7 +55,7 @@ textarea { width:100%; font:inherit; padding:10px; border:2px solid var(--ligne)
 .actions { display:grid; gap:8px; margin-top:12px; }
 table { width:100%; border-collapse:collapse; } td, th { text-align:left; padding:6px; border-bottom:1px solid var(--ligne); }
 .centre { text-align:center; }
-.toile { display:block; width:100%; height:190px; border:2px solid var(--ligne); border-radius:12px; background:#fff; touch-action:none; cursor:crosshair; }
+.toile { display:block; width:100%; height:190px; margin:10px 0; border:2px solid var(--ligne); border-radius:12px; background:#fff; touch-action:none; cursor:crosshair; }
 .outils { display:grid; grid-template-columns:1fr 1fr; gap:8px; margin:8px 0; }
 .liens { display:flex; flex-wrap:wrap; justify-content:center; gap:0 14px; }
 .modele { font-family:"Playwrite FR Moderne",cursive; font-size:1.9rem; line-height:2.4; text-align:center; overflow-wrap:anywhere; }
@@ -66,7 +66,7 @@ table { width:100%; border-collapse:collapse; } td, th { text-align:left; paddin
 .porte-image::before { content:attr(data-image); position:absolute; left:50%; bottom:1.5em; transform:translateX(-50%); font-size:.8em; line-height:1; white-space:nowrap; }
 .notes { display:grid; grid-template-columns:repeat(3,1fr); gap:8px; }
 .notes button { padding:10px 4px; }
-.notes small { display:block; font-weight:normal; font-size:.85rem; }
+.notes small { display:block; font-weight:normal; font-size:.9rem; }
 summary { cursor:pointer; padding:12px 4px; min-height:48px; }
 .etage { background:var(--carte); border:2px solid var(--ligne); border-radius:14px; padding:0 10px; margin:8px 0; }
 .etage > summary { display:flex; justify-content:space-between; gap:10px; font-weight:bold; list-style:none; }
@@ -77,5 +77,9 @@ summary { cursor:pointer; padding:12px 4px; min-height:48px; }
 .sens p { text-align:center; margin-top:0; }
 select { font:inherit; padding:10px; border:2px solid var(--ligne); border-radius:12px; width:100%; min-height:48px; background:#fff; color:inherit; }
 @media (min-width:860px) { .duo { display:grid; grid-template-columns:360px 1fr; gap:22px; align-items:start; } .duo .cote { display:block; } }
-@media (max-width:400px) { .grand-mot { font-size:2rem; } .phrase { font-size:1.15rem; margin:4px 0; } .saisie { font-size:1.55rem; min-height:54px; margin:6px 0; } .carte { padding:12px; } }
+@media (max-width:400px) { :root { --taille-mot:2rem; --taille-saisie:1.55rem; } .phrase { font-size:1.15rem; margin:4px 0; } .saisie { min-height:54px; line-height:36px; margin:6px 0; } .carte { padding:12px; } }
+/* Les mots très longs rétrécissent (--n = nombre de lettres) au lieu d'être coupés en deux. */
+#app, .carte, .duo > div { container-type:inline-size; }
+.grand-mot { font-size:min(var(--taille-mot), calc(100cqi / (var(--n, 1) * .66))); }
+.saisie { font-size:min(var(--taille-saisie), calc((100cqi - 24px) / (var(--n, 1) * .66))); }
 @media (prefers-reduced-motion:no-preference) { .carte { animation:entree .2s ease-out; } @keyframes entree { from { opacity:0; } } }
