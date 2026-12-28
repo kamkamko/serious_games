@@ -1,0 +1,61 @@
+:root { --encre:#33403a; --doux:#5d6b63; --fond:#f3f6ee; --carte:#fff; --vert:#3f7d58; --brique:#b84a32; --ligne:#cfd8cb; --ambre:#d08a1d; }
+* { box-sizing:border-box; }
+body { margin:0; background:var(--fond); color:var(--encre); font-family:'Trebuchet MS','Segoe UI',Verdana,sans-serif; font-size:18px; line-height:1.4; -webkit-text-size-adjust:100%; }
+#app { max-width:960px; margin:0 auto; padding:12px 14px 24px; }
+h1 { font-size:1.6rem; margin:6px 0 2px; line-height:1.2; }
+h2 { font-size:1.15rem; margin:22px 0 8px; }
+p { margin:8px 0; }
+.note { color:var(--doux); font-size:.95rem; }
+button, .bouton { font:inherit; color:inherit; background:var(--carte); border:2px solid var(--ligne); border-radius:14px; padding:11px 16px; min-height:48px; cursor:pointer; touch-action:manipulation; text-decoration:none; display:inline-block; text-align:center; }
+button:active { transform:translateY(1px); }
+button:focus-visible, .bouton:focus-visible, summary:focus-visible { outline:3px solid #e0a43a; outline-offset:2px; }
+.principal { background:var(--vert); border-color:var(--vert); color:#fff; font-weight:bold; }
+.discret { background:none; border-color:transparent; color:var(--doux); text-decoration:underline; padding:8px; }
+.actif { border-color:var(--vert); box-shadow:inset 0 0 0 1px var(--vert); font-weight:bold; }
+
+/* Accueil */
+.reprise { background:var(--carte); border:2px solid var(--ligne); border-radius:18px; padding:14px 16px; margin:14px 0; display:grid; gap:10px; }
+.reprise p { margin:0; }
+.cartes { display:grid; grid-template-columns:repeat(auto-fill,minmax(155px,1fr)); gap:12px; }
+.choix { display:flex; flex-direction:column; text-align:left; padding:0; overflow:hidden; }
+.choix svg { width:100%; height:118px; display:block; }
+.choix span { padding:9px 12px 11px; display:grid; gap:2px; }
+.choix b { line-height:1.2; }
+.choix small { color:var(--doux); font-size:.85rem; }
+.revient { border-color:var(--ambre); }
+.revient small { color:#8a5a0c; font-weight:bold; }
+details { margin-top:26px; border-top:2px solid var(--ligne); padding-top:10px; }
+summary { cursor:pointer; min-height:44px; display:flex; align-items:center; color:var(--doux); text-decoration:underline; }
+.rang { display:flex; gap:8px; flex-wrap:wrap; }
+
+/* Partie : le cadre garde la même place à chaque étape, pour que l'image reste au même endroit. */
+.barre { display:flex; align-items:center; justify-content:space-between; gap:10px; margin-bottom:8px; }
+.barre button { padding:8px 14px; min-height:44px; }
+.jeu { display:grid; gap:10px; justify-items:center; }
+.cadre { position:relative; width:min(100%, calc((100vh - 270px) * .909)); width:min(100%, calc((100dvh - 270px) * .909)); min-width:min(100%, 300px); aspect-ratio:800/880; border-radius:18px; overflow:hidden; border:3px solid var(--encre); background:#fff; }
+.cadre > svg { width:100%; height:100%; display:block; user-select:none; -webkit-user-select:none; touch-action:manipulation; }
+.fiche { cursor:pointer; }
+.fermee > svg { filter:grayscale(1) opacity(.25); }
+.dos { width:100%; height:100%; display:grid; place-content:center; justify-items:center; gap:6px; padding:18px; text-align:center; font-size:1.1rem; }
+.dos svg { width:110px; height:110px; }
+.dos p { margin:4px 0; max-width:24em; }
+.panneau { width:100%; max-width:560px; display:grid; gap:8px; align-content:start; }
+.panneau p { margin:0; }
+.temps { height:8px; border-radius:4px; background:var(--ligne); overflow:hidden; }
+.temps i { display:block; height:100%; background:var(--vert); transform-origin:left; animation:passe linear forwards; }
+@keyframes passe { to { transform:scaleX(0); } }
+.points { display:flex; gap:7px; justify-content:center; }
+.points i { width:22px; height:22px; border-radius:50%; border:2.5px solid var(--doux); }
+.points .oui { background:var(--vert); border-color:var(--vert); }
+.points .vue { background:#f1c56d; border-color:var(--ambre); }
+.message { min-height:2.8em; text-align:center; display:grid; place-content:center; }
+.deux { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
+.bilan { margin:0; padding-left:1.3em; }
+.bilan li { margin:4px 0; }
+.bilan .vue::marker { color:var(--ambre); }
+.savais { background:#fff; border:2px solid var(--ligne); border-radius:14px; padding:12px 14px; }
+@media (min-width:760px) and (orientation:landscape) {
+  .jeu { grid-template-columns:auto minmax(260px,1fr); gap:20px; align-items:start; }
+  .cadre { width:min(56vw, calc((100vh - 96px) * .909)); width:min(56vw, calc((100dvh - 96px) * .909)); min-width:300px; }
+}
+@media (prefers-reduced-motion:no-preference) { .marque { animation:pose .25s ease-out; } @keyframes pose { from { opacity:0; } } }
