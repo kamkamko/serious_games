@@ -268,12 +268,13 @@ const EPREUVES = {
 
   /* ---------- Texte à trous ---------- */
   trous(q, ctx) {
-    const m = ctx.memo, message = zoneMessage(), morceaux = noms(q.texte).split(/(\[[^\]]+\])/), trous = [];
+    const m = ctx.memo, message = zoneMessage(), morceaux = noms(q.texte).split(/(\S*'\[[^\]]+\]|\[[^\]]+\])/), trous = [];
     const texte = h('p', { class: 'texte-trous' }, morceaux.map(s => {
-      if (s[0] !== '[') return s;
+      const debut = s.indexOf('['); if (debut < 0) return s;
+      const colle = s.slice(0, debut); s = s.slice(debut); // « j' » reste collé à sa case
       const i = trous.length, k = s.lastIndexOf(':'), b = h('button', { type: 'button', class: 'trou', clic: () => { actif = i; maj(); } });
       trous.push({ base: s.slice(1, k), justes: s.slice(k + 1, -1).split('|'), b });
-      return h('span', { class: 'bloc-trou' }, b, h('small', {}, `(${s.slice(1, k)})`));
+      return h('span', { class: 'bloc-trou' }, colle, b, h('small', {}, `(${s.slice(1, k)})`));
     }));
     if (!Array.isArray(m.vals) || m.vals.length !== trous.length) m.vals = trous.map(() => '');
     let actif = Math.max(0, m.vals.findIndex(x => !x)), faux = [];
@@ -370,17 +371,17 @@ const EPREUVES = {
 
   /* ---------- Placer sur la carte ---------- */
   carte(q, ctx) {
-    const m = ctx.memo, message = zoneMessage(), consigne = h('p', { class: 'invite' }), zone = h('div', { class: 'scene' });
+    const m = ctx.memo, message = zoneMessage(), consigne = h('p', { class: 'invite' }), zone = h('div', { class: 'scene' }), { l: CL, h: CH, lieux: L, dessin: fond } = CARTES[q.carte || 'prehistoire'];
     m.i = m.i || 0; m.rate = m.rate || 0; m.e2 = m.e2 || 0;
     const maj = () => {
-      const poses = q.lieux.slice(0, m.i).map(([id]) => { const [x, y] = LIEUX[id]; return `<g transform="translate(${x} ${y})"><circle r="7" fill="#2f6f7e" stroke="#fff" stroke-width="2"/><path d="M-3 0L-1 3L4-3" fill="none" stroke="#fff" stroke-width="2"/></g>`; }).join('');
-      zone.replaceChildren(dessin(carteFrance(poses)));
+      const poses = q.lieux.slice(0, m.i).map(([id]) => { const [x, y] = L[id]; return `<g transform="translate(${x} ${y})"><circle r="7" fill="#2f6f7e" stroke="#fff" stroke-width="2"/><path d="M-3 0L-1 3L4-3" fill="none" stroke="#fff" stroke-width="2"/></g>`; }).join('');
+      zone.replaceChildren(dessin(fond(poses)));
       if (m.i < q.lieux.length) { const [, nom] = q.lieux[m.i]; consigne.replaceChildren('Touche ', h('b', {}, nom), '.'); }
     };
     zone.addEventListener('click', ev => {
       if (m.i >= q.lieux.length) return;
-      const r = zone.firstChild.getBoundingClientRect(), x = (ev.clientX - r.left) / r.width * 318, y = (ev.clientY - r.top) / r.height * 268;
-      const [id, nom, info] = q.lieux[m.i], [lx, ly, rayon] = LIEUX[id], d = Math.hypot(x - lx, y - ly);
+      const r = zone.firstChild.getBoundingClientRect(), x = (ev.clientX - r.left) / r.width * CL, y = (ev.clientY - r.top) / r.height * CH;
+      const [id, nom, info] = q.lieux[m.i], [lx, ly, rayon] = L[id], d = Math.hypot(x - lx, y - ly);
       if (d <= rayon + 6 || m.e2 >= 2) {
         const donne = d > rayon + 6;
         m.i++; m.e2 = 0; ctx.sauver(); annoncer(message, `${donne ? `C'était ici. ` : ''}${nom[0].toUpperCase() + nom.slice(1)}. ${info}`); maj();
@@ -422,6 +423,7 @@ const EPREUVES = {
   /* ---------- Programmer un trajet ---------- */
   parcours(q, ctx) {
     const g = q.grilles[ctx.v % q.grilles.length], m = ctx.memo, message = zoneMessage(), D = [[0, -1], [1, 0], [0, 1], [-1, 0]];
+    const rues = q.sol === 'rues';
     const NOMS = { a: ['↑', 'Avance'], g: ['↰', 'Tourne à gauche'], d: ['↱', 'Tourne à droite'] };
     m.prog = typeof m.prog === 'string' ? m.prog.replace(/[^agd]/g, '').slice(0, 30) : '';
     let pos = [...g.dep], enMarche = false, trace1 = [];
@@ -429,11 +431,11 @@ const EPREUVES = {
     const zone = h('div', { class: 'scene plan' }), liste = h('div', { class: 'programme', 'aria-label': 'Ton programme' });
     const maj = () => {
       let s = '';
-      for (let y = 0; y < g.l; y++) for (let x = 0; x < g.l; x++) s += `<rect x="${x * T}" y="${y * T}" width="${T}" height="${T}" fill="${eau(x, y) ? '#7fb0c2' : (x + y) % 2 ? '#d5cc99' : '#ddd5a8'}" stroke="#b5ab78" stroke-width="1.5"/>${eau(x, y) ? `<path d="M${x * T + 12} ${y * T + 24}q9-6 18 0t18 0M${x * T + 12} ${y * T + 40}q9-6 18 0t18 0" fill="none" stroke="#dff0f5" stroke-width="3"/>` : ''}`;
+      for (let y = 0; y < g.l; y++) for (let x = 0; x < g.l; x++) s += `<rect x="${x * T}" y="${y * T}" width="${T}" height="${T}" fill="${eau(x, y) ? (rues ? '#d9c39a' : '#7fb0c2') : (x + y) % 2 ? '#d5cc99' : '#ddd5a8'}" stroke="#b5ab78" stroke-width="1.5"/>${eau(x, y) ? rues ? toitDessus(x * T, y * T, T) : `<path d="M${x * T + 12} ${y * T + 24}q9-6 18 0t18 0M${x * T + 12} ${y * T + 40}q9-6 18 0t18 0" fill="none" stroke="#dff0f5" stroke-width="3"/>` : ''}`;
       trace1.forEach(([x, y]) => { s += `<circle cx="${x * T + 30}" cy="${y * T + 30}" r="5" fill="#a5432c"/>`; });
-      s += placer(DESSINS.coquillage({}), g.but[0] * T + 30, g.but[1] * T + 30, .42);
+      s += rues ? placer(moi(q.habit), g.but[0] * T + 30, g.but[1] * T + 30, .24) : placer(DESSINS.coquillage({}), g.but[0] * T + 30, g.but[1] * T + 30, .42);
       s += `<g transform="translate(${pos[0] * T + 30} ${pos[1] * T + 30})"><path d="M0-28L9-14H-9Z" transform="rotate(${pos[2] * 90})" fill="#a5432c" stroke="#fff" stroke-width="1.5"/>${placer(DESSINS.chiot({ c: ROBES[etat.chien.robe] }), 0, 2, .24)}</g>`;
-      zone.innerHTML = `<svg viewBox="-4 -4 ${g.l * T + 8} ${g.l * T + 8}" role="img" aria-label="Le marais vu du dessus" stroke="${ENCRE}" stroke-width="4" stroke-linejoin="round" stroke-linecap="round">${s}</svg>`;
+      zone.innerHTML = `<svg viewBox="-4 -4 ${g.l * T + 8} ${g.l * T + 8}" role="img" aria-label="${rues ? 'Les rues vues du dessus' : 'Le marais vu du dessus'}" stroke="${ENCRE}" stroke-width="4" stroke-linejoin="round" stroke-linecap="round">${s}</svg>`;
       liste.replaceChildren(...(m.prog ? [...m.prog].map((c, i) => h('button', { type: 'button', 'aria-label': `${NOMS[c][1]}, toucher pour enlever`, clic: () => { if (enMarche) return; m.prog = m.prog.slice(0, i) + m.prog.slice(i + 1); ctx.sauver(); maj(); } }, NOMS[c][0])) : [h('span', { class: 'note' }, 'Ton programme s\'écrit ici.')]));
     };
     const chemin = prog => { const p = [...g.dep], r = [[...p]]; let ok = true; for (const c of prog) { if (c === 'a') { const x = p[0] + D[p[2]][0], y = p[1] + D[p[2]][1]; if (x < 0 || y < 0 || x >= g.l || y >= g.l || eau(x, y)) { ok = false; break; } p[0] = x; p[1] = y; } else p[2] = (p[2] + (c === 'd' ? 1 : 3)) % 4; r.push([...p]); } return { r, ok, arrive: ok && p[0] === g.but[0] && p[1] === g.but[1] }; };
@@ -450,7 +452,7 @@ const EPREUVES = {
         enMarche = false;
         if (c.arrive) { ctx.fini(noteDe(ctx)); return; }
         if (!encore(ctx, 5)) { m.prog = solution(); trace1 = chemin(m.prog).r; pos = [...trace1[trace1.length - 1]]; maj(); ctx.fini(1, 'Voici un programme qui marche. Suis-le du doigt.'); return; }
-        annoncer(message, !c.ok ? `{chien} s'arrête : l'instruction ${c.r.length} le mène ${c.r.length ? 'dans l\'eau ou hors du plan' : ''}. Corrige ton programme.` : 'Le programme est fini, mais {chien} n\'est pas arrivé. Que manque-t-il ?', true);
+        annoncer(message, !c.ok ? `{chien} s'arrête : l'instruction ${c.r.length} le mène ${c.r.length ? rues ? 'contre un mur ou hors du plan' : 'dans l\'eau ou hors du plan' : ''}. Corrige ton programme.` : 'Le programme est fini, mais {chien} n\'est pas arrivé. Que manque-t-il ?', true);
         setTimeout(() => { if (zone.isConnected && !enMarche) { pos = [...g.dep]; maj(); } }, 1400);
       };
       pas();

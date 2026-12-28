@@ -297,6 +297,3 @@ const MONDES = {
     ]
   }
 };
-Object.values(MONDES).forEach(m => m.quetes.forEach(q => { if (q.ep === 1) q.ep = q.id; }));
-/* Les trésors cachés, un par lieu : on ne les annonce pas, on les trouve en se promenant. */
-const TRESORS = Object.values(MONDES).flatMap(m => m.acteurs.filter(a => a.tresor));
