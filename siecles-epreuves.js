@@ -368,16 +368,6 @@ const EPREUVES = {
     return { haut: [liste, message], bas: h('button', { type: 'button', class: 'principal', clic: valider }, 'Valider') };
   },
 
-  /* ---------- Explorer un décor : on regarde tout, puis on continue ---------- */
-  explorer(q, ctx) {
-    const m = ctx.memo, vus = m.vus = Array.isArray(m.vus) ? m.vus : [], fiche = h('div', { class: 'decouverte', 'aria-live': 'polite' }, h('p', { class: 'note' }, 'Touche un cercle.'));
-    const suite = h('button', { type: 'button', class: 'principal', hidden: '', clic: () => ctx.fini(0) }, 'J\'ai tout regardé');
-    const points = q.lieux.map(([x, y, nom], i) => h('button', { type: 'button', class: 'point', style: `left:${x / 4}%;top:${y / 2.8}%`, 'aria-label': nom, clic: () => { if (!vus.includes(i)) vus.push(i); ctx.sauver(); fiche.replaceChildren(h('b', {}, nom), h('p', {}, noms(q.lieux[i][3]))); maj(i); } }));
-    const maj = ici => { points.forEach((p, i) => { p.classList.toggle('vu', vus.includes(i)); p.classList.toggle('ici', i === ici); }); suite.hidden = vus.length < points.length; };
-    maj(-1);
-    return { haut: [h('div', { class: 'scene' }, dessin(decor(q.d, SUR[q.sur] ? SUR[q.sur]() : '')), points), fiche], bas: suite, touche: k => k === 'Enter' && !suite.hidden && (ctx.fini(0), true) };
-  },
-
   /* ---------- Placer sur la carte ---------- */
   carte(q, ctx) {
     const m = ctx.memo, message = zoneMessage(), consigne = h('p', { class: 'invite' }), zone = h('div', { class: 'scene' });
@@ -403,24 +393,6 @@ const EPREUVES = {
     });
     maj();
     return { haut: [consigne, zone, message] };
-  },
-
-  /* ---------- La grotte dans le noir : la lampe suit le doigt ---------- */
-  lampe(q, ctx) {
-    const m = ctx.memo, vus = m.vus = Array.isArray(m.vus) ? m.vus : [], message = zoneMessage();
-    const figs = q.items.map(([n, x, y, t]) => peinture(n, x, y, t, n === 'main' ? '#a5432c' : ['#a5432c', '#4a3a30', '#8a5a2b'][x % 3])).join('');
-    const scene = dessin(decor('grotte', `${figs}<defs><radialGradient id="halo"><stop offset="0" stop-color="#000"/><stop offset=".62" stop-color="#000" stop-opacity=".9"/><stop offset="1" stop-color="#000" stop-opacity="0"/></radialGradient><mask id="nuit"><rect width="400" height="280" fill="#fff"/><circle class="halo" cx="200" cy="262" r="58" fill="url(#halo)"/></mask></defs><rect class="noir" width="400" height="280" fill="#17110e" stroke="none" mask="url(#nuit)"/>`));
-    const halo = scene.querySelector('.halo'), suite = h('button', { type: 'button', class: 'principal', hidden: '', clic: () => ctx.fini(0) }, 'Je les ai bien en tête');
-    const compte = () => { suite.hidden = vus.length < q.items.length; };
-    const bouger = ev => {
-      const r = scene.getBoundingClientRect(), x = (ev.clientX - r.left) / r.width * 400, y = (ev.clientY - r.top) / r.height * 280;
-      halo.setAttribute('cx', x); halo.setAttribute('cy', y);
-      q.items.forEach((it, i) => { if (!vus.includes(i) && Math.hypot(x - it[1], y - it[2]) < 26) { vus.push(i); ctx.sauver(); annoncer(message, `Tu découvres ${it[4]}. ${vus.length < q.items.length ? `Encore ${q.items.length - vus.length}.` : 'Tu les as toutes. Regarde-les encore, puis ferme les yeux.'}`); compte(); } });
-    };
-    scene.classList.add('tactile');
-    scene.addEventListener('pointerdown', ev => { scene.setPointerCapture(ev.pointerId); bouger(ev); }); scene.addEventListener('pointermove', bouger);
-    if (vus.length) annoncer(message, `${vus.length} sur ${q.items.length}.`); compte();
-    return { haut: [h('div', { class: 'scene' }, scene), message], bas: suite };
   },
 
   /* ---------- Symétrie sur quadrillage ---------- */
