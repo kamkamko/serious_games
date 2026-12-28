@@ -51,28 +51,59 @@ Object.assign(DESSINS, {
   crane: () => forme('M-54-20Q-90-30-86-62Q-66-40-40-44Q0-58 40-44Q66-40 86-62Q90-30 54-20Q48 0 30 14L20 60Q0 72-20 60L-30 14Q-48 0-54-20Z', '#f1e6cf') + ovale(-28, -8, 10, 12, '#4a3a30') + ovale(28, -8, 10, 12, '#4a3a30') + ovale(-8, 48, 4, 8, '#4a3a30') + ovale(8, 48, 4, 8, '#4a3a30') + ovale(16, -32, 11, 7, '#4a3a30', 'transform="rotate(-14 16 -32)"')
 });
 
+/* ---------- Pour le monde où l'on marche et pour les patients ---------- */
+Object.assign(DESSINS, {
+  /* Le chien debout, tourné vers la gauche. Les classes servent à le faire marcher (siecles.css). « leve » : une patte en l'air. */
+  chienDebout: o => {
+    const c = o.c || ROBES.sable, v = c === ROBES.neige ? '#fffaf0' : '#f6ead6', p = (x, n, k) => `<g class="${n}">${rect(x, 18, 13, 42, 6, k)}${ovale(x + 4, 60, 10, 6, k)}</g>`;
+    return `<g class="queue">${trait('M50-4Q78-14 74-42', ENCRE, 17) + trait('M50-4Q78-14 74-42', c, 9)}</g>` + p(-14, 'jd', '#8a6a48') + p(38, 'jg', '#8a6a48') + ovale(14, 2, 48, 24, c) + forme('M-30 4Q-20 22 8 24Q-6 30-26 20Z', v, NU)
+      + (o.leve ? `<g>${trait('M-24 14L-40 32L-28 44', ENCRE, 18) + trait('M-24 14L-40 32L-28 44', c, 11)}</g>` : p(-32, 'jg', c)) + p(50, 'jd', c)
+      + `<g class="tete">${forme('M-12-8Q-8-46-40-52Q-72-50-70-24Q-66-2-34 4Q-16 6-12-8Z', c) + ovale(-66, -20, 18, 13, v) + rond(-81, -27, 6, ENCRE) + (o.dort ? dodo(-50, -32, 7) : oeil(-50, -33, 5.5)) + forme('M-34-52Q-8-56-10-24Q-16-10-26-18Q-36-32-34-52Z', '#7a5638') + trait('M-78-14Q-70-8-60-12', ENCRE, 3) + (o.langue ? forme('M-72-10Q-68 6-62-10Z', '#e58a86', 'stroke-width="2.5"') : '')}</g>`;
+  },
+  /* Une chauve-souris suspendue, ailes repliées. */
+  chauveSouris: o => trait('M-60-92Q0-104 60-92', '#8f7755', 10) + trait('M-8-92V-74M8-92V-74', ENCRE, 5) + forme('M-30-70Q-40-10-10 34L0 20L10 34Q40-10 30-70Q0-86-30-70Z', '#6d5a4c') + forme('M-16-60Q-20 0 0 22Q20 0 16-60Q0-68-16-60Z', '#a98d74') + trait('M-30-66Q-24-10-8 26M30-66Q24-10 8 26', '#4a3b31', 3) + ovale(0, 40, 21, 18, '#a98d74') + forme('M-18 44L-26 72L-4 56Z', '#8d6f5a') + forme('M18 44L26 72L4 56Z', '#8d6f5a') + (o.eveil ? oeil(-7, 40, 4) + oeil(7, 40, 4) : dodo(-8, 40, 5) + dodo(8, 40, 5)) + rond(0, 30, 3.5, ENCRE) + (o.gouttes ? fois(7, i => rond([-20, -6, 12, 22, -14, 4, 16][i], [-40, -52, -44, -20, -14, -28, 4][i], 2.6, '#d8eef4', 'stroke-width="1"')) : ''),
+  /* La main de Tao, paume vers nous. */
+  paume: o => { const p = o.c || '#a8714c'; return forme('M-30 86L-38 20Q-66 2-74-28Q-66-42-54-30L-36-8L-40-74Q-32-86-23-74L-14-14L-10-90Q0-102 9-90L10-14L22-80Q32-90 40-78L32-6L50-46Q62-52 66-40Q60 4 42 32L34 86Z', p) + trait('M-26 10Q-4 26 24 8M-20 36Q0 44 26 30', '#4f2f1d', 3) + (o.soignee ? forme('M-40 6L38-4L42 30L-36 44Z', '#e9dcc0') + trait('M-38 18L40 8M-37 31L41 20', '#b9a27c', 3) : forme('M-14 12Q4 2 22 14Q6 22-14 12Z', '#b8402f', 'stroke-width="2.5"') + (o.goutte ? forme('M4 24Q-4 38 4 44Q12 38 4 24Z', '#b8402f', 'stroke-width="2"') : '')) + forme('M-36 80H40V112H-36Z', '#c29a66'); },
+  /* La chouette harfang, une aile qui pend. */
+  harfangBlesse: o => DESSINS.harfang({}) + (o.soignee ? forme('M-44-4Q0 14 44-4L48 34Q0 52-48 34Z', '#a5764c') + trait('M-30 12L-26 24M0 16V28M28 12L24 24', '#7a5331', 3) : forme('M34-14Q66 6 72 52Q74 70 62 62Q44 50 34 22Z', '#fffdf8') + trait('M44 8Q54 24 58 44M52 6Q64 26 66 46', '#8f8a80', 3)),
+  /* Une vache du Néolithique, brune et sans cloche. « gonfle » : le flanc gauche est trop rond. */
+  vacheNeo: o => { const c = '#a86f42', f = '#7d4e2c'; return trait('M-64-52Q-86-64-78-88M-28-52Q-6-64-14-88', ENCRE, 13) + trait('M-64-52Q-86-64-78-88M-28-52Q-6-64-14-88', '#efe2c4', 7) + rect(-22, 26, 17, 54, 5, f) + rect(0, 28, 15, 52, 5, f) + rect(58, 26, 17, 54, 5, f) + rect(78, 24, 14, 56, 5, f) + `<g class="queue">${trait('M94-14Q114 4 106 38', ENCRE, 6) + ovale(106, 42, 6, 9, f)}</g>` + forme(o.gonfle ? 'M-34-18Q-30-38 0-40Q34-74 74-44Q100-30 98 10Q96 42 40 42Q-20 44-32 24Z' : 'M-34-18Q-30-38 10-38H70Q98-34 98 0Q96 38 40 38Q-20 40-32 24Z', c) + (o.gonfle ? trait('M36-46Q60-50 74-28', '#d9a57c', 4) : '') + '<g class="tete">' + forme('M-74-42Q-94-50-98-38Q-90-26-70-30ZM-22-42Q-2-50 2-38Q-6-26-26-30Z', f) + forme('M-70-52Q-46-62-24-52L-28-10Q-30 6-47 6Q-64 6-66-10Z', c) + ovale(-47, -4, 20, 13, '#e6cdb0') + rond(-54, -4, 2.6, ENCRE, NU) + rond(-40, -4, 2.6, ENCRE, NU) + (o.gonfle ? dodo(-59, -32, 5) + dodo(-35, -32, 5) : oeil(-58, -32, 5) + oeil(-36, -32, 5)) + '</g>'; },
+  branche: () => trait('M-50 14L46-14M-10 2L6-26M16-6L40 14', ENCRE, 14) + trait('M-50 14L46-14M-10 2L6-26M16-6L40 14', '#8a6242', 8),
+  mousse: () => forme('M-44 20Q-46-8-20-12Q-6-28 14-16Q42-18 44 20Q0 30-44 20Z', '#7f9a4e') + trait('M-24 4l4-8M-6-4l4-8M12 2l4-8M28 6l3-7M-12 14l4-7M18 16l4-7', '#a9c06a', 4),
+  eau: () => forme('M-40-6Q-36 34 0 36Q36 34 40-6Z', '#f3c9a8') + ovale(0, -6, 40, 11, '#8fc1d2') + trait('M-18-8Q-8-12 2-8M8-3Q16-6 24-3', '#fff', 3),
+  peauPliee: () => forme('M-46 24Q-52 0-40-14Q0-26 42-14Q54 2 46 24Q0 34-46 24Z', '#b98d5e') + trait('M-46 6Q0-6 48 6M-22-14L-16-6M14-16L18-8', '#7a5331', 3),
+  gerbe: () => placer(DESSINS.bles(), 0, 0, .8) + trait('M-40 14Q0 24 40 14', ENCRE, 12) + trait('M-40 14Q0 24 40 14', '#b98d5e', 7),
+  bolOcre: () => placer(DESSINS.ocres(), 0, 0, 1),
+  rocher: o => forme('M-70 30Q-78-20-40-44Q0-66 40-38Q78-12 70 30Q0 42-70 30Z', o.c || '#a39c8f') + trait('M-40-20Q-20-34 0-32M-10 0Q14-10 34-4', '#d0cabd', 4),
+  trouGlace: () => ovale(0, 0, 62, 20, '#dfeef4') + ovale(0, 2, 46, 13, '#3f7186') + trait('M-20 0Q-8-4 6 0M10 5Q20 2 30 5', '#9cc6d6', 3),
+  flute: () => trait('M-52 18L52-18', ENCRE, 17) + trait('M-52 18L52-18', '#efe2c4', 10) + fois(4, i => rond(-22 + i * 17, 7.6 - i * 5.9, 3, ENCRE, NU)),
+  /* La perle qui relie les époques. */
+  lueur: () => rond(0, 0, 42, '#ffe7a3', NU + ' opacity=".35" class="halo1"') + rond(0, 0, 27, '#ffe7a3', NU + ' opacity=".55"') + placer(PERLES.dent[1](), 0, 0, 1.7)
+});
+
 /* ---------- Personnages ---------- */
 /* coiffe : 0 cheveux longs, 1 deux tresses, 2 chignon, 3 cheveux courts. */
 function personne(o = {}) {
   const p = o.peau || PEAUX[2], c = o.cheveux || CHEVEUX[0], h = o.habit || '#b98d5e', b = o.bord || '#f0e3cb', k = o.coiffe || 0;
   const arriere = k === 0 ? forme('M-36-50Q-44 6-30 14H30Q44 6 36-50Z', c) : k === 1 ? trait('M-28-36Q-44-10-36 20M28-36Q44-10 36 20', ENCRE, 17) + trait('M-28-36Q-44-10-36 20M28-36Q44-10 36 20', c, 11) : k === 2 ? rond(0, -88, 16, c) : '';
   const frange = k === 3 ? 'M-36-46Q-38-88 0-88Q38-88 36-46Q26-62 14-66L4-58L-6-68L-16-58Q-30-58-36-46Z' : 'M-36-44Q-40-88 0-88Q40-88 36-44Q28-66 2-70Q-26-64-36-44Z';
-  const jambes = rect(-20, 62, 16, 32, 6, o.bas || '#8a6242') + rect(4, 62, 16, 32, 6, o.bas || '#8a6242') + ovale(-14, 94, 14, 7, '#6b4a33') + ovale(14, 94, 14, 7, '#6b4a33');
+  const jambe = (x, n) => `<g class="${n}">${rect(x - 8, 62, 16, 32, 6, o.bas || '#8a6242') + ovale(x < 0 ? x - 2 : x + 2, 94, 14, 7, '#6b4a33')}</g>`, jambes = jambe(-12, 'jg') + jambe(12, 'jd');
   const bras = o.leve ? trait('M-26 12L-46 40M26 10L50-20', ENCRE, 21) + trait('M-26 12L-46 40M26 10L50-20', h, 14) + rond(-48, 44, 8, p) + rond(52, -26, 8, p) : trait('M-26 12L-40 46M26 12L40 46', ENCRE, 21) + trait('M-26 12L-40 46M26 12L40 46', h, 14) + rond(-41, 51, 8, p) + rond(41, 51, 8, p);
   const perles = o.perles && o.perles.length ? trait('M-19-3Q0 21 19-3', '#5b4636', 2) + o.perles.slice(-7).map((n, i, l) => { const t = (i + 1) / (l.length + 1), x = -19 + 38 * t, y = -3 + 24 * 4 * t * (1 - t) / 2; return placer(PERLES[n][1](), x, y + 3, .38); }).join('') : '';
-  return arriere + jambes + bras + forme('M-26-2Q-36 40-38 72Q0 84 38 72Q36 40 26-2Q0-10-26-2Z', h) + trait('M-37 68Q0 80 37 68', b, 8) + forme('M-28 0Q0-16 28 0Q26 12 0 12Q-26 12-28 0Z', b) + perles
+  return jambes + '<g class="corps">' + arriere + bras + forme('M-26-2Q-36 40-38 72Q0 84 38 72Q36 40 26-2Q0-10-26-2Z', h) + trait('M-37 68Q0 80 37 68', b, 8) + forme('M-28 0Q0-16 28 0Q26 12 0 12Q-26 12-28 0Z', b) + perles
     + (o.ceinture === false ? '' : trait('M-33 38Q0 46 33 38', '#5b4030', 6))
     + forme('M-34-44Q-36-84 0-84Q36-84 34-44Q32-10 0-10Q-32-10-34-44Z', p) + rond(-34, -42, 6, p) + rond(34, -42, 6, p) + forme(frange, c)
-    + (o.dort ? dodo(-13, -38, 7) + dodo(13, -38, 7) : rond(-13, -38, 4.6, ENCRE, NU) + rond(13, -38, 4.6, ENCRE, NU) + rond(-11.4, -39.6, 1.6, '#fff', NU) + rond(14.6, -39.6, 1.6, '#fff', NU)) + joue(-21, -27, 5) + joue(21, -27, 5) + trait(o.triste ? 'M-6-20Q0-25 6-20' : 'M-7-24Q0-17 7-24', ENCRE, 3)
+    + (o.dort ? dodo(-13, -38, 7) + dodo(13, -38, 7) : '<g class="yeux">' + rond(-13, -38, 4.6, ENCRE, NU) + rond(13, -38, 4.6, ENCRE, NU) + rond(-11.4, -39.6, 1.6, '#fff', NU) + rond(14.6, -39.6, 1.6, '#fff', NU) + '</g>') + joue(-21, -27, 5) + joue(21, -27, 5) + trait(o.triste ? 'M-6-20Q0-25 6-20' : 'M-7-24Q0-17 7-24', ENCRE, 3)
     + (o.rides ? trait('M-24-46Q-18-49-12-47M24-46Q18-49 12-47M-14-18L-11-22M14-18L11-22', '#7d5136', 2) : '') + (o.lunettes ? rond(-13, -38, 10, 'none', 'stroke-width="3"') + rond(13, -38, 10, 'none', 'stroke-width="3"') + trait('M-3-38H3', ENCRE, 3) : '')
-    + (o.sagaie ? trait('M54 92V-96', ENCRE, 8) + trait('M54 90V-94', '#c39a69', 4) + forme('M46-92L54-120L62-92Z', '#c9d2d8') : '');
+    + (o.sagaie ? trait('M54 92V-96', ENCRE, 8) + trait('M54 90V-94', '#c39a69', 4) + forme('M46-92L54-120L62-92Z', '#c9d2d8') : '') + (o.couvert ? forme('M-34-12Q0 4 34-12Q58 30 50 84Q0 100-50 84Q-58 30-34-12Z', '#a5764c') + trait('M-24 14L-20 24M4 8L6 18M26 18L24 28M-10 44L-6 54M20 50L22 60M-34 50L-30 60', '#7a5331', 3) : '') + '</g>';
 }
 const GENS = {
   oumi: () => personne({ peau: PEAUX[2], cheveux: '#e8e3da', coiffe: 2, habit: '#8d7358', rides: true }),
   sira: () => personne({ peau: PEAUX[2], cheveux: '#2f2320', coiffe: 1, habit: '#a06a45', sagaie: true }),
   tao: () => personne({ peau: PEAUX[3], cheveux: '#2f2320', coiffe: 3, habit: '#c29a66' }),
   ines: () => personne({ peau: PEAUX[1], cheveux: '#6b3f22', coiffe: 2, habit: '#4d7f86', bord: '#dfe9ea', bas: '#50606e', lunettes: true, ceinture: false }),
-  mael: () => personne({ peau: PEAUX[1], cheveux: '#6b3f22', coiffe: 3, habit: '#c9b48c', bord: '#8a6f4a' })
+  maya: () => personne({ peau: PEAUX[2], cheveux: '#4a2c1c', coiffe: 2, habit: '#c9a24f', bord: '#7d4428' }),
+  davo: () => personne({ peau: PEAUX[1], cheveux: '#5b3a24', coiffe: 3, habit: '#7f9a6a', bord: '#e9dcc0' })
 };
 
 /* ---------- Décors : 400 × 280 ---------- */
@@ -106,7 +137,7 @@ const SCENES = {
 const peinture = (nom, x, y, t, c = '#a5432c', miroir = false) => placer(DESSINS[nom]({ c, k: '#33302f', o: 1 }), x, y, t, miroir, 'class="fresque"');
 const decor = (nom, dessus = '', titre = '', classe = 'decor') => `<svg viewBox="0 0 400 280" class="${classe}" preserveAspectRatio="xMidYMid slice" ${titre ? `role="img" aria-label="${titre}"` : 'aria-hidden="true"'} stroke="${ENCRE}" stroke-width="3.4" stroke-linejoin="round" stroke-linecap="round">${SCENES[nom]()}${dessus}</svg>`;
 /* Une vignette carrée, cadrée sur le dessin. */
-const CADRE = { renne: [104, -142, 98], mammouth: [140, -115, 108], bison: [116, -82, 90], loup: [116, -72, 80], cheval: [100, -100, 85], chiot: [70, -66, 70], chiotCouche: [90, -30, 56], hutte: [100, -66, 66], peaux: [82, -90, 72], cerf: [96, -122, 100], vache: [108, -80, 82], ours: [108, -72, 72], bles: [66, -72, 56], feu: [58, -70, 48], main: [50, -64, 52], enclos: [102, -40, 40], crane: [92, -66, 72], lapin: [72, -92, 64], renard: [115, -55, 62], hermine: [102, -46, 52], saumon: [92, -50, 50], marmotte: [90, -56, 56], tente: [100, -108, 66], chevre: [82, -84, 72], arbre: [120, -165, 195], coquillage: [60, -60, 60] };
+const CADRE = { renne: [104, -142, 98], mammouth: [140, -115, 108], bison: [116, -82, 90], loup: [116, -72, 80], cheval: [100, -100, 85], chiot: [70, -66, 70], chiotCouche: [90, -30, 56], hutte: [100, -66, 66], peaux: [82, -90, 72], cerf: [96, -122, 100], vache: [108, -80, 82], vacheNeo: [112, -92, 82], chienDebout: [92, -62, 68], harfangBlesse: [80, -56, 66], chauveSouris: [66, -104, 74], paume: [80, -98, 112], phoque: [100, -52, 62], heron: [84, -90, 90], rocher: [84, -62, 44], lueur: [44, -44, 44], ours: [108, -72, 72], bles: [66, -72, 56], feu: [58, -70, 48], main: [50, -64, 52], enclos: [102, -40, 40], crane: [92, -66, 72], lapin: [72, -92, 64], renard: [115, -55, 62], hermine: [102, -46, 52], saumon: [92, -50, 50], marmotte: [90, -56, 56], tente: [100, -108, 66], chevre: [82, -84, 72], arbre: [120, -165, 195], coquillage: [60, -60, 60] };
 function vignette(nom, o = {}, classe = 'vignette', titre = '') {
   const [l, h, b] = CADRE[nom] || [78, -74, 74], c = Math.max(2 * l, b - h);
   return `<svg viewBox="${-c / 2} ${(h + b) / 2 - c / 2} ${c} ${c}" class="${classe}" ${titre ? `role="img" aria-label="${titre}"` : 'aria-hidden="true"'} stroke="${ENCRE}" stroke-width="${(4 * c / 170).toFixed(1)}" stroke-linejoin="round" stroke-linecap="round">${DESSINS[nom](o)}</svg>`;

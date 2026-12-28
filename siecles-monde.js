@@ -1,0 +1,214 @@
+/* « La soigneuse des siècles » : le monde où l'on marche.
+ * On touche le sol pour avancer, une personne ou une chose pour aller la voir. Les lieux sont décrits dans siecles-lieux.js.
+ *
+ * Unités : le monde fait H de haut ; on marche entre SOL0 et SOL1. Chaque acteur est posé sur ses pieds en (x, y).
+ * L'état gardé dans la partie (s) : q (quêtes : 0 acceptée, 1 finie), sac, vus, pos, memos, reprises, notes, dire. */
+const Monde = (() => {
+  const H = 620, SOL0 = 430, SOL1 = 548, VITESSE = 210;
+  let m = null, vite = 1;
+  const borne = (v, a, b) => Math.min(b, Math.max(a, v));
+  const ech = y => .86 + (y - SOL0) / (SOL1 - SOL0) * .2;
+  const svg = (l, haut, code, classe) => dessin(`<svg class="${classe}" aria-hidden="true" stroke="${ENCRE}" stroke-width="3.4" stroke-linejoin="round" stroke-linecap="round" viewBox="0 0 ${l} ${haut}" width="${l}" height="${haut}">${code}</svg>`);
+
+  /* ---------- Ce qui est fait, ce qui reste ---------- */
+  const fait = id => m.s.q[id] === 1, accepte = id => id in m.s.q;
+  const ouverte = q => !fait(q.id) && (!q.si || q.si.every(fait));
+  const quetes = () => m.def.quetes.filter(ouverte);
+  const toutFait = () => m.def.quetes.every(q => fait(q.id));
+  const manque = q => (q.prendre || []).filter(i => !m.s.sac.includes(i)), aVoir = q => (q.voir || []).filter(i => !m.s.vus.includes(i));
+  const visible = a => a.id === 'perle' ? !!quetePour('perle') : a.fixe || (!a.item || (() => { const q = m.def.quetes.find(x => (x.prendre || []).includes(a.id)); return accepte(q.id) && !fait(q.id) && !m.s.sac.includes(a.id); })()) && (!a.si || a.si(fait));
+  const quetePour = id => quetes().find(q => q.qui === id);
+  const place = a => { const q = a.suit && quetePour(a.id); if (q && q.la) return q.la; const p = typeof a.pos === 'function' ? a.pos(fait) : a.pos; return p; };
+  const but = () => {
+    if (toutFait()) return m.def.motSoir || 'Le soir tombe. Va t\'asseoir près du feu.';
+    const q = quetes()[0]; if (!q) return '';
+    if (q.voir) return `${q.but} (${q.voir.length - aVoir(q).length} sur ${q.voir.length})`;
+    if (q.prendre && accepte(q.id)) { const n = manque(q).length; return n ? `${q.but2 || q.but} (${q.prendre.length - n} sur ${q.prendre.length})` : `${q.retour}`; }
+    return q.but;
+  };
+  /* Où aller maintenant : c'est ce que le chien flaire. */
+  const piste = () => {
+    if (toutFait()) return acteur('feuSoir');
+    for (const q of quetes()) {
+      const ids = q.voir ? aVoir(q) : q.prendre && accepte(q.id) && manque(q).length ? manque(q) : [q.qui];
+      const l = ids.map(acteur).filter(Boolean).sort((a, b) => Math.abs(a.x - m.moi.x) - Math.abs(b.x - m.moi.x));
+      if (l.length) return l[0];
+      if (q.auto) return { x: q.auto + 20, y: 500, demi: 0 };
+    }
+    return null;
+  };
+  const acteur = id => m.acteurs.find(a => a.id === id);
+
+  /* ---------- Entrer dans un lieu ---------- */
+  function entrer(id) {
+    const c = chapitre(id), s = etat.chap[id], def = MONDES[id];
+    if (!s) { accueil(); return; }
+    if (etat.perles.length < niveau() - 1) { choisirPerle(() => entrer(id)); return; }
+    if (!s.q.debut) { epreuve({ c, x: { n: 'debut' }, memo: {}, quitter: () => quitter(id), suite: () => { s.q.debut = 1; sauver(); entrer(id); } }); return; }
+    const racine = h('div', { class: 'scene-monde' }), ciel = h('div', { class: 'ciel', style: `background:linear-gradient(${def.ciel[0]},${def.ciel[1]} 72%)` }), camera = h('div', { class: 'camera' });
+    const texteBut = h('button', { type: 'button', class: 'but', clic: flairer }), panneau = h('div', { class: 'panneau', hidden: '' }), objets = h('div', { class: 'acteurs' }), avis = h('p', { class: 'avis', role: 'status' });
+    const bChien = h('button', { type: 'button', class: 'nez', hidden: '', 'aria-label': `${etat.chien.nom}, cherche !`, clic: flairer }, dessin(vignette('chienDebout', { c: ROBES[etat.chien.robe] })), h('span', {}, 'Cherche !'));
+    const bSon = h('button', { type: 'button', class: 'son', clic: () => { etat.muet = !etat.muet; Son.regler(!etat.muet); sauver(); majSon(); } });
+    const majSon = () => { bSon.textContent = etat.muet ? 'Son : non' : 'Son : oui'; };
+    m = { id, c, s, def, racine, ciel, camera, objets, texteBut, panneau, avis, bChien, acteurs: [], couches: [], moi: { x: s.pos[0], y: s.pos[1] }, chien: { x: s.pos[0] - 60, y: s.pos[1] - 8 }, cam: null, cible: null, arrive: null, anime: false, e: 1 };
+    racine.append(ciel, camera);
+    afficher('monde', racine, avis, h('div', { class: 'hud' }, h('button', { type: 'button', clic: () => quitter(id) }, 'Quitter'), h('span', { class: 'ecart' }), bSon, h('button', { type: 'button', clic: carnet }, 'Carnet')), texteBut, bChien, panneau);
+    majSon(); dessiner();
+    racine.addEventListener('click', ev => { if (ev.target.closest('.acteur') || !m.panneau.hidden) return; const r = racine.getBoundingClientRect(); marcher((ev.clientX - r.left) / m.e + m.cam, (ev.clientY - r.top) / m.e); });
+    racine.addEventListener('pointerdown', () => Son.reveiller(), { once: true });
+    touche = clavier;
+    Son.regler(!etat.muet); Son.ambiance(toutFait() ? def.sonSoir || def.son : def.son);
+    if (s.dire) { const q = def.quetes.find(x => x.id === s.dire); s.dire = null; sauver(); if (q && q.apres) parler(q.apres, apresQuete); else apresQuete(); }
+  }
+  const surTaille = () => { if (m && m.racine.isConnected) dessiner(); };
+  window.addEventListener('resize', surTaille);
+
+  /* Tout redessiner : à l'arrivée, après une quête, ou si l'écran tourne. */
+  function dessiner() {
+    const { def, racine, camera, objets } = m, r = racine.getBoundingClientRect(), L = def.l, soir = toutFait();
+    m.e = r.height / H; m.vue = r.width / m.e;
+    camera.style.transform = ''; m.couches = [];
+    const couche = (nom, code, vitesse) => { if (!code) return null; const x = svg(L, H + 240, code, `couche ${nom}`); x.style.width = `${L * m.e}px`; x.style.height = `${(H + 240) * m.e}px`; m.couches.push([x, vitesse]); return x; };
+    camera.replaceChildren(...[couche('loin', def.loin && def.loin(fait), .3), couche('mi', def.mi && def.mi(fait), .62), couche('sol', def.sol(fait), 1), objets, couche('devant', def.devant && def.devant(fait), 1.12)].filter(Boolean));
+    m.acteurs = [];
+    def.acteurs.filter(visible).forEach(a => { const [x, y] = place(a); m.acteurs.push({ ...a, x, y, demi: a.demi || (CADRE[a.im] || [60])[0] }); });
+    if (soir) m.acteurs.push({ id: 'feuSoir', nom: 'Le feu du soir', x: def.feu[0], y: def.feu[1], d: () => DESSINS.feu({}), t: .62, demi: 46 });
+    m.elMoi = element({ id: 'moi', d: () => moi(def.habit || {}), t: .6, bas: 98, haut: 120, demi: 48 }, true);
+    m.elChien = def.chien && def.chien(fait) ? element({ id: 'chien', d: () => DESSINS.chienDebout({ c: ROBES[etat.chien.robe], langue: 1 }), t: .52, bas: 66, haut: 60, demi: 86 }, true) : null;
+    objets.replaceChildren(...m.acteurs.map(a => { a.el = element(a); poserEn(a.el, a.x, a.y); return a.el; }), m.elMoi, ...(m.elChien ? [m.elChien] : []));
+    if (m.elChien && Math.abs(m.chien.x - m.moi.x) > 300) m.chien.x = m.moi.x - 60;
+    m.bChien.hidden = !m.elChien; racine.classList.toggle('soir', soir); racine.classList.toggle('noir', !!def.noir && !soir); racine.dataset.meteo = def.meteo ? def.meteo(fait) || '' : '';
+    m.texteBut.textContent = noms(but()); m.cam = null; placerTout(0);
+  }
+  /* Un acteur : un bouton posé sur ses pieds. Le héros et le chien ne se touchent pas. */
+  function element(a, soi) {
+    const cadre = CADRE[a.im] || [a.demi, -(a.haut || 74), a.bas || 74], bas = a.bas ?? cadre[2], haut = a.haut ?? -cadre[1], t = a.t || .6, q = !soi && (a.id === 'feuSoir' || quetePour(a.id) || m.def.quetes.some(x => ouverte(x) && (aVoir(x).includes(a.id) || accepte(x.id) && manque(x).includes(a.id))));
+    const code = a.d ? a.d(fait) : DESSINS[a.im](a.o || {}), e = m.e;
+    const l = a.demi * 2 * t * e, ht = (haut + bas) * t * e;
+    const corps = dessin(`<svg width="${l}" height="${ht}" viewBox="${-a.demi} ${-haut} ${a.demi * 2} ${haut + bas}" class="figure-acteur" aria-hidden="true" stroke="${ENCRE}" stroke-width="3.6" stroke-linejoin="round" stroke-linecap="round">${code}</svg>`);
+    const el = h(soi ? 'div' : 'button', { type: soi ? null : 'button', class: `acteur a-${a.id}${q ? ' appelle' : ''}${soi ? ' soi' : ''}${a.plat ? ' plat' : ''}`, 'aria-label': soi ? null : `${noms(a.nom || '')}${q ? ', à voir' : ''}`, style: `width:${l}px;height:${ht}px;margin:${-ht}px 0 0 ${-l / 2}px`, clic: soi ? null : () => { if (m.panneau.hidden) versActeur(a); } }, h('span', { class: 'sens' }, corps));
+    if (q) el.append(h('i', { class: 'signe-quete', 'aria-hidden': 'true' }));
+    return el;
+  }
+  const poserEn = (el, x, y, miroir) => { const k = el.classList.contains('plat') ? 1 : ech(borne(y, SOL0 - 60, SOL1)); el.style.transform = `translate(${x * m.e}px,${y * m.e}px) scale(${k})`; el.style.zIndex = el.classList.contains('plat') ? 1 : Math.round(y); if (miroir !== undefined) el.classList.toggle('miroir', miroir); };
+
+  /* ---------- Marcher ---------- */
+  function marcher(x, y, fin) {
+    const l = m.def.l; x = borne(x, 40, m.def.xmax || l - 40); y = borne(y, SOL0, SOL1);
+    const mur = (m.def.murs || []).find(w => !w.si.every(fait) && (m.moi.x < w.x ? x > w.x - 30 : false));
+    if (mur) { x = mur.x - 34; fin = () => parler(mur.dit); }
+    m.cible = [x, y]; m.arrive = fin || null; demarrer();
+  }
+  function versActeur(a) { const cote = m.moi.x <= a.x ? -1 : 1, [px, py] = a.pied || [a.x + cote * (a.demi * (a.t || .6) + 30), a.y + 6]; marcher(px, py, () => { m.elMoi.classList.toggle('miroir', a.x < m.moi.x); interagir(a); }); }
+  function demarrer() { if (!m.anime) { m.anime = true; m.avant = 0; requestAnimationFrame(image); } }
+  function image(t) {
+    if (!m || !m.racine.isConnected) return;
+    const dt = Math.min(.05, m.avant ? (t - m.avant) / 1000 : .016) * vite; m.avant = t;
+    const bouge = placerTout(dt);
+    if (bouge) requestAnimationFrame(image); else m.anime = false;
+  }
+  function placerTout(dt) {
+    const { moi: p, chien: d } = m; let bouge = false;
+    if (m.cible) {
+      const [x, y] = m.cible, dx = x - p.x, dy = y - p.y, loin = Math.hypot(dx, dy), pas = VITESSE * dt * (loin > 420 ? 1.5 : 1);
+      if (loin <= pas || loin < 1) { p.x = x; p.y = y; m.cible = null; m.elMoi.classList.remove('marche'); m.s.pos = [Math.round(p.x), Math.round(p.y)]; sauver(); const f = m.arrive; m.arrive = null; if (f) f(); else zoneAuto(); if (!m || !m.racine.isConnected) return false; }
+      else { p.x += dx / loin * pas; p.y += dy / loin * pas; m.elMoi.classList.add('marche'); if (Math.abs(dx) > 2) m.elMoi.classList.toggle('miroir', dx < 0); m.pas = (m.pas || 0) + dt; if (m.pas > .3) { m.pas = 0; Son.pas(); } }
+      bouge = true;
+    }
+    if (m.elChien) {
+      const [cx, cy] = m.flair || [p.x - (m.elMoi.classList.contains('miroir') ? -62 : 62), p.y - 6], dx = cx - d.x, dy = cy - d.y, loin = Math.hypot(dx, dy), pas = Math.min(loin, (m.flair ? 420 : Math.max(120, loin * 2.6)) * dt);
+      if (loin > (m.flair ? 4 : 16)) { d.x += dx / loin * pas; d.y += dy / loin * pas; m.elChien.classList.add('marche'); if (Math.abs(dx) > 3) m.elChien.classList.toggle('miroir', dx > 0); bouge = true; }
+      else { m.elChien.classList.remove('marche'); if (m.flair && !m.jappe) { m.jappe = 1; m.elChien.classList.add('jappe'); setTimeout(() => { if (m && m.elChien) { m.elChien.classList.remove('jappe'); m.flair = null; m.jappe = 0; demarrer(); } }, 2600 / vite); } }
+      poserEn(m.elChien, d.x, d.y);
+    }
+    poserEn(m.elMoi, p.x, p.y);
+    const max = Math.max(0, m.def.l - m.vue), vise = borne((m.flair ? (m.flair[0] + p.x) / 2 : p.x) - m.vue / 2, 0, max);
+    if (m.cam === null) m.cam = vise; else { const e = vise - m.cam; m.cam = Math.abs(e) < .4 ? vise : m.cam + e * Math.min(1, dt * 4.5); if (Math.abs(e) >= .4) bouge = true; }
+    m.couches.forEach(([el, v]) => { el.style.transform = `translate3d(${-m.cam * v * m.e}px,0,0)`; });
+    m.objets.style.transform = `translate3d(${-m.cam * m.e}px,0,0)`;
+    if (m.def.noir) { m.racine.style.setProperty('--lx', `${(p.x - m.cam) * m.e}px`); m.racine.style.setProperty('--ly', `${(p.y - 70) * m.e}px`); }
+    return bouge;
+  }
+  /* Certaines scènes se déclenchent quand on arrive quelque part. */
+  function zoneAuto() { const q = quetes().find(x => x.auto && m.moi.x >= x.auto - 40); if (q && m.panneau.hidden) lancer(q); }
+  function clavier(k) {
+    if (!m.panneau.hidden) { if (k === 'Enter' || k === ' ') { m.suite && m.suite(); return true; } return false; }
+    if (k === 'ArrowRight' || k === 'ArrowLeft') { marcher(m.moi.x + (k === 'ArrowRight' ? 110 : -110), m.moi.y); return true; }
+    if (k === 'ArrowUp' || k === 'ArrowDown') { marcher(m.moi.x, m.moi.y + (k === 'ArrowDown' ? 36 : -36)); return true; }
+    return false;
+  }
+  function flairer() {
+    if (!m.panneau.hidden) return;
+    const a = piste(); if (!a) return;
+    if (m.elChien) { m.jappe = 0; const mur = (m.def.murs || []).find(w => !w.si.every(fait) && m.moi.x < w.x && a.x > w.x); m.flair = [mur ? mur.x - 20 : a.x - 40, borne(a.y - 4, SOL0, SOL1)]; demarrer(); }
+    else noter1(`${a.x > m.moi.x + 60 ? 'C\'est plus loin, à droite.' : a.x < m.moi.x - 60 ? 'C\'est plus loin, à gauche.' : 'C\'est tout près de toi.'}`);
+  }
+  let tAvis = 0;
+  function noter1(t) { m.avis.textContent = noms(t); m.avis.classList.add('vu'); clearTimeout(tAvis); const a = m.avis; tAvis = setTimeout(() => a.classList.remove('vu'), 2800); }
+
+  /* ---------- Parler ---------- */
+  const visage = qui => qui === 'moi' ? monPortrait() : qui === 'chien' ? dessin(vignette('chienDebout', { c: ROBES[etat.chien.robe], langue: 1 }, 'portrait')) : qui === 'perle' ? dessin(vignette('lueur', {}, 'portrait')) : GENS[qui] ? dessin(portrait(qui)) : null;
+  const NOMS = { oumi: 'Oumi', sira: 'Sira', tao: 'Tao', ines: 'Inès', maya: 'Maya', davo: 'Davo', perle: 'La perle' };
+  /* lignes : [qui, texte] ou { choix: [[réponse, [lignes], souvenir]] }. */
+  function parler(lignes, fin) {
+    const p = m.panneau, mm = m; let i = 0;
+    p.hidden = false; m.racine.classList.add('parle');
+    const fermer = () => { p.hidden = true; m.racine.classList.remove('parle'); m.suite = null; if (fin) fin(); };
+    const suite = () => {
+      if (m !== mm || !p.isConnected) return;
+      if (i >= lignes.length) { fermer(); return; }
+      const l = lignes[i++];
+      if (l.choix) {
+        m.suite = null;
+        p.replaceChildren(h('div', { class: 'choix-replique' }, l.choix.map(([rep, puis, souvenir]) => h('button', { type: 'button', clic: () => { if (souvenir) { etat.souvenirs[l.id] = souvenir; sauver(); } lignes = [...lignes.slice(0, i), ...puis, ...lignes.slice(i)]; suite(); } }, noms(rep)))));
+        return;
+      }
+      const [qui, texte] = typeof l === 'string' ? ['', l] : l, v = visage(qui);
+      m.suite = suite;
+      p.replaceChildren(h('div', { class: `replique${v ? '' : ' seule'}` }, v, h('div', {}, qui && h('b', {}, qui === 'moi' ? etat.moi.nom : qui === 'chien' ? etat.chien.nom : NOMS[qui]), h('p', {}, noms(texte)))), h('button', { type: 'button', class: 'principal', clic: suite }, i < lignes.length ? 'Suite' : 'D\'accord'));
+    };
+    suite();
+  }
+
+  /* ---------- Agir ---------- */
+  function interagir(a) {
+    if (a.id === 'feuSoir') { veiller(); return; }
+    if (a.item) { m.s.sac.push(a.id); Son.ramasse(); const q = m.def.quetes.find(x => (x.prendre || []).includes(a.id)), n = manque(q).length; sauver(); dessiner(); noter1(a.pris || `${a.nom}. ${n ? `Encore ${n}.` : q.retour}`); return; }
+    const q = quetePour(a.id);
+    if (q) { lancer(q); return; }
+    if (a.info) {
+      const nouveau = !m.s.vus.includes(a.id); if (nouveau) { m.s.vus.push(a.id); if (a.tresor && !etat.tresors[a.id]) { etat.tresors[a.id] = 1; etat.pts += 1; } sauver(); Son.trouve(); }
+      parler([['', `${a.tresor && nouveau ? 'Un trésor pour ton carnet ! ' : ''}${a.info[0]}. ${a.info[1]}`]], () => { dessiner(); const v = m.def.quetes.find(x => ouverte(x) && x.voir && !aVoir(x).length); if (v) finir(v); });
+      return;
+    }
+    const d = typeof a.dit === 'function' ? a.dit(fait) : a.dit;
+    parler(d || [['', 'Rien de plus à voir ici, pour le moment.']]);
+  }
+  function lancer(q) {
+    if (q.prendre) {
+      if (!accepte(q.id)) { parler(q.avant, () => { m.s.q[q.id] = 0; sauver(); dessiner(); }); return; }
+      if (manque(q).length) { parler(q.encore || [[q.qui, `Il en manque encore ${manque(q).length}.`]]); return; }
+      finir(q); return;
+    }
+    const lignes = accepte(q.id) && q.ep ? [] : q.avant || [], go = () => { if (q.ep) ouvrir(q); else finir(q); };
+    if (lignes.length) parler(lignes, () => { if (q.ep) { m.s.q[q.id] = 0; sauver(); } go(); }); else go();
+  }
+  /* Une découverte ou un service rendu vaut un point de savoir. */
+  function finir(q) { const avant = niveau(); m.s.q[q.id] = 1; if (!q.recit) etat.pts += 1; sauver(); Son.reussi(); if (q.apres) { dessiner(); parler(q.apres, apresQuete); } else apresQuete(); if (niveau() > avant) m.monte = true; }
+  function apresQuete() { if (etat.perles.length < niveau() - 1) { entrer(m.id); return; } const f = m.def.teleporte && m.def.teleporte(fait, m.s); if (f) { m.moi.x = f[0]; m.moi.y = f[1]; m.chien.x = f[0] - 60; m.s.pos = [...f]; sauver(); } dessiner(); if (toutFait()) { Son.ambiance(m.def.sonSoir || m.def.son); } zoneAuto(); }
+  function ouvrir(q) {
+    const { id, c, s } = m, x = { n: q.ep, v: etat.finis[id] || 0 }, memo = s.memos[q.id] || (s.memos[q.id] = {});
+    epreuve({ c, x, memo, retour: 'Revenir', quitter: () => entrer(id), monde: s, fait: () => { s.q[q.id] = 1; delete s.memos[q.id]; if (q.apres) s.dire = q.id; }, suite: () => entrer(id) });
+  }
+  function veiller() { const { id, s } = m; s.file = [...s.reprises, ...fileDuSoir(id)]; s.i = 0; s.memo = {}; sauver(); etape(id); }
+
+  /* ---------- Le carnet ---------- */
+  function carnet() {
+    const l = quetes(), sac = [...new Set(m.s.sac)].filter(i => { const q = m.def.quetes.find(x => (x.prendre || []).includes(i)); return q && !fait(q.id); }), id = m.id;
+    afficher('', h('div', { class: 'barre' }, h('button', { clic: () => entrer(id) }, '← Revenir')), h('h1', {}, 'Ton carnet'),
+      h('h2', {}, 'À faire'), h('ul', { class: 'a-faire' }, toutFait() ? h('li', {}, 'T\'asseoir près du feu, pour la veillée.') : l.map(q => h('li', {}, noms(q.but)))),
+      sac.length > 0 && [h('h2', {}, 'Dans ton sac'), h('ul', { class: 'a-faire' }, sac.map(i => h('li', {}, m.def.acteurs.find(a => a.id === i).nom)))],
+      ...pagesPatients(), ...pagesTresors());
+  }
+  return { entrer, get m() { return m; }, set vite(v) { vite = v; }, versActeur, marcher, quetes, piste, interagir };
+})();

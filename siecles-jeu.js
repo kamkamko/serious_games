@@ -1,5 +1,5 @@
 /* « La soigneuse des siècles » : le déroulement du jeu.
- * Chapitres (récit, découvertes, épreuves), niveaux et perles, veillées au rythme d'Anki (clinique-rythme.js).
+ * Chapitres (un monde à explorer, puis une veillée), niveaux et perles, veillées au rythme d'Anki (clinique-rythme.js).
  * Ni chrono, ni série de jours, ni pénalité si l'on ne joue pas. */
 const CLE = Parties.cle('soigneuse-siecles-v1'), JOUR = 86400000;
 const PAS_NIVEAU = 15; // points de savoir par niveau : 3 du premier coup, 2 corrigé, 1 après la solution ou une découverte
@@ -7,7 +7,7 @@ const VEILLEE = 6; // savoirs revus par veillée, au plus
 const app = document.getElementById('app');
 
 /* ---------- Sauvegarde ---------- */
-const vide = () => ({ moi: null, chien: { nom: 'Brume', robe: 'sable' }, pts: 0, perles: [], chap: {}, finis: {}, savoirs: {}, veillee: null, fresque: [], ouvert: false });
+const vide = () => ({ moi: null, chien: { nom: 'Brume', robe: 'sable' }, pts: 0, perles: [], chap: {}, finis: {}, savoirs: {}, veillee: null, fresque: [], ouvert: false, soins: {}, tresors: {}, souvenirs: {}, muet: false });
 let etat = vide(), sauvegardeOk = true;
 const ent = (n, a, b) => Number.isInteger(n) && n >= a && n <= b;
 const NOM_VALIDE = /^[\p{L}][\p{L}' -]{0,13}$/u;
@@ -23,19 +23,48 @@ function nettoyer(b) {
   if (Array.isArray(b.perles)) e.perles = b.perles.filter(p => typeof p === 'string' && Object.hasOwn(PERLES, p)).slice(0, 200);
   CHAPITRES.forEach(c => {
     if (b.finis && ent(b.finis[c.id], 1, 1e4)) e.finis[c.id] = b.finis[c.id];
-    const s = b.chap && b.chap[c.id];
-    if (s && serieValide(s) && s.file.every(x => x.s ? Object.hasOwn(SAVOIRS, x.s) : ent(x.k, 0, c.jeu.length - 1) && ent(x.v, 0, 99))) e.chap[c.id] = copieSerie(s);
+    const s = b.chap && b.chap[c.id], n = s && typeof s === 'object' && (s.q ? chapitreSur(c, s) : migrer(c, s));
+    if (n) e.chap[c.id] = n;
   });
   Object.keys(SAVOIRS).forEach(id => { const m = b.savoirs && Object.hasOwn(b.savoirs, id) ? b.savoirs[id] : null; if (m && m.s > 0 && m.s <= 36500 && m.d >= 1 && m.d <= 10 && ent(m.vu, 0, 9e6)) e.savoirs[id] = { s: m.s, d: m.d, vu: m.vu }; });
   if (b.veillee && serieValide(b.veillee) && b.veillee.file.every(x => x.s && Object.hasOwn(SAVOIRS, x.s))) e.veillee = copieSerie(b.veillee);
   if (Array.isArray(b.fresque)) e.fresque = b.fresque.filter(t => Array.isArray(t) && ent(t[0], 0, 2) && Array.isArray(t[1]) && t[1].length >= 2 && t[1].length <= 260 && t[1].length % 2 === 0 && t[1].every(v => ent(v, 0, 400))).slice(0, 80);
-  e.ouvert = b.ouvert === true;
+  e.ouvert = b.ouvert === true; e.muet = b.muet === true;
+  Object.keys(PATIENTS).forEach(id => { if (b.soins && b.soins[id] === 1) e.soins[id] = 1; });
+  TRESORS.forEach(a => { if (b.tresors && b.tresors[a.id] === 1) e.tresors[a.id] = 1; });
+  if (b.souvenirs && typeof b.souvenirs === 'object') Object.keys(b.souvenirs).filter(k => /^[a-z]{1,12}$/.test(k)).slice(0, 40).forEach(k => { if (/^[a-z]{1,12}$/.test(b.souvenirs[k])) e.souvenirs[k] = b.souvenirs[k]; });
   return e;
 }
 const serieValide = s => Array.isArray(s.file) && s.file.length > 0 && s.file.length < 60 && s.file.every(x => x && typeof x === 'object') && ent(s.i, 0, s.file.length - 1);
+/* Un chapitre en cours. q : les quêtes (0 acceptée, 1 finie) ; reprises : les épreuves ratées, redonnées à la veillée ; file : la veillée du chapitre. */
+const nouveauChapitre = id => ({ q: {}, sac: [], vus: [], pos: [...MONDES[id].depart], memos: {}, reprises: [], notes: [], dire: null, file: null, i: 0, memo: {} });
+const etapeDe = (c, n) => c.etapes.find(e => e.n === n);
+const etapeValide = (c, x) => x && (x.s ? Object.hasOwn(SAVOIRS, x.s) : !!etapeDe(c, x.n) && ent(x.v, 0, 99));
+const copieEtape = x => x.s ? { s: x.s } : { n: x.n, v: x.v, ...(x.r ? { r: 1 } : {}) };
+function chapitreSur(c, s) {
+  const def = MONDES[c.id], x = nouveauChapitre(c.id), ids = ['debut', ...def.quetes.map(q => q.id)], acteurs = def.acteurs.map(a => a.id), connus = t => Array.isArray(t) ? [...new Set(t.filter(i => acteurs.includes(i)))] : [];
+  ids.forEach(i => { if (s.q[i] === 0 || s.q[i] === 1) x.q[i] = s.q[i]; });
+  x.sac = connus(s.sac); x.vus = connus(s.vus);
+  if (Array.isArray(s.pos) && ent(s.pos[0], 0, def.l) && ent(s.pos[1], 0, 620)) x.pos = [s.pos[0], s.pos[1]];
+  if (s.memos && typeof s.memos === 'object') ids.forEach(i => { if (s.memos[i] && typeof s.memos[i] === 'object' && memoSur(s.memos[i])) x.memos[i] = s.memos[i]; });
+  if (Array.isArray(s.reprises)) x.reprises = s.reprises.filter(y => etapeValide(c, y) && !y.s).slice(0, 30).map(copieEtape);
+  x.notes = notesSures(s.notes); if (ids.includes(s.dire)) x.dire = s.dire;
+  if (serieValide(s) && s.file.every(y => etapeValide(c, y))) { x.file = s.file.map(copieEtape); x.i = s.i; if (s.memo && typeof s.memo === 'object' && memoSur(s.memo)) x.memo = s.memo; }
+  return x;
+}
+/* Une partie d'avant le monde à explorer : ce qui était fait reste fait. */
+function migrer(c, s) {
+  if (!serieValide(s)) return null;
+  const x = nouveauChapitre(c.id), ids = ['debut', ...MONDES[c.id].quetes.map(q => q.id)], noms1 = ANCIENNES[c.id], nom1 = y => noms1[y.k], ici = s.file[s.i];
+  (ici.s || ici.r ? noms1 : s.file.slice(0, s.i).filter(y => !y.s && !y.r).map(nom1)).forEach(n => { if (ids.includes(n)) x.q[n] = 1; });
+  x.reprises = s.file.slice(s.i).filter(y => y.r).map(y => ({ n: nom1(y), v: y.v, r: 1 })).filter(y => etapeValide(c, y));
+  x.notes = notesSures(s.notes);
+  return x;
+}
+const notesSures = t => Array.isArray(t) ? t.filter(n => ent(n, 1, 3)).slice(0, 60) : [];
 /* Le travail en cours est gardé tel quel sur l'appareil, mais seulement s'il ne contient que des nombres et de courts textes. */
 const memoSur = (m, fond = 0) => m === null || typeof m === 'number' || typeof m === 'string' && m.length < 130 || fond < 4 && typeof m === 'object' && Object.keys(m).length < 80 && Object.values(m).every(x => memoSur(x, fond + 1));
-const copieSerie = s => ({ file: s.file.map(x => x.s ? { s: x.s } : { k: x.k, v: x.v, ...(x.r ? { r: 1 } : {}) }), i: s.i, memo: s.memo && typeof s.memo === 'object' && memoSur(s.memo) ? s.memo : {}, notes: Array.isArray(s.notes) ? s.notes.filter(n => ent(n, 1, 3)).slice(0, 60) : [] });
+const copieSerie = s => ({ file: s.file.map(copieEtape), i: s.i, memo: s.memo && typeof s.memo === 'object' && memoSur(s.memo) ? s.memo : {}, notes: notesSures(s.notes) });
 function charger() { try { etat = nettoyer(JSON.parse(localStorage.getItem(CLE))); } catch (e) { etat = vide(); } }
 function sauver() { try { localStorage.setItem(CLE, JSON.stringify(etat)); sauvegardeOk = true; } catch (e) { sauvegardeOk = false; } }
 
@@ -56,6 +85,7 @@ function noter(id, note) {
 let touche = null;
 function afficher(classe, ...enfants) {
   touche = null; if (synth) synth.cancel();
+  if (classe !== 'monde') Son.ambiance(null);
   app.className = classe; app.replaceChildren(...enfants.flat(2).filter(Boolean)); window.scrollTo(0, 0);
 }
 document.addEventListener('keydown', e => {
@@ -78,12 +108,10 @@ const SUR = {
   voyage: () => placer(DESSINS.peaux({}), 160, 166, .6) + placer(GENS.tao(), 246, 212, .66) + placer(moi(), 316, 220, .62) + placer(chiot(), 206, 250, .42),
   plage: () => placer(GENS.tao(), 84, 214, .7) + placer(moi({ leve: true }), 170, 222, .66) + placer(chiot({ langue: true }), 262, 226, .6, true) + placer(DESSINS.coquillage({}), 330, 256, .3) + placer(DESSINS.coquillage({ c: '#e8b9a0' }), 362, 240, .24),
   oumiCoud: () => placer(GENS.oumi(), 262, 176, .82) + placer(moi(), 140, 188, .76) + placer(DESSINS.aiguille(), 206, 246, .5) + placer(DESSINS.feu({}), 352, 196, .5),
-  outils: () => placer(DESSINS.aiguille(), 112, 240, .56) + placer(DESSINS.propulseur(), 200, 228, .56) + placer(DESSINS.harpon(), 288, 244, .56) + placer(DESSINS.lampe({}), 328, 176, .56) + placer(DESSINS.silex(), 236, 262, .34) + placer(GENS.oumi(), 180, 140, .5),
   entree: () => `<rect width="400" height="280" fill="#17110e" opacity=".55" stroke="none"/>` + rond(214, 150, 120, '#f2b45a', NU + ' opacity=".28"') + rond(214, 150, 74, '#f9d66b', NU + ' opacity=".3"') + placer(GENS.oumi(), 300, 188, .8) + placer(moi({ leve: true }), 160, 192, .84) + placer(DESSINS.lampe({}), 214, 164, .5),
   neige: () => placer(DESSINS.feu({}), 226, 228, .5) + placer(GENS.oumi(), 160, 216, .62) + placer(moi(), 60, 226, .62) + placer(GENS.tao(), 284, 230, .56) + placer(chiotCouche({ eveil: true }), 352, 236, .5),
   adieu: () => placer(DESSINS.feu({}), 320, 226, .6) + placer(GENS.oumi(), 224, 196, .84) + placer(moi(), 118, 204, .8) + placer(chiot(), 44, 240, .5),
-  village: () => placer(DESSINS.vache({}), 254, 226, .46) + placer(DESSINS.pot(), 40, 240, .56) + placer(DESSINS.meule(), 128, 250, .48) + placer(DESSINS.hache(), 186, 206, .36),
-  maya: () => placer(DESSINS.vache({}), 72, 220, .5) + placer(personne({ peau: PEAUX[2], cheveux: '#4a2c1c', coiffe: 2, habit: '#c9a24f', bord: '#7d4428' }), 296, 198, .78) + placer(moi({ habit: '#9fb06a' }), 196, 208, .74),
+  maya: () => placer(DESSINS.vacheNeo({ gonfle: 1 }), 72, 220, .5) + placer(GENS.maya(), 296, 198, .78) + placer(moi({ habit: '#9fb06a' }), 196, 208, .74),
   retour: () => placer(GENS.ines(), 306, 176, .84) + placer(moi({ habit: '#6f9fb0', bord: '#e8f0f2', bas: '#50606e', ceinture: false }), 200, 186, .78) + placer(DESSINS.crane(), 122, 224, .26) + trait('M56 238Q76 230 98 238M60 238l-4-5M60 239l-4 5M96 238q8-6 14 0q-4 6-14 0', '#efe4cc', 5)
 };
 
@@ -133,7 +161,7 @@ function accueil() {
   const n = niveau(), dansNiveau = etat.pts % PAS_NIVEAU, suivant = CHAPITRES.find(c => etat.chap[c.id]) || CHAPITRES.find(c => !etat.finis[c.id]), i = CHAPITRES.indexOf(suivant), s = suivant && etat.chap[suivant.id], d = dus().length;
   const collier = etat.perles.length ? h('div', { class: 'collier', role: 'img', 'aria-label': `Collier de ${pluriel(etat.perles.length, 'perle', 'perles')}` }, etat.perles.slice(-12).map(p => dessin(perle(p)))) : null;
   const actions = [];
-  if (suivant) actions.push(h('button', { class: 'principal', clic: () => jouer(suivant.id) }, h('b', {}, s ? 'Reprendre l\'histoire' : i ? 'Chapitre suivant' : 'Commencer l\'histoire'), h('small', {}, `${i + 1}. ${suivant.titre}${s ? ` · étape ${s.i + 1} sur ${s.file.length}` : ''}`)));
+  if (suivant) actions.push(h('button', { class: 'principal', clic: () => jouer(suivant.id) }, h('b', {}, s ? 'Reprendre l\'histoire' : i ? 'Chapitre suivant' : 'Commencer l\'histoire'), h('small', {}, `${i + 1}. ${suivant.titre}${s ? ` · ${ouEnEst(suivant.id)}` : ''}`)));
   if (etat.veillee || d) actions.push(h('button', { class: suivant ? 'second' : 'principal', clic: veillee }, h('b', {}, etat.veillee ? 'Reprendre la veillée' : 'La veillée au coin du feu'), h('small', {}, etat.veillee ? 'Le feu t\'attend' : `${pluriel(Math.min(d, VEILLEE), 'savoir à raconter', 'savoirs à raconter')} avant de l'oublier`)));
   const carte = h('div', { class: 'vallee' }, dessin(fondCarte()), CHAPITRES.map((c, k) => {
     const [x, y] = PLACES[k], ouvert = ouvertChap(k), fait = !!etat.finis[c.id];
@@ -145,6 +173,7 @@ function accueil() {
     h('div', { class: 'actions' }, actions, !suivant && h('p', { class: 'carte' }, 'Tu as terminé la Préhistoire. Les veillées continuent, et chaque chapitre peut se rejouer avec d\'autres nombres.')),
     h('h2', {}, 'La Préhistoire'), carte,
     h('h2', {}, 'Ta grotte de mémoire'), h('p', { class: 'note' }, Object.keys(etat.savoirs).length ? 'Chaque savoir a sa peinture. Touche-la, et essaie de te souvenir avant de lire.' : 'Chaque savoir que tu gagnes se peindra ici.'), grotte(),
+    Object.keys(etat.soins).length > 0 && pagesPatients(),
     h('h2', {}, 'Le voyage dans le temps'), h('ol', { class: 'frise' }, EPOQUES.map(([nom, sous, cl, la]) => h('li', { class: la ? 'la' : '' }, h('b', {}, nom), h('span', { class: 'classe' }, cl), h('p', {}, la ? sous : `${sous}. Bientôt.`)))));
 }
 /* Le palais mental du jeu : une place fixe pour chaque savoir. */
@@ -163,28 +192,45 @@ function ouvrir(c) {
 }
 const savants = c => h('div', { class: 'carte' }, h('p', {}, h('b', {}, 'Ce que l\'on sait. '), c.sait[0]), h('p', {}, h('b', {}, 'Avec prudence. '), c.sait[1]));
 
-/* ---------- Jouer une série : un chapitre ou une veillée ---------- */
-function preparer(id) {
-  const c = chapitre(id), fois1 = etat.finis[id] || 0, anciens = dus().filter(s => !c.savoirs.includes(s)).slice(0, 2);
-  etat.chap[id] = { file: [...c.jeu.map((_, k) => ({ k, v: fois1 })), ...[...c.savoirs, ...anciens].map(s => ({ s }))], i: 0, memo: {}, notes: [] };
+/* ---------- Jouer : le monde d'un chapitre (siecles-monde.js), puis sa veillée ---------- */
+const PAS_DE_REPRISE = ['patient', 'pister', 'coudre'];
+/* La veillée d'un chapitre : ses savoirs, un ou deux anciens, puis la fin de l'histoire. */
+function fileDuSoir(id) {
+  const c = chapitre(id), anciens = dus().filter(s => !c.savoirs.includes(s)).slice(0, 2);
+  return [...[...c.savoirs, ...anciens].map(s => ({ s })), { n: 'fin', v: etat.finis[id] || 0 }];
 }
+const ouEnEst = id => { const s = etat.chap[id], l = MONDES[id].quetes; return s.file ? 'la veillée' : `${l.filter(q => s.q[q.id] === 1).length} quêtes sur ${l.length}`; };
 function veillee() { if (!etat.veillee) { const l = dus().slice(0, VEILLEE); if (!l.length) { accueil(); return; } etat.veillee = { file: l.map(s => ({ s })), i: 0, memo: {}, notes: [] }; sauver(); } etape(null); }
-function jouer(id) { if (!etat.chap[id]) { preparer(id); sauver(); } etape(id); }
+function jouer(id) { if (!etat.chap[id]) { etat.chap[id] = nouveauChapitre(id); sauver(); } etape(id); }
 
+/* Une étape de veillée. Tant que le chapitre se passe dehors, c'est le monde qui s'ouvre. */
 function etape(id) {
   const s = id ? etat.chap[id] : etat.veillee, c = id && chapitre(id);
   if (!s) { accueil(); return; }
+  if (!s.file) { Monde.entrer(id); return; }
   if (etat.perles.length < niveau() - 1) { choisirPerle(() => etape(id)); return; }
-  const x = s.file[s.i], q = x.s ? { t: 'savoir', id: x.s } : c.jeu[x.k], recit = q.t === 'recit';
+  let fin = false;
+  epreuve({
+    c, x: s.file[s.i], memo: s.memo, part: [s.i, s.file.length], quitter: () => quitter(id), serie: s,
+    // On avance tout de suite dans la sauvegarde : fermer la page ici ne refait pas l'épreuve.
+    fait: () => { fin = s.i + 1 >= s.file.length; if (!fin) { s.i++; s.memo = {}; } else if (id) { etat.finis[id] = (etat.finis[id] || 0) + 1; delete etat.chap[id]; } else etat.veillee = null; },
+    suite: () => { if (fin) (id ? halte(c, s.notes) : finVeillee(s.notes)); else etape(id); }
+  });
+}
+
+/* Une épreuve, dans le monde ou à la veillée. x : { s: savoir } ou { n: nom de l'étape, v: série de nombres, r: deuxième essai }.
+ * serie garde les notes ; monde, s'il est donné, garde aussi l'épreuve ratée pour la veillée. */
+function epreuve({ c, x, memo, part, retour = 'Quitter', quitter: sortir, serie, monde, fait, suite }) {
+  const q = x.s ? { t: 'savoir', id: x.s } : etapeDe(c, x.n), recit = q.t === 'recit', garde = monde || serie;
   let termine = false;
-  const ctx = { memo: s.memo, v: x.v || 0, sauver, fini };
+  const ctx = { memo, v: x.v || 0, sauver, fini };
   const vue = EPREUVES[q.t](q, ctx), haut = h('div', { class: 'haut' }, vue.haut), bas1 = h('div', { class: 'bas' }, vue.bas);
   const matiere = x.s ? 'La veillée' : MATIERES[q.m];
   afficher(`etape t-${q.t}${recit ? ' recit' : ''}`,
     recit && dessin(decor(q.d, SUR[q.sur] ? SUR[q.sur]() : '')),
-    h('div', { class: 'barre' }, h('button', { clic: () => quitter(id) }, 'Quitter'), h('span', { class: 'titre-chap' }, c ? c.titre : 'La veillée')),
-    h('div', { class: 'fil', role: 'img', 'aria-label': `Étape ${s.i + 1} sur ${s.file.length}` }, h('i', { style: `width:${100 * s.i / s.file.length}%` })),
-    matiere && h('p', { class: `matiere m-${q.m || 'veillee'}` }, matiere, x.r ? ' · deuxième essai' : ''), q.c && typeof q.c === 'string' && h('p', { class: 'consigne' }, noms(q.c)),
+    h('div', { class: 'barre' }, h('button', { clic: sortir }, retour), h('span', { class: 'titre-chap' }, c ? c.titre : 'La veillée')),
+    part && h('div', { class: 'fil', role: 'img', 'aria-label': `Étape ${part[0] + 1} sur ${part[1]}` }, h('i', { style: `width:${100 * part[0] / part[1]}%` })),
+    matiere && h('p', { class: `matiere m-${q.m || 'veillee'}` }, matiere, x.r ? ' · deuxième essai' : ''), q.c && typeof q.c === 'string' && q.t !== 'patient' && h('p', { class: 'consigne' }, noms(q.c)),
     h('div', { class: 'plateau' }, haut, bas1));
   touche = k => termine ? false : (typeof vue.touche === 'function' ? vue.touche(k) : false);
 
@@ -192,23 +238,19 @@ function etape(id) {
   function fini(note, solution) {
     if (termine) return;
     termine = true;
-    const avant = niveau();
-    if (note !== null) { etat.pts += x.r && note ? 1 : note === 0 ? 1 : note; if (note) s.notes.push(note); }
+    const avant = niveau(), revient = !!monde && note === 1 && !PAS_DE_REPRISE.includes(q.t);
+    if (note !== null) { etat.pts += x.r && note ? 1 : note === 0 ? 1 : note; if (note) garde.notes.push(note); }
     if (x.s) noter(x.s, note);
-    // Une épreuve ratée revient une fois, avec d'autres nombres, avant la veillée du chapitre.
-    if (note === 1 && !x.s && !x.r) { const p = s.file.findIndex((y, k) => k > s.i && y.s); s.file.splice(p < 0 ? s.file.length : p, 0, { k: x.k, v: x.v + 1, r: 1 }); }
-    // On avance tout de suite dans la sauvegarde : fermer la page ici ne refait pas l'épreuve.
-    const fin = s.i + 1 >= s.file.length;
-    if (fin) { if (id) { etat.finis[id] = (etat.finis[id] || 0) + 1; delete etat.chap[id]; } else etat.veillee = null; } else { s.i++; s.memo = {}; }
-    sauver();
-    const suite = () => { if (fin) (id ? halte(c, s.notes) : finVeillee(s.notes)); else etape(id); };
-    if (note === null || q.t === 'explorer' || q.t === 'lampe') { suite(); return; }
+    // Une épreuve ratée revient une fois, avec d'autres nombres, au début de la veillée.
+    if (revient) monde.reprises.push({ n: x.n, v: ctx.v + 1, r: 1 });
+    fait && fait(); sauver();
+    if (note === null) { suite(); return; }
     haut.inert = true; bas1.replaceChildren(); app.classList.add('finie');
     if (['probleme', 'mot', 'copie', 'savoir'].includes(q.t)) haut.querySelectorAll('.discret, .poser-op, .jetons').forEach(e => e.remove());
     if (q.t === 'trous' || q.t === 'copie' && note === 3) haut.replaceChildren();
-    const verdict = note === 0 ? 'Ta peinture restera ici.' : note === 1 ? 'Regarde la solution.' : note === 2 ? 'Tu as trouvé, en cherchant.' : ['C\'est juste.', 'Exact.', 'Oui, c\'est ça.'][s.i % 3];
+    const verdict = q.t === 'patient' ? ['', 'Ton patient va mieux, avec de l\'aide.', 'Bien soigné.', 'Bien soigné, et sans une erreur.'][note] : note === 0 ? 'Ta peinture restera ici.' : note === 1 ? 'Regarde la solution.' : note === 2 ? 'Tu as trouvé, en cherchant.' : ['C\'est juste.', 'Exact.', 'Oui, c\'est ça.'][garde.notes.length % 3];
     const carte = h('div', { class: `verdict n${note}`, tabindex: '-1' }, h('p', {}, h('b', {}, verdict)), solution && (typeof solution === 'string' ? h('p', { class: 'solution-texte' }, solution) : solution), q.sait && h('p', { class: 'sait' }, noms(q.sait)),
-      note === 1 && !x.s && !x.r && h('p', { class: 'note' }, 'Cette épreuve reviendra à la fin du chapitre.'), niveau() > avant && h('p', { class: 'note' }, 'Tu passes un niveau : une perle t\'attend.'), h('button', { type: 'button', class: 'principal', clic: suite }, 'Continuer'));
+      revient && h('p', { class: 'note' }, 'Cette épreuve reviendra ce soir, à la veillée.'), niveau() > avant && h('p', { class: 'note' }, 'Tu passes un niveau : une perle t\'attend.'), h('button', { type: 'button', class: 'principal', clic: suite }, 'Continuer'));
     bas1.append(carte); carte.scrollIntoView({ block: 'nearest' });
     setTimeout(() => { if (carte.isConnected) touche = k => k === 'Enter' && (suite(), true); }, 250);
   }
@@ -216,7 +258,7 @@ function etape(id) {
 function quitter(id) {
   const s = id ? etat.chap[id] : etat.veillee;
   if (!s) { accueil(); return; }
-  afficher('', h('h1', {}, 'Faire une pause ?'), h('p', { class: 'note' }, `${id ? chapitre(id).titre : 'La veillée'} · étape ${s.i + 1} sur ${s.file.length}`),
+  afficher('', h('h1', {}, 'Faire une pause ?'), h('p', { class: 'note' }, id ? `${chapitre(id).titre} · ${ouEnEst(id)}` : `La veillée · étape ${s.i + 1} sur ${s.file.length}`),
     h('div', { class: 'actions' }, h('button', { class: 'principal', clic: () => etape(id) }, 'Continuer à jouer'), h('button', { clic: accueil }, 'Quitter et garder ma partie'), h('button', { clic: () => { if (id) delete etat.chap[id]; else etat.veillee = null; sauver(); accueil(); } }, id ? 'Quitter et recommencer ce chapitre plus tard' : 'Arrêter cette veillée')),
     h('p', { class: 'note' }, 'Recommencer un chapitre ne retire ni niveau, ni perle, ni peinture.'));
 }
@@ -244,7 +286,7 @@ function finVeillee(notes) {
 const flux = (octets, f) => new Response(new Blob([octets]).stream().pipeThrough(f)).arrayBuffer().then(b => new Uint8Array(b));
 async function versLien() {
   // La peinture libre et le travail en cours restent sur l'appareil : le lien doit rester court.
-  const leger = { ...etat, fresque: [], chap: Object.fromEntries(Object.entries(etat.chap).map(([k, s]) => [k, { ...s, memo: {} }])), veillee: null };
+  const leger = { ...etat, fresque: [], chap: Object.fromEntries(Object.entries(etat.chap).map(([k, s]) => [k, { ...s, memos: {}, memo: {} }])), veillee: null };
   let octets = new TextEncoder().encode(JSON.stringify(leger, (k, x) => (k === 's' || k === 'd') && typeof x === 'number' ? Math.max(.01, Math.round(x * 100) / 100) : x)), c = 'partie';
   if (window.CompressionStream) { octets = await flux(octets, new CompressionStream('deflate')); c = 'partiez'; }
   let s = ''; octets.forEach(o => { s += String.fromCharCode(o); });
@@ -257,7 +299,7 @@ async function depuisLien() {
     let octets = Uint8Array.from(atob(r[2].replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0));
     if (r[1]) octets = await flux(octets, new DecompressionStream('deflate'));
     const e = nettoyer(JSON.parse(new TextDecoder().decode(octets)));
-    [...Object.values(e.chap), e.veillee].forEach(s => { if (s) s.memo = {}; }); // le travail en cours ne voyage pas
+    [...Object.values(e.chap), e.veillee].forEach(s => { if (s) { s.memo = {}; if (s.memos) s.memos = {}; } }); // le travail en cours ne voyage pas
     return e.moi ? e : null;
   } catch (e) { return null; }
 }
@@ -266,7 +308,9 @@ function fusionner(a) {
   if (a.pts >= etat.pts) { etat.moi = a.moi; etat.chien = a.chien; etat.pts = a.pts; etat.perles = a.perles; }
   for (const id in a.savoirs) { const x = etat.savoirs[id], y = a.savoirs[id]; if (!x || y.vu > x.vu) etat.savoirs[id] = y; }
   for (const id in a.finis) etat.finis[id] = Math.max(etat.finis[id] || 0, a.finis[id]);
-  for (const id in a.chap) if (!etat.chap[id] || a.chap[id].i > etat.chap[id].i) etat.chap[id] = a.chap[id];
+  const avance = s => (s.file ? 1000 + s.i : 0) + Object.values(s.q).filter(v => v === 1).length;
+  for (const id in a.chap) if (!etat.chap[id] || avance(a.chap[id]) > avance(etat.chap[id])) etat.chap[id] = a.chap[id];
+  Object.assign(etat.soins, a.soins); Object.assign(etat.tresors, a.tresors); etat.souvenirs = { ...a.souvenirs, ...etat.souvenirs };
   CHAPITRES.forEach(c => { if (etat.finis[c.id] && !a.chap[c.id] && a.finis[c.id]) delete etat.chap[c.id]; });
   etat.ouvert = etat.ouvert || a.ouvert; sauver();
 }
@@ -277,7 +321,7 @@ function proposerImport(a) {
 
 /* ---------- Parents ---------- */
 function parents() {
-  const retour = h('div', { class: 'message' }), tous = CHAPITRES.flatMap(c => c.jeu), compte = m => tous.filter(q => q.m === m).length;
+  const retour = h('div', { class: 'message' }), tous = CHAPITRES.flatMap(c => c.etapes), compte = m => tous.filter(q => q.m === m).length;
   const partager = async () => {
     const url = await versLien();
     try { if (navigator.share) { await navigator.share({ title: 'La soigneuse des siècles', url }); return; } await navigator.clipboard.writeText(url); retour.textContent = 'Lien copié. Ouvrez-le sur l\'autre appareil.'; }
@@ -289,10 +333,12 @@ function parents() {
     h('p', {}, `Chapitres terminés : ${Object.keys(etat.finis).length} sur ${CHAPITRES.length}. Savoirs peints : ${Object.keys(etat.savoirs).length} sur ${Object.keys(SAVOIRS).length}, dont ${Object.values(etat.savoirs).filter(m => m.s >= 21).length} bien ancrés.`),
     h('h2', {}, 'Ce qu\'on y travaille'), h('p', {}, 'La Préhistoire est le premier thème d\'histoire du CE2. Les autres matières suivent les programmes du CE2 et du CM1. Les changements d\'état de la matière et le climat relèvent du CM2.'),
     h('table', {}, Object.keys(MATIERES).filter(compte).map(m => h('tr', {}, h('th', {}, MATIERES[m]), h('td', {}, pluriel(compte(m), 'épreuve ou découverte', 'épreuves ou découvertes'))))),
-    h('h2', {}, 'Comment le jeu corrige'), h('p', {}, 'Dans un problème, rien n\'indique l\'opération à faire. Votre enfant la choisit, puis la pose avec ses retenues. À la première erreur, le jeu dit seulement qu\'il y en a une. Il aide à la deuxième et montre la solution à la troisième. L\'épreuve ratée revient alors en fin de chapitre, avec d\'autres nombres s\'il s\'agit d\'un calcul.'),
+    h('h2', {}, 'Comment le jeu corrige'), h('p', {}, 'Dans un problème, rien n\'indique l\'opération à faire. Votre enfant la choisit, puis la pose avec ses retenues. À la première erreur, le jeu dit seulement qu\'il y en a une. Il aide à la deuxième et montre la solution à la troisième. L\'épreuve ratée revient alors à la veillée du chapitre, avec d\'autres nombres s\'il s\'agit d\'un calcul.'),
+    h('p', {}, 'Dans chaque lieu, votre enfant se promène, parle aux gens et choisit dans quel ordre les aider. Huit patients se soignent en vrai raisonnement : examiner, compter le cœur, trouver la cause, choisir les gestes. Le chien aide à retrouver son chemin.'),
     h('p', {}, 'Un chapitre dure plus longtemps qu\'une séance : on peut s\'arrêter à tout moment, la partie reprend au même endroit. Les savoirs reviennent ensuite « à la veillée », de plus en plus espacés, avec l\'algorithme d\'Anki.'),
-    h('h2', {}, 'Le vrai et l\'inventé'), h('p', {}, 'Les personnages, leurs paroles, les quantités et les distances des problèmes sont inventés. Les objets, les lieux, les dates et les découvertes sont réels. Chaque chapitre se termine par ce que l\'on sait et ce qui reste incertain. Quelques sources :'),
-    h('ul', {}, l('Le programme d\'histoire-géographie du CE2', 'https://www.education.gouv.fr/sites/default/files/document/annexe-3-programme-d-histoire-geographie-cycle-2-516776.pdf'), l('Le chien malade de Bonn-Oberkassel', 'https://www.ucl.ac.uk/human-evolution/news/bonn-oberkassel-dog-death-disease-feb-2018'), l('Les chiens préhistoriques de France', 'https://hominides.com/des-chiens-en-france-il-y-a-11-500-a-15-000-ans'), l('Les animaux du Magdalénien', 'https://archeologie.culture.gouv.fr/sculpture-prehistoire/en/fauna-1'), l('La grotte de Rouffignac', 'https://www.dordogne-perigord-tourisme.fr/offres/grotte-de-rouffignac-rouffignac-saint-cernin-de-reilhac-fr-2940755/'), l('Le crâne de vache de Champ-Durand', 'https://pmc.ncbi.nlm.nih.gov/articles/PMC5908843/')),
+    h('h2', {}, 'Le vrai et l\'inventé'), h('p', {}, 'Les personnages, leurs paroles, les quantités et les distances des problèmes sont inventés. Les objets, les lieux, les dates et les découvertes sont réels. Les soins montrés sont simplifiés : pour un vrai animal, on appelle un vétérinaire. Chaque chapitre se termine par ce que l\'on sait et ce qui reste incertain. Quelques sources :'),
+    h('ul', {}, l('Le programme d\'histoire-géographie du CE2', 'https://www.education.gouv.fr/sites/default/files/document/annexe-3-programme-d-histoire-geographie-cycle-2-516776.pdf'), l('Le chien malade de Bonn-Oberkassel', 'https://www.ucl.ac.uk/human-evolution/news/bonn-oberkassel-dog-death-disease-feb-2018'), l('Les chiens préhistoriques de France', 'https://hominides.com/des-chiens-en-france-il-y-a-11-500-a-15-000-ans'), l('Les animaux du Magdalénien', 'https://archeologie.culture.gouv.fr/sculpture-prehistoire/en/fauna-1'), l('La grotte de Rouffignac', 'https://www.dordogne-perigord-tourisme.fr/offres/grotte-de-rouffignac-rouffignac-saint-cernin-de-reilhac-fr-2940755/'), l('Le crâne de vache de Champ-Durand', 'https://pmc.ncbi.nlm.nih.gov/articles/PMC5908843/'),
+      l('Le cœur des chauves-souris en hiver', 'https://www.futura-sciences.com/planete/questions-reponses/chauve-souris-hibernation-chauves-souris-ralentissent-leur-coeur-tenir-6-mois-23438/'), l('Un phoque sur la plage : que faire ?', 'https://sousateuszii.org/wp-content/uploads/2020/12/Fiche-3-RNE-HD-Phoque-vivant.pdf'), l('Un oiseau blessé : que faire ?', 'https://sarthe.lpo.fr/wp-content/uploads/2018/11/Fiche-conseil-LPO72_Oiseaux-blessés-que-faire.pdf'), l('Une vache gonflée : que faire ?', 'https://www.reussir.fr/lait/que-faire-si-une-vache-est-gonflee-des-deux-cotes')),
     h('h2', {}, 'Réglages'), h('p', {}, 'Les chapitres s\'ouvrent l\'un après l\'autre. Vous pouvez aussi tous les ouvrir.'), ouvre,
     h('h2', {}, 'Changer d\'appareil'), h('p', {}, 'La partie reste sur cet appareil. Envoyez-vous un lien pour la continuer sur un autre. La peinture libre du chapitre 6 ne voyage pas.'), h('button', { clic: partager }, 'Envoyer la partie'), retour);
 }
