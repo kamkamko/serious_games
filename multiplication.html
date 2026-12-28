@@ -1009,6 +1009,7 @@
 
 <div class="sparkles" id="sparkles"></div>
 
+<script src="parties.js"></script>
 <script>
 /* ================================================================ */
 /*  CONFIGURATION DES BIOMES                                        */
@@ -1323,7 +1324,7 @@ function notifierBadge(badge) {
 /* ================================================================ */
 /*  SAUVEGARDE                                                      */
 /* ================================================================ */
-const CLE_SAUVEGARDE = 'veterinaire-en-herbe-save';
+const CLE_SAUVEGARDE = Parties.cle('veterinaire-en-herbe-save');
 function sauvegarder() {
   try { localStorage.setItem(CLE_SAUVEGARDE, JSON.stringify(etat)); }
   catch(e) { console.warn('Sauvegarde impossible', e); }
