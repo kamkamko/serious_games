@@ -1,0 +1,307 @@
+/* « La soigneuse des siècles » : le déroulement du jeu.
+ * Chapitres (récit, découvertes, épreuves), niveaux et perles, veillées au rythme d'Anki (clinique-rythme.js).
+ * Ni chrono, ni série de jours, ni pénalité si l'on ne joue pas. */
+const CLE = 'soigneuse-siecles-v1', JOUR = 86400000;
+const PAS_NIVEAU = 15; // points de savoir par niveau : 3 du premier coup, 2 corrigé, 1 après la solution ou une découverte
+const VEILLEE = 6; // savoirs revus par veillée, au plus
+const app = document.getElementById('app');
+
+/* ---------- Sauvegarde ---------- */
+const vide = () => ({ moi: null, chien: { nom: 'Brume', robe: 'sable' }, pts: 0, perles: [], chap: {}, finis: {}, savoirs: {}, veillee: null, fresque: [], ouvert: false });
+let etat = vide(), sauvegardeOk = true;
+const ent = (n, a, b) => Number.isInteger(n) && n >= a && n <= b;
+const NOM_VALIDE = /^[\p{L}][\p{L}' -]{0,13}$/u;
+const chapitre = id => CHAPITRES.find(c => c.id === id);
+
+/* Ne garde que ce qui a la bonne forme : la sauvegarde peut venir d'un lien. */
+function nettoyer(b) {
+  const e = vide();
+  if (!b || typeof b !== 'object') return e;
+  if (b.moi && NOM_VALIDE.test(b.moi.nom)) e.moi = { nom: b.moi.nom, peau: ent(b.moi.peau, 0, 3) ? b.moi.peau : 1, cheveux: ent(b.moi.cheveux, 0, 3) ? b.moi.cheveux : 1, coiffe: ent(b.moi.coiffe, 0, 3) ? b.moi.coiffe : 0 };
+  if (b.chien && NOM_VALIDE.test(b.chien.nom) && Object.hasOwn(ROBES, b.chien.robe)) e.chien = { nom: b.chien.nom, robe: b.chien.robe };
+  if (ent(b.pts, 0, 1e6)) e.pts = b.pts;
+  if (Array.isArray(b.perles)) e.perles = b.perles.filter(p => typeof p === 'string' && Object.hasOwn(PERLES, p)).slice(0, 200);
+  CHAPITRES.forEach(c => {
+    if (b.finis && ent(b.finis[c.id], 1, 1e4)) e.finis[c.id] = b.finis[c.id];
+    const s = b.chap && b.chap[c.id];
+    if (s && serieValide(s) && s.file.every(x => x.s ? Object.hasOwn(SAVOIRS, x.s) : ent(x.k, 0, c.jeu.length - 1) && ent(x.v, 0, 99))) e.chap[c.id] = copieSerie(s);
+  });
+  Object.keys(SAVOIRS).forEach(id => { const m = b.savoirs && Object.hasOwn(b.savoirs, id) ? b.savoirs[id] : null; if (m && m.s > 0 && m.s <= 36500 && m.d >= 1 && m.d <= 10 && ent(m.vu, 0, 9e6)) e.savoirs[id] = { s: m.s, d: m.d, vu: m.vu }; });
+  if (b.veillee && serieValide(b.veillee) && b.veillee.file.every(x => x.s && Object.hasOwn(SAVOIRS, x.s))) e.veillee = copieSerie(b.veillee);
+  if (Array.isArray(b.fresque)) e.fresque = b.fresque.filter(t => Array.isArray(t) && ent(t[0], 0, 2) && Array.isArray(t[1]) && t[1].length >= 2 && t[1].length <= 260 && t[1].length % 2 === 0 && t[1].every(v => ent(v, 0, 400))).slice(0, 80);
+  e.ouvert = b.ouvert === true;
+  return e;
+}
+const serieValide = s => Array.isArray(s.file) && s.file.length > 0 && s.file.length < 60 && s.file.every(x => x && typeof x === 'object') && ent(s.i, 0, s.file.length - 1);
+/* Le travail en cours est gardé tel quel sur l'appareil, mais seulement s'il ne contient que des nombres et de courts textes. */
+const memoSur = (m, fond = 0) => m === null || typeof m === 'number' || typeof m === 'string' && m.length < 130 || fond < 4 && typeof m === 'object' && Object.keys(m).length < 80 && Object.values(m).every(x => memoSur(x, fond + 1));
+const copieSerie = s => ({ file: s.file.map(x => x.s ? { s: x.s } : { k: x.k, v: x.v, ...(x.r ? { r: 1 } : {}) }), i: s.i, memo: s.memo && typeof s.memo === 'object' && memoSur(s.memo) ? s.memo : {}, notes: Array.isArray(s.notes) ? s.notes.filter(n => ent(n, 1, 3)).slice(0, 60) : [] });
+function charger() { try { etat = nettoyer(JSON.parse(localStorage.getItem(CLE))); } catch (e) { etat = vide(); } }
+function sauver() { try { localStorage.setItem(CLE, JSON.stringify(etat)); sauvegardeOk = true; } catch (e) { sauvegardeOk = false; } }
+
+/* ---------- Niveaux et mémoire ---------- */
+const niveau = () => 1 + Math.floor(etat.pts / PAS_NIVEAU);
+const titre = n => TITRES[Math.min(n, TITRES.length) - 1];
+const aujourdhui = () => { const d = new Date(); return Math.round(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / JOUR); };
+const echeance = m => m.vu + Rythme.intervalle(m.s);
+const dus = () => Object.keys(etat.savoirs).filter(id => echeance(etat.savoirs[id]) <= aujourdhui()).sort((a, b) => echeance(etat.savoirs[a]) - echeance(etat.savoirs[b]));
+/* note : 1 oublié, 2 avec de l'aide, 3 su. Réussir deux fois le même jour n'espace pas davantage. */
+function noter(id, note) {
+  const m = etat.savoirs[id], j = aujourdhui();
+  if (m && m.vu === j && note > 1) return;
+  etat.savoirs[id] = { ...Rythme.suivant(m, m ? Math.max(0, j - m.vu) : 0, note), vu: j };
+}
+
+/* ---------- Affichage ---------- */
+let touche = null;
+function afficher(classe, ...enfants) {
+  touche = null; if (synth) synth.cancel();
+  app.className = classe; app.replaceChildren(...enfants.flat(2).filter(Boolean)); window.scrollTo(0, 0);
+}
+document.addEventListener('keydown', e => {
+  if (!touche || e.ctrlKey || e.metaKey || e.altKey || /^(TEXTAREA|INPUT)$/.test(e.target.tagName)) return;
+  if (/^(Enter| )$/.test(e.key) && /^(BUTTON|A|SUMMARY)$/.test(e.target.tagName) && !e.target.closest('.clavier, .lettres')) return;
+  if (touche(e.key)) e.preventDefault();
+});
+const moi = (plus = {}) => personne({ peau: PEAUX[etat.moi.peau], cheveux: CHEVEUX[etat.moi.cheveux], coiffe: etat.moi.coiffe, perles: etat.perles, ...plus });
+const monPortrait = () => dessin(portrait({ peau: PEAUX[etat.moi.peau], cheveux: CHEVEUX[etat.moi.cheveux], coiffe: etat.moi.coiffe, perles: etat.perles }));
+const chiot = (o = {}) => DESSINS.chiot({ c: ROBES[etat.chien.robe], ...o }), chiotCouche = (o = {}) => DESSINS.chiotCouche({ c: ROBES[etat.chien.robe], ...o });
+
+/* Ce qui se pose sur les décors. */
+const SUR = {
+  camp: () => placer(DESSINS.peaux({}), 172, 166, .62) + placer(DESSINS.feu({}), 236, 226, .4) + placer(DESSINS.silex(), 118, 250, .3) + placer(moi(), 48, 236, .46) + placer(GENS.oumi(), 288, 246, .48),
+  plainte: () => placer(moi(), 92, 196, .84) + `<g transform="translate(300 186)">${trait('M-18-20q-9 10 0 20M-32-28q-14 18 0 36', '#e9dcc0', 3.5)}${rond(24, -8, 4, '#f9d66b', NU)}${rond(38, -8, 4, '#f9d66b', NU)}</g>`,
+  chiotMalade: () => placer(chiotCouche(), 215, 166, 1.5),
+  chiotDebout: () => placer(moi({ leve: true }), 116, 192, .86) + placer(GENS.oumi(), 330, 176, .7) + placer(chiot({ langue: true }), 226, 214, .8),
+  depart: () => placer(GENS.sira(), 306, 190, .8) + placer(moi(), 214, 204, .7) + placer(chiot(), 136, 236, .52) + placer(TRACES.renne, 60, 256, .22) + placer(TRACES.renne, 34, 230, .18),
+  troupeau: () => [[60, 150, .3], [116, 146, .32], [172, 152, .34], [236, 146, .3], [294, 152, .36], [354, 148, .32]].map(([x, y, t]) => placer(DESSINS.renne({}), x, y, t)).join('') + placer(DESSINS.renne({}), 92, 200, .52) + placer(DESSINS.renne({ c: '#a58a6c' }), 208, 196, .46) + placer(moi(), 318, 224, .62) + placer(chiot(), 374, 246, .44),
+  voyage: () => placer(DESSINS.peaux({}), 160, 166, .6) + placer(GENS.tao(), 246, 212, .66) + placer(moi(), 316, 220, .62) + placer(chiot(), 206, 250, .42),
+  plage: () => placer(GENS.tao(), 84, 214, .7) + placer(moi({ leve: true }), 170, 222, .66) + placer(chiot({ langue: true }), 262, 226, .6, true) + placer(DESSINS.coquillage({}), 330, 256, .3) + placer(DESSINS.coquillage({ c: '#e8b9a0' }), 362, 240, .24),
+  oumiCoud: () => placer(GENS.oumi(), 262, 176, .82) + placer(moi(), 140, 188, .76) + placer(DESSINS.aiguille(), 206, 246, .5) + placer(DESSINS.feu({}), 352, 196, .5),
+  outils: () => placer(DESSINS.aiguille(), 112, 240, .56) + placer(DESSINS.propulseur(), 200, 228, .56) + placer(DESSINS.harpon(), 288, 244, .56) + placer(DESSINS.lampe({}), 328, 176, .56) + placer(DESSINS.silex(), 236, 262, .34) + placer(GENS.oumi(), 180, 140, .5),
+  entree: () => `<rect width="400" height="280" fill="#17110e" opacity=".55" stroke="none"/>` + rond(214, 150, 120, '#f2b45a', NU + ' opacity=".28"') + rond(214, 150, 74, '#f9d66b', NU + ' opacity=".3"') + placer(GENS.oumi(), 300, 188, .8) + placer(moi({ leve: true }), 160, 192, .84) + placer(DESSINS.lampe({}), 214, 164, .5),
+  neige: () => placer(DESSINS.feu({}), 226, 228, .5) + placer(GENS.oumi(), 160, 216, .62) + placer(moi(), 60, 226, .62) + placer(GENS.tao(), 284, 230, .56) + placer(chiotCouche({ eveil: true }), 352, 236, .5),
+  adieu: () => placer(DESSINS.feu({}), 320, 226, .6) + placer(GENS.oumi(), 224, 196, .84) + placer(moi(), 118, 204, .8) + placer(chiot(), 44, 240, .5),
+  village: () => placer(DESSINS.vache({}), 254, 226, .46) + placer(DESSINS.pot(), 40, 240, .56) + placer(DESSINS.meule(), 128, 250, .48) + placer(DESSINS.hache(), 186, 206, .36),
+  maya: () => placer(DESSINS.vache({}), 72, 220, .5) + placer(personne({ peau: PEAUX[2], cheveux: '#4a2c1c', coiffe: 2, habit: '#c9a24f', bord: '#7d4428' }), 296, 198, .78) + placer(moi({ habit: '#9fb06a' }), 196, 208, .74),
+  retour: () => placer(GENS.ines(), 306, 176, .84) + placer(moi({ habit: '#6f9fb0', bord: '#e8f0f2', bas: '#50606e', ceinture: false }), 200, 186, .78) + placer(DESSINS.crane(), 122, 224, .26) + trait('M56 238Q76 230 98 238M60 238l-4-5M60 239l-4 5M96 238q8-6 14 0q-4 6-14 0', '#efe4cc', 5)
+};
+
+/* ---------- Début : le chantier de fouilles, puis le personnage ---------- */
+function prologue() {
+  const p = ['C\'est l\'été. Tu aides Inès, archéologue, sur un chantier de fouilles au bord de la Vézère.', 'Elle te montre une perle, taillée dans une dent de renne. « Quelqu\'un l\'a portée il y a 15 000 ans. Quelqu\'un qui soignait, je crois. »', 'Tu poses le doigt dessus, juste une seconde. Le soleil s\'éteint.'];
+  afficher('recit', dessin(decor('fouille', placer(GENS.ines(), 300, 170, .86) + placer(DESSINS.feuille({ c: '#9dbb78' }), 40, 176, .3))), h('div', { class: 'pages' }, h('h1', {}, 'La soigneuse des siècles'), p.map(t => h('p', {}, t)), h('button', { class: 'principal', clic: () => creer() }, 'Ouvrir les yeux')));
+}
+function creer(retour) {
+  const m = { ...(etat.moi || { nom: '', peau: 1, cheveux: 1, coiffe: 1 }) }, zone = h('div', { class: 'apercu' }), message = zoneMessage();
+  const champ = h('input', { type: 'text', maxlength: '14', autocomplete: 'off', autocapitalize: 'words', spellcheck: 'false', id: 'nom', placeholder: 'Son prénom' }); champ.value = m.nom;
+  const maj = () => { zone.replaceChildren(dessin(portrait({ peau: PEAUX[m.peau], cheveux: CHEVEUX[m.cheveux], coiffe: m.coiffe, perles: etat.perles.length ? etat.perles : ['dent'] }))); rangs.forEach(([c, bs]) => bs.forEach((b, i) => { b.classList.toggle('pris', m[c] === i); b.setAttribute('aria-pressed', String(m[c] === i)); })); };
+  const pastilles = (c, l, coul) => [c, l.map((t, i) => h('button', { type: 'button', class: coul ? 'pastille' : 'choix-coiffe', 'aria-label': `${t}`, style: coul ? `background:${coul[i]}` : null, clic: () => { m[c] = i; maj(); } }, coul ? null : t))];
+  const rangs = [pastilles('peau', ['Peau 1', 'Peau 2', 'Peau 3', 'Peau 4'], PEAUX), pastilles('cheveux', ['Cheveux noirs', 'Cheveux bruns', 'Cheveux roux', 'Cheveux blonds'], CHEVEUX), pastilles('coiffe', ['Longs', 'Tresses', 'Chignon', 'Courts'])];
+  const valider = () => { const n = net(champ.value); if (!NOM_VALIDE.test(n)) { annoncer(message, 'Choisis un prénom, avec des lettres seulement.', true); champ.focus(); return; } m.nom = n[0].toUpperCase() + n.slice(1); etat.moi = m; sauver(); if (retour) retour(); else jouer('abri'); };
+  champ.addEventListener('keydown', e => { if (e.key === 'Enter') valider(); });
+  afficher('creer', h('h1', {}, retour ? 'Changer ton personnage' : 'Qui es-tu, ici ?'), zone, h('label', { for: 'nom' }, 'Comment t\'appelle le clan ?'), champ,
+    h('div', { class: 'rang' }, h('span', {}, 'Peau'), rangs[0][1]), h('div', { class: 'rang' }, h('span', {}, 'Cheveux'), rangs[1][1]), h('div', { class: 'rang' }, h('span', {}, 'Coiffure'), rangs[2][1]), message, h('button', { class: 'principal', clic: valider }, retour ? 'Enregistrer' : 'Entrer dans l\'histoire'));
+  maj();
+}
+/* Une étape du chapitre 2 : adopter le chiot. */
+EPREUVES.chien = (q, ctx) => {
+  const c = { ...etat.chien }, zone = h('div', { class: 'apercu' }), message = zoneMessage(), champ = h('input', { type: 'text', maxlength: '14', autocomplete: 'off', autocapitalize: 'words', spellcheck: 'false', id: 'nom-chien' }); champ.value = c.nom;
+  const robes = Object.keys(ROBES).map(r => h('button', { type: 'button', class: 'pastille', 'aria-label': `Robe ${r}`, style: `background:${ROBES[r]}`, clic: () => { c.robe = r; maj(); } }));
+  const maj = () => { zone.replaceChildren(dessin(vignette('chiotCouche', { c: ROBES[c.robe], couvert: 1, eveil: 1 }))); robes.forEach((b, i) => { const p = Object.keys(ROBES)[i] === c.robe; b.classList.toggle('pris', p); b.setAttribute('aria-pressed', String(p)); }); };
+  const valider = () => { const n = net(champ.value); if (!NOM_VALIDE.test(n)) { annoncer(message, 'Choisis un nom, avec des lettres seulement.', true); return; } etat.chien = { nom: n[0].toUpperCase() + n.slice(1), robe: c.robe }; ctx.fini(null); };
+  champ.addEventListener('keydown', e => { if (e.key === 'Enter') valider(); });
+  maj();
+  return { haut: [h('p', { class: 'histoire' }, 'Tu le couvres d\'une peau chaude. Il entrouvre un œil. Quel nom lui donnes-tu ?'), zone, h('label', { for: 'nom-chien' }, 'Son nom'), champ, h('div', { class: 'rang' }, h('span', {}, 'Sa robe'), robes), message], bas: h('button', { type: 'button', class: 'principal', clic: valider }, 'C\'est son nom') };
+};
+EPREUVES.recit = (q, ctx) => ({ haut: h('div', { class: 'pages' }, q.p.map(t => h('p', {}, noms(t)))), bas: h('button', { type: 'button', class: 'principal', clic: () => ctx.fini(null) }, 'Continuer'), touche: k => k === 'Enter' && (ctx.fini(null), true) });
+
+/* ---------- Le campement : la carte des chapitres ---------- */
+const PLACES = [[106, 540], [292, 484], [112, 418], [288, 350], [110, 288], [290, 226], [112, 158], [286, 92]];
+function fondCarte() {
+  const chemin = `M${PLACES.map(([x, y], i) => i ? `C${PLACES[i - 1][0] + (i % 2 ? 90 : -90)} ${PLACES[i - 1][1] - 10} ${x + (i % 2 ? -90 : 90)} ${y + 10} ${x} ${y}` : `${x} ${y}`).join('')}`;
+  return `<svg viewBox="0 0 400 640" aria-hidden="true" stroke="${ENCRE}" stroke-width="3" stroke-linejoin="round" stroke-linecap="round">
+<rect width="400" height="640" fill="#c9c79a" stroke="none"/><path d="M-5-5H405V128Q300 96 200 122Q90 150-5 116Z" fill="#a9c07c" stroke="none"/><path d="M-5 116Q90 150 200 122Q300 96 405 128V250Q300 222 190 250Q80 276-5 246Z" fill="#e6ecea" stroke="none"/><path d="M-5 246Q80 276 190 250Q300 222 405 250V390Q300 360 200 384Q90 410-5 380Z" fill="#d3bf92" stroke="none"/>
+<path d="M405 6Q350 40 372 90Q396 150 340 170Q240 200 214 260Q196 312 236 340Q250 372 200 392Q150 420 186 470Q220 540 190 645" fill="none" stroke="#6f9fb0" stroke-width="20"/><path d="M405 6Q350 40 372 90Q396 150 340 170Q240 200 214 260Q196 312 236 340Q250 372 200 392Q150 420 186 470Q220 540 190 645" fill="none" stroke="#a9cad4" stroke-width="3" stroke-dasharray="16 26"/>
+<path d="${chemin}" fill="none" stroke="#fff8e6" stroke-width="6" stroke-dasharray="1 13"/>
+${placer(DESSINS.hutte(), 196, 62, .26)}${placer(DESSINS.arbre({ c: '#6c9a55' }), 48, 40, .24)}${placer(DESSINS.arbre({ c: '#7aa65c' }), 80, 56, .2)}${bouleau(36, 232, .42)}${bouleau(196, 216, .36)}${placer(DESSINS.renne({}), 34, 384, .22)}${placer(DESSINS.renne({}), 206, 446, .2)}${placer(DESSINS.mammouth({}), 368, 452, .22)}${placer(DESSINS.caillou({}), 26, 520, .3)}${bouleau(372, 588, .44)}${placer(DESSINS.lagopede(), 196, 176, .22)}</svg>`;
+}
+const ouvertChap = i => etat.ouvert || i === 0 || !!etat.finis[CHAPITRES[i - 1].id] || !!etat.finis[CHAPITRES[i].id];
+function accueil() {
+  if (!etat.moi) { prologue(); return; }
+  if (etat.perles.length < niveau() - 1) { choisirPerle(accueil); return; }
+  const n = niveau(), dansNiveau = etat.pts % PAS_NIVEAU, suivant = CHAPITRES.find(c => etat.chap[c.id]) || CHAPITRES.find(c => !etat.finis[c.id]), i = CHAPITRES.indexOf(suivant), s = suivant && etat.chap[suivant.id], d = dus().length;
+  const collier = etat.perles.length ? h('div', { class: 'collier', role: 'img', 'aria-label': `Collier de ${pluriel(etat.perles.length, 'perle', 'perles')}` }, etat.perles.slice(-12).map(p => dessin(perle(p)))) : null;
+  const actions = [];
+  if (suivant) actions.push(h('button', { class: 'principal', clic: () => jouer(suivant.id) }, h('b', {}, s ? 'Reprendre l\'histoire' : i ? 'Chapitre suivant' : 'Commencer l\'histoire'), h('small', {}, `${i + 1}. ${suivant.titre}${s ? ` · étape ${s.i + 1} sur ${s.file.length}` : ''}`)));
+  if (etat.veillee || d) actions.push(h('button', { class: suivant ? 'second' : 'principal', clic: veillee }, h('b', {}, etat.veillee ? 'Reprendre la veillée' : 'La veillée au coin du feu'), h('small', {}, etat.veillee ? 'Le feu t\'attend' : `${pluriel(Math.min(d, VEILLEE), 'savoir à raconter', 'savoirs à raconter')} avant de l'oublier`)));
+  const carte = h('div', { class: 'vallee' }, dessin(fondCarte()), CHAPITRES.map((c, k) => {
+    const [x, y] = PLACES[k], ouvert = ouvertChap(k), fait = !!etat.finis[c.id];
+    return h('button', { class: `lieu${ouvert ? '' : ' ferme'}${fait ? ' fait' : ''}${c === suivant ? ' ici' : ''}`, style: `left:${x / 4}%;top:${y / 6.4}%`, 'aria-label': `Chapitre ${k + 1}, ${c.titre}${fait ? ', terminé' : ouvert ? '' : ', pas encore ouvert'}`, 'aria-disabled': ouvert ? null : 'true', clic: () => { if (ouvert) ouvrir(c); } }, h('span', { class: 'rond' }, dessin(vignette(c.image, c.image === 'chiotCouche' ? { c: ROBES[etat.chien.robe] } : {}))), h('span', { class: 'nom' }, `${k + 1}. ${c.titre}`));
+  }), suivant && h('div', { class: 'pion', style: `left:${(PLACES[i][0] + (i % 2 ? -62 : 62)) / 4}%;top:${(PLACES[i][1] - 12) / 6.4}%` }, monPortrait()));
+  afficher('accueil', h('div', { class: 'barre' }, h('a', { class: 'bouton discret', href: 'index.html' }, '← Tous les jeux'), h('button', { class: 'discret', clic: parents }, 'Pour les parents')),
+    !sauvegardeOk && h('p', { class: 'carte' }, 'Attention : ce navigateur n\'enregistre pas la partie. Essaie sans la navigation privée.'),
+    h('div', { class: 'heros' }, h('button', { class: 'moi', 'aria-label': 'Changer ton personnage', clic: () => creer(accueil) }, monPortrait()), h('div', {}, h('h1', {}, etat.moi.nom), h('p', {}, h('b', {}, `Niveau ${n}`), ` · ${titre(n)}`), h('div', { class: 'fil', role: 'img', 'aria-label': `${dansNiveau} points sur ${PAS_NIVEAU} vers le niveau suivant` }, h('i', { style: `width:${100 * dansNiveau / PAS_NIVEAU}%` })), collier)),
+    h('div', { class: 'actions' }, actions, !suivant && h('p', { class: 'carte' }, 'Tu as terminé la Préhistoire. Les veillées continuent, et chaque chapitre peut se rejouer avec d\'autres nombres.')),
+    h('h2', {}, 'La Préhistoire'), carte,
+    h('h2', {}, 'Ta grotte de mémoire'), h('p', { class: 'note' }, Object.keys(etat.savoirs).length ? 'Chaque savoir a sa peinture. Touche-la, et essaie de te souvenir avant de lire.' : 'Chaque savoir que tu gagnes se peindra ici.'), grotte(),
+    h('h2', {}, 'Le voyage dans le temps'), h('ol', { class: 'frise' }, EPOQUES.map(([nom, sous, cl, la]) => h('li', { class: la ? 'la' : '' }, h('b', {}, nom), h('span', { class: 'classe' }, cl), h('p', {}, la ? sous : `${sous}. Bientôt.`)))));
+}
+/* Le palais mental du jeu : une place fixe pour chaque savoir. */
+function grotte() {
+  const fiche = h('div', { class: 'decouverte', hidden: '' }), sus = Object.keys(SAVOIRS);
+  return h('div', {}, h('div', { class: 'paroi' }, sus.map(id => {
+    const su = etat.savoirs[id], ch = CHAPITRES.find(c => c.savoirs.includes(id));
+    if (!su) return h('span', { class: 'peinture vide' });
+    return h('button', { class: `peinture${echeance(su) <= aujourdhui() ? ' palit' : ''}`, 'aria-label': `Peinture du chapitre ${ch.titre}`, clic: () => { fiche.hidden = false; fiche.replaceChildren(h('p', {}, SAVOIRS[id][0]), h('button', { clic: ev => ev.currentTarget.replaceWith(h('p', {}, h('b', { class: 'juste' }, SAVOIRS[id][1][0]), `. ${SAVOIRS[id][2]}`)) }, 'Voir la réponse')); fiche.scrollIntoView({ block: 'nearest' }); } }, dessin(vignette(SAVOIRS[id][3])));
+  })), fiche);
+}
+function ouvrir(c) {
+  if (etat.chap[c.id] || !etat.finis[c.id]) { jouer(c.id); return; }
+  afficher('', h('div', { class: 'barre' }, h('button', { clic: accueil }, '← Carte')), h('div', { class: 'fiche-chapitre' }, dessin(vignette(c.image)), h('div', {}, h('h1', {}, c.titre), h('p', { class: 'note' }, `${c.date}. ${c.lieu}.`))), savants(c),
+    h('div', { class: 'actions' }, h('button', { class: 'principal', clic: () => jouer(c.id) }, 'Revivre ce chapitre, avec d\'autres nombres')));
+}
+const savants = c => h('div', { class: 'carte' }, h('p', {}, h('b', {}, 'Ce que l\'on sait. '), c.sait[0]), h('p', {}, h('b', {}, 'Avec prudence. '), c.sait[1]));
+
+/* ---------- Jouer une série : un chapitre ou une veillée ---------- */
+function preparer(id) {
+  const c = chapitre(id), fois1 = etat.finis[id] || 0, anciens = dus().filter(s => !c.savoirs.includes(s)).slice(0, 2);
+  etat.chap[id] = { file: [...c.jeu.map((_, k) => ({ k, v: fois1 })), ...[...c.savoirs, ...anciens].map(s => ({ s }))], i: 0, memo: {}, notes: [] };
+}
+function veillee() { if (!etat.veillee) { const l = dus().slice(0, VEILLEE); if (!l.length) { accueil(); return; } etat.veillee = { file: l.map(s => ({ s })), i: 0, memo: {}, notes: [] }; sauver(); } etape(null); }
+function jouer(id) { if (!etat.chap[id]) { preparer(id); sauver(); } etape(id); }
+
+function etape(id) {
+  const s = id ? etat.chap[id] : etat.veillee, c = id && chapitre(id);
+  if (!s) { accueil(); return; }
+  if (etat.perles.length < niveau() - 1) { choisirPerle(() => etape(id)); return; }
+  const x = s.file[s.i], q = x.s ? { t: 'savoir', id: x.s } : c.jeu[x.k], recit = q.t === 'recit';
+  let termine = false;
+  const ctx = { memo: s.memo, v: x.v || 0, sauver, fini };
+  const vue = EPREUVES[q.t](q, ctx), haut = h('div', { class: 'haut' }, vue.haut), bas1 = h('div', { class: 'bas' }, vue.bas);
+  const matiere = x.s ? 'La veillée' : MATIERES[q.m];
+  afficher(`etape t-${q.t}${recit ? ' recit' : ''}`,
+    recit && dessin(decor(q.d, SUR[q.sur] ? SUR[q.sur]() : '')),
+    h('div', { class: 'barre' }, h('button', { clic: () => quitter(id) }, 'Quitter'), h('span', { class: 'titre-chap' }, c ? c.titre : 'La veillée')),
+    h('div', { class: 'fil', role: 'img', 'aria-label': `Étape ${s.i + 1} sur ${s.file.length}` }, h('i', { style: `width:${100 * s.i / s.file.length}%` })),
+    matiere && h('p', { class: `matiere m-${q.m || 'veillee'}` }, matiere, x.r ? ' · deuxième essai' : ''), q.c && typeof q.c === 'string' && h('p', { class: 'consigne' }, noms(q.c)),
+    h('div', { class: 'plateau' }, haut, bas1));
+  touche = k => termine ? false : (typeof vue.touche === 'function' ? vue.touche(k) : false);
+
+  /* note : 3 du premier coup, 2 corrigé, 1 solution montrée, 0 découverte, null simple récit. */
+  function fini(note, solution) {
+    if (termine) return;
+    termine = true;
+    const avant = niveau();
+    if (note !== null) { etat.pts += x.r && note ? 1 : note === 0 ? 1 : note; if (note) s.notes.push(note); }
+    if (x.s) noter(x.s, note);
+    // Une épreuve ratée revient une fois, avec d'autres nombres, avant la veillée du chapitre.
+    if (note === 1 && !x.s && !x.r) { const p = s.file.findIndex((y, k) => k > s.i && y.s); s.file.splice(p < 0 ? s.file.length : p, 0, { k: x.k, v: x.v + 1, r: 1 }); }
+    // On avance tout de suite dans la sauvegarde : fermer la page ici ne refait pas l'épreuve.
+    const fin = s.i + 1 >= s.file.length;
+    if (fin) { if (id) { etat.finis[id] = (etat.finis[id] || 0) + 1; delete etat.chap[id]; } else etat.veillee = null; } else { s.i++; s.memo = {}; }
+    sauver();
+    const suite = () => { if (fin) (id ? halte(c, s.notes) : finVeillee(s.notes)); else etape(id); };
+    if (note === null || q.t === 'explorer' || q.t === 'lampe') { suite(); return; }
+    haut.inert = true; bas1.replaceChildren(); app.classList.add('finie');
+    if (['probleme', 'mot', 'copie', 'savoir'].includes(q.t)) haut.querySelectorAll('.discret, .poser-op, .jetons').forEach(e => e.remove());
+    if (q.t === 'trous' || q.t === 'copie' && note === 3) haut.replaceChildren();
+    const verdict = note === 0 ? 'Ta peinture restera ici.' : note === 1 ? 'Regarde la solution.' : note === 2 ? 'Tu as trouvé, en cherchant.' : ['C\'est juste.', 'Exact.', 'Oui, c\'est ça.'][s.i % 3];
+    const carte = h('div', { class: `verdict n${note}`, tabindex: '-1' }, h('p', {}, h('b', {}, verdict)), solution && (typeof solution === 'string' ? h('p', { class: 'solution-texte' }, solution) : solution), q.sait && h('p', { class: 'sait' }, noms(q.sait)),
+      note === 1 && !x.s && !x.r && h('p', { class: 'note' }, 'Cette épreuve reviendra à la fin du chapitre.'), niveau() > avant && h('p', { class: 'note' }, 'Tu passes un niveau : une perle t\'attend.'), h('button', { type: 'button', class: 'principal', clic: suite }, 'Continuer'));
+    bas1.append(carte); carte.scrollIntoView({ block: 'nearest' });
+    setTimeout(() => { if (carte.isConnected) touche = k => k === 'Enter' && (suite(), true); }, 250);
+  }
+}
+function quitter(id) {
+  const s = id ? etat.chap[id] : etat.veillee;
+  if (!s) { accueil(); return; }
+  afficher('', h('h1', {}, 'Faire une pause ?'), h('p', { class: 'note' }, `${id ? chapitre(id).titre : 'La veillée'} · étape ${s.i + 1} sur ${s.file.length}`),
+    h('div', { class: 'actions' }, h('button', { class: 'principal', clic: () => etape(id) }, 'Continuer à jouer'), h('button', { clic: accueil }, 'Quitter et garder ma partie'), h('button', { clic: () => { if (id) delete etat.chap[id]; else etat.veillee = null; sauver(); accueil(); } }, id ? 'Quitter et recommencer ce chapitre plus tard' : 'Arrêter cette veillée')),
+    h('p', { class: 'note' }, 'Recommencer un chapitre ne retire ni niveau, ni perle, ni peinture.'));
+}
+/* Chaque niveau offre une perle, au choix. */
+function choisirPerle(suite) {
+  const n = etat.perles.length + 2, cles = Object.keys(PERLES), trois = [0, 1, 2].map(i => cles[(n * 2 + i * (n % 2 ? 1 : 2)) % cles.length]), offre = [...new Set(trois)];
+  afficher('perles', monPortrait(), h('h1', {}, `Niveau ${n}`), h('p', { class: 'consigne' }, `Le clan t'appelle maintenant : ${titre(n)}.`), h('p', {}, 'Choisis la perle de ce niveau pour ton collier.'),
+    h('div', { class: 'offre' }, offre.map(p => h('button', { clic: () => { etat.perles.push(p); sauver(); suite(); } }, dessin(perle(p)), PERLES[p][0]))));
+}
+const bilanNotes = notes => { const t = notes.length, p = notes.filter(n => n === 3).length; return !t ? '' : p === t ? 'Tout était juste du premier coup.' : p ? `${p} réponse${p > 1 ? 's' : ''} sur ${t} du premier coup. Les autres, tu les as cherchées.` : 'C\'était difficile, et tu es allée jusqu\'au bout.'; };
+function halte(c, notes) {
+  if (etat.perles.length < niveau() - 1) { choisirPerle(() => halte(c, notes)); return; }
+  const i = CHAPITRES.indexOf(c), dernier = i === CHAPITRES.length - 1;
+  afficher('halte', h('p', { class: 'note' }, `Chapitre ${i + 1} terminé`), h('h1', {}, dernier ? 'La fin de la Préhistoire' : 'La halte'), h('p', {}, bilanNotes(notes)),
+    h('div', { class: 'gagnes' }, c.savoirs.map(s => dessin(vignette(SAVOIRS[s][3])))), h('p', { class: 'note' }, `${pluriel(c.savoirs.length, 'nouvelle peinture', 'nouvelles peintures')} dans ta grotte de mémoire.`),
+    savants(c), h('div', { class: 'carte dehors' }, h('p', {}, h('b', {}, 'Et sans écran ? '), c.dehors)),
+    h('button', { class: 'principal', clic: accueil }, 'Revenir au camp'), h('p', { class: 'note' }, dernier ? 'Le voyage continuera à Rome et en Gaule. En attendant, tu peux raconter cette histoire à quelqu\'un.' : 'C\'est un bon moment pour s\'arrêter. Tout est gardé.'));
+}
+function finVeillee(notes) {
+  if (etat.perles.length < niveau() - 1) { choisirPerle(() => finVeillee(notes)); return; }
+  afficher('halte', h('h1', {}, 'Le feu baisse'), dessin(vignette('feu')), h('p', {}, bilanNotes(notes)), h('p', { class: 'note' }, 'Ce que tu sais bien reviendra dans longtemps. Ce que tu as oublié reviendra très bientôt.'), h('button', { class: 'principal', clic: accueil }, 'Revenir au camp'));
+}
+
+/* ---------- Changer d'appareil : la partie voyage dans l'adresse, après le « # », jamais vers un serveur ---------- */
+const flux = (octets, f) => new Response(new Blob([octets]).stream().pipeThrough(f)).arrayBuffer().then(b => new Uint8Array(b));
+async function versLien() {
+  // La peinture libre et le travail en cours restent sur l'appareil : le lien doit rester court.
+  const leger = { ...etat, fresque: [], chap: Object.fromEntries(Object.entries(etat.chap).map(([k, s]) => [k, { ...s, memo: {} }])), veillee: null };
+  let octets = new TextEncoder().encode(JSON.stringify(leger, (k, x) => (k === 's' || k === 'd') && typeof x === 'number' ? Math.max(.01, Math.round(x * 100) / 100) : x)), c = 'partie';
+  if (window.CompressionStream) { octets = await flux(octets, new CompressionStream('deflate')); c = 'partiez'; }
+  let s = ''; octets.forEach(o => { s += String.fromCharCode(o); });
+  return `${location.href.split('#')[0]}#${c}=${btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '')}`;
+}
+async function depuisLien() {
+  const r = /^#partie(z?)=([\w-]+)$/.exec(location.hash);
+  if (!r) return null;
+  try {
+    let octets = Uint8Array.from(atob(r[2].replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0));
+    if (r[1]) octets = await flux(octets, new DecompressionStream('deflate'));
+    const e = nettoyer(JSON.parse(new TextDecoder().decode(octets)));
+    [...Object.values(e.chap), e.veillee].forEach(s => { if (s) s.memo = {}; }); // le travail en cours ne voyage pas
+    return e.moi ? e : null;
+  } catch (e) { return null; }
+}
+/* On garde le plus avancé des deux côtés : rien ne se perd. */
+function fusionner(a) {
+  if (a.pts >= etat.pts) { etat.moi = a.moi; etat.chien = a.chien; etat.pts = a.pts; etat.perles = a.perles; }
+  for (const id in a.savoirs) { const x = etat.savoirs[id], y = a.savoirs[id]; if (!x || y.vu > x.vu) etat.savoirs[id] = y; }
+  for (const id in a.finis) etat.finis[id] = Math.max(etat.finis[id] || 0, a.finis[id]);
+  for (const id in a.chap) if (!etat.chap[id] || a.chap[id].i > etat.chap[id].i) etat.chap[id] = a.chap[id];
+  CHAPITRES.forEach(c => { if (etat.finis[c.id] && !a.chap[c.id] && a.finis[c.id]) delete etat.chap[c.id]; });
+  etat.ouvert = etat.ouvert || a.ouvert; sauver();
+}
+function proposerImport(a) {
+  afficher('', h('div', { class: 'carte' }, h('h1', {}, 'Une partie vient d\'un autre appareil'), h('p', {}, `C'est celle de ${a.moi.nom}, niveau ${1 + Math.floor(a.pts / PAS_NIVEAU)}, avec ${pluriel(Object.keys(a.finis).length, 'chapitre terminé', 'chapitres terminés')}.`),
+    h('div', { class: 'actions' }, h('button', { class: 'principal', clic: () => { fusionner(a); accueil(); } }, 'Reprendre cette partie ici'), h('button', { clic: accueil }, 'Non merci'))));
+}
+
+/* ---------- Parents ---------- */
+function parents() {
+  const retour = h('div', { class: 'message' }), tous = CHAPITRES.flatMap(c => c.jeu), compte = m => tous.filter(q => q.m === m).length;
+  const partager = async () => {
+    const url = await versLien();
+    try { if (navigator.share) { await navigator.share({ title: 'La soigneuse des siècles', url }); return; } await navigator.clipboard.writeText(url); retour.textContent = 'Lien copié. Ouvrez-le sur l\'autre appareil.'; }
+    catch (e) { if (e.name === 'AbortError') return; const champ = h('textarea', { readonly: '' }); champ.value = url; retour.replaceChildren('Copiez ce lien et ouvrez-le sur l\'autre appareil :', champ); champ.select(); }
+  };
+  const ouvre = h('button', { clic: () => { etat.ouvert = !etat.ouvert; sauver(); parents(); } }, etat.ouvert ? 'Remettre les chapitres dans l\'ordre' : 'Ouvrir tous les chapitres');
+  const l = (t, u) => h('li', {}, h('a', { href: u, target: '_blank', rel: 'noopener' }, t));
+  afficher('parents', h('div', { class: 'barre' }, h('button', { clic: accueil }, '← Retour')), h('h1', {}, 'Pour les parents'),
+    h('p', {}, `Chapitres terminés : ${Object.keys(etat.finis).length} sur ${CHAPITRES.length}. Savoirs peints : ${Object.keys(etat.savoirs).length} sur ${Object.keys(SAVOIRS).length}, dont ${Object.values(etat.savoirs).filter(m => m.s >= 21).length} bien ancrés.`),
+    h('h2', {}, 'Ce qu\'on y travaille'), h('p', {}, 'La Préhistoire est le premier thème d\'histoire du CE2. Les autres matières suivent les programmes du CE2 et du CM1. Les changements d\'état de la matière et le climat relèvent du CM2.'),
+    h('table', {}, Object.keys(MATIERES).filter(compte).map(m => h('tr', {}, h('th', {}, MATIERES[m]), h('td', {}, pluriel(compte(m), 'épreuve ou découverte', 'épreuves ou découvertes'))))),
+    h('h2', {}, 'Comment le jeu corrige'), h('p', {}, 'Dans un problème, rien n\'indique l\'opération à faire. Votre enfant la choisit, puis la pose avec ses retenues. À la première erreur, le jeu dit seulement qu\'il y en a une. Il aide à la deuxième et montre la solution à la troisième. L\'épreuve ratée revient alors en fin de chapitre, avec d\'autres nombres s\'il s\'agit d\'un calcul.'),
+    h('p', {}, 'Un chapitre dure plus longtemps qu\'une séance : on peut s\'arrêter à tout moment, la partie reprend au même endroit. Les savoirs reviennent ensuite « à la veillée », de plus en plus espacés, avec l\'algorithme d\'Anki.'),
+    h('h2', {}, 'Le vrai et l\'inventé'), h('p', {}, 'Les personnages, leurs paroles, les quantités et les distances des problèmes sont inventés. Les objets, les lieux, les dates et les découvertes sont réels. Chaque chapitre se termine par ce que l\'on sait et ce qui reste incertain. Quelques sources :'),
+    h('ul', {}, l('Le programme d\'histoire-géographie du CE2', 'https://www.education.gouv.fr/sites/default/files/document/annexe-3-programme-d-histoire-geographie-cycle-2-516776.pdf'), l('Le chien malade de Bonn-Oberkassel', 'https://www.ucl.ac.uk/human-evolution/news/bonn-oberkassel-dog-death-disease-feb-2018'), l('Les chiens préhistoriques de France', 'https://hominides.com/des-chiens-en-france-il-y-a-11-500-a-15-000-ans'), l('Les animaux du Magdalénien', 'https://archeologie.culture.gouv.fr/sculpture-prehistoire/en/fauna-1'), l('La grotte de Rouffignac', 'https://www.dordogne-perigord-tourisme.fr/offres/grotte-de-rouffignac-rouffignac-saint-cernin-de-reilhac-fr-2940755/'), l('Le crâne de vache de Champ-Durand', 'https://pmc.ncbi.nlm.nih.gov/articles/PMC5908843/')),
+    h('h2', {}, 'Réglages'), h('p', {}, 'Les chapitres s\'ouvrent l\'un après l\'autre. Vous pouvez aussi tous les ouvrir.'), ouvre,
+    h('h2', {}, 'Changer d\'appareil'), h('p', {}, 'La partie reste sur cet appareil. Envoyez-vous un lien pour la continuer sur un autre. La peinture libre du chapitre 6 ne voyage pas.'), h('button', { clic: partager }, 'Envoyer la partie'), retour);
+}
+
+async function demarrer() {
+  charger();
+  const autre = await depuisLien();
+  if (location.hash) history.replaceState(null, '', location.pathname + location.search);
+  if (autre) proposerImport(autre); else accueil();
+}
+window.addEventListener('hashchange', demarrer);
+demarrer();
