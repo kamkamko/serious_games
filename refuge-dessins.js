@@ -50,13 +50,7 @@ function figure(forme, n, k) {
   return svg('0 0 210 210', carre(coupesEgales(c).slice(1), coupesEgales(l).slice(1), premiers(k)), 'figure', `Carré coupé en ${n} parts égales, ${k} coloriées`);
 }
 /* Une seule part, avec le reste de la tarte en pointillé si `fantome`. */
-const unePart = (n, fantome) => svg('0 0 200 200', (fantome ? `<circle cx="100" cy="100" r="84" fill="none" stroke="#a9b5aa" stroke-dasharray="4 6"/>` : '') + `<path d="${secteur(84, 0, 1 / n)}" fill="${COULEURS.pris}"/>`, 'figure', 'Une part de tarte');
-
-/* ---------- Rectangle coupé en deux (multiplication par morceaux) ---------- */
-function aire(a, b) {
-  const d = Math.floor(b / 10) * 10, u = b - d, h = 62, h2 = 40;
-  return svg('0 0 340 128', `<rect x="66" y="22" width="268" height="${h}" fill="#cfe3d2"/>${mot(200, 22 + h / 2, `${a} × ${d}`, 19)}<rect x="66" y="${22 + h}" width="268" height="${h2}" fill="#f8e3b4"/>${mot(200, 22 + h + h2 / 2, `${a} × ${u}`, 19)}${mot(200, 10, a, 16)}${mot(40, 22 + h / 2, d, 16)}${mot(40, 22 + h + h2 / 2, u, 16)}`, 'large', `Un rectangle de ${a} sur ${b}, coupé en ${d} et ${u}`);
-}
+const unePart = n => svg('0 0 200 200', `<circle cx="100" cy="100" r="84" fill="none" stroke="#a9b5aa" stroke-dasharray="4 6"/><path d="${secteur(84, 0, 1 / n)}" fill="${COULEURS.pris}"/>`, 'figure', 'Une part de tarte');
 
 /* ---------- Partager et grouper ---------- */
 const OBJETS = {
