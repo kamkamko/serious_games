@@ -1,3 +1,4 @@
+@font-face { font-family:"Playwrite FR Moderne"; src:url("polices/playwrite-fr-moderne.woff2") format("woff2"); font-display:swap; }
 :root { --encre:#33403a; --doux:#5d6b63; --fond:#f3f6ee; --carte:#fff; --vert:#3f7d58; --vert-clair:#dcebdc; --brique:#b84a32; --ligne:#cfd8cb; }
 * { box-sizing: border-box; }
 body { margin:0; background:var(--fond); color:var(--encre); font-family:'Trebuchet MS','Segoe UI',Verdana,sans-serif; font-size:18px; line-height:1.4; -webkit-text-size-adjust:100%; }
@@ -53,6 +54,28 @@ textarea { width:100%; font:inherit; padding:10px; border:2px solid var(--ligne)
 .histoire b { color:var(--vert); }
 .actions { display:grid; gap:8px; margin-top:12px; }
 table { width:100%; border-collapse:collapse; } td, th { text-align:left; padding:6px; border-bottom:1px solid var(--ligne); }
+.centre { text-align:center; }
+.toile { display:block; width:100%; height:190px; border:2px solid var(--ligne); border-radius:12px; background:#fff; touch-action:none; cursor:crosshair; }
+.outils { display:grid; grid-template-columns:1fr 1fr; gap:8px; margin:8px 0; }
+.liens { display:flex; flex-wrap:wrap; justify-content:center; gap:0 14px; }
+.modele { font-family:"Playwrite FR Moderne",cursive; font-size:1.9rem; line-height:2.4; text-align:center; overflow-wrap:anywhere; }
+.modele .porte-image::before { content:none; }
+.consigne { font-weight:bold; }
+.grand-mot { padding-top:1em; }
+.porte-image { position:relative; }
+.porte-image::before { content:attr(data-image); position:absolute; left:50%; bottom:1.5em; transform:translateX(-50%); font-size:.8em; line-height:1; white-space:nowrap; }
+.notes { display:grid; grid-template-columns:repeat(3,1fr); gap:8px; }
+.notes button { padding:10px 4px; }
+.notes small { display:block; font-weight:normal; font-size:.85rem; }
+summary { cursor:pointer; padding:12px 4px; min-height:48px; }
+.etage { background:var(--carte); border:2px solid var(--ligne); border-radius:14px; padding:0 10px; margin:8px 0; }
+.etage > summary { display:flex; justify-content:space-between; gap:10px; font-weight:bold; list-style:none; }
+.etage > summary small { font-weight:normal; color:var(--doux); white-space:nowrap; }
+.etage > summary small::after { content:' ▾'; }
+.etage .pieces { padding-bottom:12px; }
+.sens summary { color:var(--doux); text-decoration:underline; text-align:center; list-style:none; }
+.sens p { text-align:center; margin-top:0; }
+select { font:inherit; padding:10px; border:2px solid var(--ligne); border-radius:12px; width:100%; min-height:48px; background:#fff; color:inherit; }
 @media (min-width:860px) { .duo { display:grid; grid-template-columns:360px 1fr; gap:22px; align-items:start; } .duo .cote { display:block; } }
 @media (max-width:400px) { .grand-mot { font-size:2rem; } .phrase { font-size:1.15rem; margin:4px 0; } .saisie { font-size:1.55rem; min-height:54px; margin:6px 0; } .carte { padding:12px; } }
 @media (prefers-reduced-motion:no-preference) { .carte { animation:entree .2s ease-out; } @keyframes entree { from { opacity:0; } } }

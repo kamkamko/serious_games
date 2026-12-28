@@ -5,7 +5,8 @@
  *   - mot    : les lettres pièges sont entre crochets, ex. "cho[ix]"
  *   - phrase : le mot à écrire est entre accolades
  *   - "paire": le mot partage l'emplacement du mot précédent (petit / petite)
- * Pour ajouter une dictée, il suffit d'ajouter une liste et ses pièces.
+ * Pour ajouter une dictée : une liste, ses pièces, et les définitions plus bas.
+ * Le grand vocabulaire est dans clinique-corpus-1.js, -2.js et -3.js.
  */
 const LISTES = [
   {
@@ -222,16 +223,146 @@ const LIEUX = {
   bureau: 'sur le bureau', cheminee: 'devant la cheminée', echelle: "en haut de l'échelle", piano: 'sur le piano'
 };
 
+/* Définitions des mots de dictée. */
+const DEFINITIONS = Object.fromEntries(`
+Portugal|Pays du sud-ouest de l'Europe, au bord de l'océan.
+pays|Territoire avec ses habitants et ses frontières.
+gens|Des personnes.
+touriste|Personne qui voyage pour découvrir un lieu.
+visite|Le fait d'aller voir quelqu'un ou un endroit.
+ville|Endroit avec beaucoup de maisons, de rues et d'habitants.
+monument|Bâtiment ou statue important, souvent ancien.
+voir|Se servir de ses yeux.
+avec|En compagnie de, ou à l'aide de.
+couleur|Le rouge, le bleu et le jaune en sont.
+admirer|Regarder en trouvant très beau ou très fort.
+montagne|Très grande hauteur de terre et de roche.
+sommet|Le point le plus haut.
+grotte|Grand trou naturel dans la roche.
+passage|Endroit par où l'on passe.
+région|Grande partie d'un pays.
+depuis|À partir d'un moment du passé.
+étonner|Surprendre.
+éclatant|Qui brille très fort.
+éclatante|Qui brille très fort, au féminin.
+choix|Le fait de prendre une chose plutôt qu'une autre.
+curieux|Personne qui veut tout voir et tout savoir.
+conte|Histoire imaginaire, souvent avec des fées ou des ogres.
+fée|Personnage magique avec une baguette.
+château|Grande demeure de roi ou de seigneur.
+palais|Très grande et belle demeure.
+construit|Bâti, fabriqué.
+construite|Bâtie, fabriquée.
+ruine|Ce qui reste d'un bâtiment détruit.
+jardin|Terrain où poussent des fleurs et des légumes.
+secret|Que presque personne ne connaît.
+secrète|Que presque personne ne connaît, au féminin.
+magnifique|Très beau.
+rappeler|Appeler encore ; se rappeler : se souvenir.
+rappelle|Le verbe rappeler, avec il ou elle, au présent.
+singe|Animal agile qui grimpe et se sert de ses mains.
+Côte d'Ivoire|Pays d'Afrique de l'Ouest.
+petit|Qui n'est pas grand.
+petite|Qui n'est pas grande.
+habiter|Vivre dans un endroit.
+vie|Le temps entre la naissance et la mort.
+parents|Le père et la mère.
+frère|Garçon qui a les mêmes parents.
+bonbon|Petite friandise sucrée.
+bêtise|Action que l'on n'aurait pas dû faire.
+tout|En entier, sans rien laisser.
+disputer|Se disputer : se fâcher avec des mots.
+adorer|Aimer énormément.
+soir|Fin de la journée, avant la nuit.
+vieux|Qui a vécu longtemps.
+cousin|Le fils de l'oncle ou de la tante.
+fille|Enfant de sexe féminin.
+fillette|Petite fille.
+peur|Ce que l'on ressent devant un danger.
+en|Petit mot : en courant, en hiver, en France.
+rien|Aucune chose.
+feu|Flammes qui chauffent et qui éclairent.
+grand-père|Le père du père ou de la mère.
+écouter|Faire attention à ce que l'on entend.
+histoire|Récit ; ou étude du passé.
+auteur|Celui qui écrit un livre.
+autrice|Celle qui écrit un livre.
+bande dessinée|Histoire racontée avec des dessins et des bulles.
+enfant|Garçon ou fille qui n'est pas encore adulte.
+enfance|Le temps où l'on est enfant.
+raconter|Dire une histoire.
+caractère|Façon d'être d'une personne.
+drôle|Qui fait rire.
+passionner|Intéresser énormément.
+temps|Ce que mesurent les horloges ; ou la météo.
+retrouver|Trouver de nouveau.
+Islande|Île du nord de l'Europe, avec des volcans et des glaciers.
+Europe|Continent où se trouve la France.
+nord|Direction indiquée par la boussole.
+jeune|Qui n'a pas encore vécu longtemps.
+âge|Nombre d'années depuis la naissance.
+an|Une année.
+seulement|Rien de plus que cela.
+famille|Les parents, les enfants et leurs proches.
+dans|À l'intérieur de.
+entier|Dont il ne manque aucun morceau.
+entière|Dont il ne manque aucun morceau, au féminin.
+plus|Avec « ne » : c'est terminé. Sinon : davantage.
+dès|Tout de suite, à partir de ce moment.
+artiste|Personne qui crée : peintre, chanteur, danseuse…
+chanter|Faire de la musique avec sa voix.
+voix|Les sons qui sortent de la bouche.
+alors|À ce moment-là, ou dans ce cas.
+musique|Art de combiner les sons.
+musicien|Homme qui joue de la musique.
+musicienne|Femme qui joue de la musique.
+composer|Créer une musique, ou assembler des morceaux.
+jouer|S'amuser, ou se servir d'un instrument.
+doux|Agréable à toucher ou à entendre.
+douce|Agréable à toucher ou à entendre, au féminin.
+chanson|Texte que l'on chante.
+scientifique|Personne dont le métier est la science.
+projet|Ce que l'on a l'intention de faire.
+film|Histoire en images, au cinéma ou à la télévision.
+enregistrer|Garder un son ou une image pour plus tard.
+participer|Prendre part à une activité.
+premier|Qui vient avant tous les autres.
+première|Qui vient avant toutes les autres.
+même|Pareil, identique.
+unique|Seul de son espèce.
+plusieurs|Plus de deux.
+à la fois|En même temps.
+extraordinaire|Vraiment hors du commun.
+`.trim().split('\n').map(l => l.split('|')));
+
+/* Les pièces du grand vocabulaire (clinique-corpus-*.js) prennent la même forme que celles des dictées. */
+const MURAUX = ['fenetre', 'tableau', 'horloge', 'etagere', 'lampe', 'miroir', 'cage', 'portemanteau', 'guirlande', 'pharmacie', 'porte'];
+const AU_SOL = ['comptoir', 'chaise', 'tapis', 'plante', 'panier', 'lit', 'aquarium', 'coffre', 'tabouret', 'balance', 'coussin', 'evier', 'bureau', 'cheminee', 'echelle', 'piano'];
+let numero = 0;
+const AILES = CORPUS.map(aile => ({
+  id: aile.id, titre: aile.titre, pieces: aile.pieces.map(([id, nom, animal, lignes]) => {
+    const k = numero++;
+    const mots = lignes.trim().split('\n').map(l => {
+      const paire = l[0] === '+';
+      const [article, marque, phrase, image, definition, aide] = l.slice(paire ? 1 : 0).split('|');
+      return [article, marque, phrase, image, aide, paire && 'paire', definition];
+    });
+    const places = mots.filter(m => !m[5]).length, haut = 3 * Math.ceil(Math.ceil(places / 3) / 2);
+    const meubles = [...Array(places).keys()].map(i => i < haut ? MURAUX[(k * 4 + i) % MURAUX.length] : AU_SOL[(k * 5 + i - haut) % AU_SOL.length]);
+    return { id, nom, animal, mur: aile.mur, sol: aile.sol, meubles, mots, libre: true };
+  })
+}));
+
 /* Mise à plat : un objet par mot, avec un identifiant stable (pièce + orthographe). */
 const insecables = t => t.replace(/« /g, '«\u00a0').replace(/ ([»!?:;])/g, '\u00a0$1');
-const PIECES = LISTES.flatMap(l => l.pieces.map(p => Object.assign(p, { liste: l.titre })));
+const PIECES = [...LISTES, ...AILES].flatMap(l => l.pieces.map(p => Object.assign(p, { liste: l.titre })));
 const MOTS = {};
 PIECES.forEach(p => {
   let place = -1;
-  p.mots = p.mots.map(([article, marque, phrase, image, aide, paire]) => {
+  p.mots = p.mots.map(([article, marque, phrase, image, aide, paire, definition]) => {
     if (!paire) place++;
     const mot = marque.replace(/[\[\]]/g, '');
-    const m = { id: p.id + ':' + mot, piece: p.id, article, marque, mot, phrase: insecables(phrase), image, aide: insecables(aide), place, lieu: p.meubles[place] };
+    const m = { id: p.id + ':' + mot, piece: p.id, article, marque, mot, phrase: insecables(phrase), image, aide: insecables(aide), definition: insecables(definition || DEFINITIONS[mot]), place, lieu: p.meubles[place] };
     MOTS[m.id] = m;
     return m;
   });
