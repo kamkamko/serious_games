@@ -121,7 +121,7 @@ const vignette = (scene, boite = '-120 -120 240 240') => {
 let minuteur = null, message = '';
 function ecran(html, actions = {}) {
   clearTimeout(minuteur); minuteur = null;
-  app.innerHTML = html;
+  app.innerHTML = html.replace(/ ([:;?!»])/g, '\u00a0$1').replace(/« /g, '«\u00a0'); // pas de « ? » seul en début de ligne
   app.querySelectorAll('[data-a]').forEach(b => b.addEventListener('click', () => actions[b.dataset.a](b.dataset.v)));
 }
 
@@ -145,7 +145,7 @@ function accueil(ouvrirParents) {
     <details ${ouvrirParents ? 'open' : ''}>
       <summary>Pour les parents</summary>
       <p><b>Durée du premier regard</b></p>
-      <div class="rang">${DUREES.map(d => `<button data-a="duree" data-v="${d}" class="${d === etat.premier ? 'actif' : ''}" aria-pressed="${d === etat.premier}">${d} secondes</button>`).join('')}</div>
+      <div class="rang durees">${DUREES.map(d => `<button data-a="duree" data-v="${d}" class="${d === etat.premier ? 'actif' : ''}" aria-pressed="${d === etat.premier}">${d} secondes</button>`).join('')}</div>
       <p class="note">Retenir toute une carte en si peu de temps est très difficile, même pour un adulte. Il est normal de la revoir deux ou trois fois, pendant ${REVOIR} secondes : c'est ce nombre de coups d'œil qui baisse avec l'habitude.</p>
       <p class="note">À chaque partie, le jeu pioche 7 erreurs parmi une vingtaine, de plus en plus subtiles. Une carte terminée revient le lendemain, puis après 3, 7, 21 et 60 jours si elle est bien retenue.</p>
       <p class="note">Après une partie, demandez-lui comment elle s'y est prise pour retenir. Mettre des mots sur sa méthode l'aide à s'en resservir pour une leçon ou une poésie.</p>
@@ -176,7 +176,8 @@ function commencer(id, souvenir = false) {
 function plateau(cadre, panneau, actions, classe = '') {
   const s = trouverScene(partie().scene);
   ecran(`<div class="barre"><button data-a="pause">Pause</button><span class="note">${s.nom}</span></div>
-    <div class="jeu"><div class="cadre ${classe}">${cadre}</div><div class="panneau">${panneau}</div></div>`, { pause: () => accueil(), ...actions });
+    <div class="jeu"><div class="cadre ${classe}">${cadre}</div><div class="panneau">${panneau}</div></div>
+    <div class="tourner"><p><b>Tourne le téléphone debout.</b><br>L'image sera bien plus grande.</p></div>`, { pause: () => accueil(), ...actions });
 }
 const dos = (scene, contenu) => `<div class="dos" style="background:${scene.ton}">${vignette(scene)}${contenu}</div>`;
 
@@ -212,8 +213,11 @@ function regarder() {
     `<div class="temps"><i style="animation-duration:${duree}s"></i></div><p class="message">Regarde bien.</p>`, { pause: () => { regarde = false; accueil(); } });
   minuteur = setTimeout(() => { regarde = false; p.coups++; p.rates = 0; message = ''; passer('fermer'); }, duree * 1000);
 }
-/* Si l'écran s'éteint ou si l'on change d'application pendant ce temps, on recommence ce coup d'œil. */
-document.addEventListener('visibilitychange', () => { if (document.hidden && regarde) { regarde = false; clearTimeout(minuteur); jouer(); } });
+/* Si l'écran s'éteint, si l'on change d'application ou si le téléphone se couche pendant ce temps, on recommence ce coup d'œil. */
+const couche = matchMedia('(orientation:landscape) and (max-height:480px)');
+function interrompre() { if (regarde && (document.hidden || couche.matches)) { regarde = false; clearTimeout(minuteur); jouer(); } }
+document.addEventListener('visibilitychange', interrompre);
+couche.addEventListener('change', interrompre);
 
 function passer(phase) { partie().phase = phase; sauver(); jouer(); }
 

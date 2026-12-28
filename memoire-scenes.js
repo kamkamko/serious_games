@@ -27,7 +27,7 @@ const SCENES = [
     { i: 'caneton2', d: 1, cache: true, t: 'Il y avait deux canetons.' },
     { i: 'libellule', d: 1, o: { c: '#d6473b' }, t: 'La libellule était bleue.' },
     { i: 'nuage', d: 1, cache: true, t: 'Il y avait un nuage.' },
-    { i: 'soleil', d: 3, pos: [235, 95], t: 'Le soleil était tout à gauche.' },
+    { i: 'soleil', d: 3, pos: [215, 100], t: 'Le soleil était tout à gauche.' },
     { i: 'roseaux', d: 3, o: { n: 2 }, t: 'Il y avait trois roseaux bruns.' },
     { i: 'poisson', d: 2, miroir: true, t: 'Le poisson nageait vers la gauche.' },
     { i: 'poisson', d: 1, o: { c: '#9b7fd0' }, t: 'Le poisson était orange.' },
@@ -72,7 +72,7 @@ const SCENES = [
     { i: 'oiseau', d: 1, cache: true, t: 'Il y avait un oiseau dans le ciel.' },
     { i: 'papillon', d: 1, ajout: true, t: "Il n'y avait pas de papillon." },
     { i: 'gland', d: 2, cache: true, t: 'Il y avait un gland par terre.' },
-    { i: 'nuage', d: 3, pos: [300, 75], t: 'Le nuage était plus à droite.' }
+    { i: 'nuage', d: 3, pos: [505, 80], t: 'Le nuage était plus à gauche.' }
   ],
   faits: ['Un hérisson adulte porte plus de 5 000 piquants.', 'Le cerf perd ses bois chaque année, puis ils repoussent.', 'Le hibou ne peut pas bouger ses yeux. Il tourne la tête, jusqu\'à trois quarts de tour.']
 },
@@ -272,7 +272,7 @@ const SCENES = [
     { i: 'bocal', d: 2, o: { c: '#4f9a5c' }, t: 'Le couvercle du bocal était rouge.' },
     { i: 'ammonite', d: 1, cache: true, t: 'Il y avait un fossile en spirale.' },
     { i: 'carnet', d: 2, o: { a: '6 × 8', b: '= 48' }, t: 'Dans le carnet, on lisait 6 × 9 = 54.' },
-    { i: 'carnet', d: 3, o: { cm: '3 cm' }, t: 'Sous la feuille du carnet, on lisait 8 cm.' },
+    { i: 'carnet', d: 3, o: { cm: '5 cm' }, t: 'Sous la feuille du carnet, on lisait 8 cm.' },
     { i: 'carnet', d: 2, o: { page: 'champignon' }, t: 'Dans le carnet, il y avait une feuille dessinée.' },
     { i: 'boussole', d: 3, o: { a: 90 }, t: "L'aiguille rouge montrait le nord." },
     { i: 'boussole', d: 1, cache: true, t: 'Il y avait une boussole.' },
