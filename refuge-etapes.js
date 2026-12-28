@@ -16,14 +16,13 @@ function differentes(n, fabrique) {
 const nombre = (...chiffres) => Number(chiffres.join(''));
 
 /* ---------- Fabriques ---------- */
-const poseM = (g, fa, fb) => ({ t: 'posem', a: fa(), b: fb(), g });
-const poseD = (g, a, b, v = 0) => ({ t: 'posed', a, b, g, v });
-const avecEstime = q => [{ t: 'estime', a: q.a, b: q.b }, q];
+const poseM = (fa, fb) => ({ t: 'posem', a: fa(), b: fb() });
+const poseD = (a, b, v = 0) => ({ t: 'posed', a, b, v });
 const doux = () => nombre(auHasard(1, 3), auHasard(1, 3), auHasard(1, 3));
 const corse = () => nombre(auHasard(2, 9), auHasard(3, 9), auHasard(3, 9));
 const COMPTES = [['carotte', 'lapin'], ['poisson', 'chat'], ['graine', 'oiseau'], ['os', 'chien'], ['pomme', 'cheval'], ['noisette', 'ecureuil']];
 const partage = (max, m, g, avecReste) => {
-  const b = auHasard(3, 6), q = auHasard(3, Math.floor(max / b)), r = avecReste ? auHasard(1, b - 1) : 0;
+  const b = auHasard(3, max > 40 ? 9 : 6), q = auHasard(3, Math.min(10, Math.floor(max / b))), r = avecReste ? auHasard(1, b - 1) : 0;
   return { t: 'partage', a: b * q + r, b, o: auHasard(0, COMPTES.length - 1), m, g, r: avecReste ? 1 : 0 };
 };
 const divisionAuHasard = (qmin, qmax, bs) => { const b = choisir(bs), q = auHasard(qmin, qmax); return [b * q + (Math.random() < .3 ? 0 : auHasard(1, b - 1)), b]; };
@@ -45,57 +44,58 @@ const PARTIES = [
 const ETAPES = [
   /* ===== 1. Multiplications ===== */
   {
-    id: 'm1', partie: 'm', nom: 'Par morceaux', animal: 'poule', prenom: 'Plumette', sous: '213 × 12, en deux rectangles', niveau: 'CE2',
+    id: 'm1', partie: 'm', nom: 'Poser en colonnes', animal: 'poule', prenom: 'Plumette', sous: '213 × 12, sans retenue', niveau: 'CE2',
     lecon: [
-      { v: ['aire', 213, 12], t: 'Combien font 213 × 12 ? Imagine un grand rectangle : 213 d\'un côté, 12 de l\'autre. On coupe 12 en 10 et 2 : chaque morceau devient facile.' },
-      { t: '213 × 10 = 2 130, puis 213 × 2 = 426. On rassemble : 2 130 + 426 = 2 556.' }
+      { v: ['aire', 213, 12], t: 'Combien font 213 × 12 ? On coupe 12 en 10 et 2 : cela fait 213 × 2, et 213 × 10. Poser l\'opération, c\'est écrire ces deux résultats l\'un sous l\'autre.' },
+      { demo: { t: 'posem', a: 213, b: 12 } },
+      { t: 'Ensuite, c\'est à toi, comme sur ton cahier : une ligne pour chaque chiffre du bas, puis le résultat. Le 1 de 12 vaut une dizaine : n\'oublie pas ce que cela change.' }
     ],
-    serie: () => differentes(6, i => ({ t: 'morceaux', a: i < 3 ? doux() : nombre(auHasard(1, 4), auHasard(0, 5), auHasard(1, 5)), b: i < 3 ? auHasard(11, 13) : choisir([12, 13, 14, 15, 21, 22, 23]) }))
+    serie: () => differentes(6, () => poseM(doux, () => nombre(auHasard(1, 3), auHasard(1, 3))))
   },
   {
-    id: 'm2', partie: 'm', nom: 'Poser en colonnes', animal: 'mouton', prenom: 'Bouclette', sous: '3 chiffres × 2 chiffres, sans retenue', niveau: 'CM1',
+    id: 'm2', partie: 'm', nom: 'Les premières retenues', animal: 'mouton', prenom: 'Bouclette', sous: '3 chiffres × 2 chiffres', niveau: 'CM1',
     lecon: [
-      { t: 'Poser une multiplication, c\'est ranger ces mêmes morceaux dans des lignes. Regarde-la se faire, pas à pas.' },
-      { demo: { t: 'posem', a: 213, b: 12, g: 0, v: 0 } },
-      { t: 'À retenir : la deuxième ligne commence toujours par un zéro, parce que l\'on multiplie par des dizaines.' }
+      { t: 'Quand un résultat dépasse 9, on pose les unités et on garde les dizaines en retenue. On multiplie d\'abord, on ajoute la retenue ensuite.' },
+      { demo: { t: 'posem', a: 146, b: 23 } },
+      { t: 'En haut de la grille, une rangée est là pour noter tes retenues, si tu en as besoin.' }
     ],
-    serie: () => differentes(5, i => poseM(i < 3 ? 0 : 1, doux, () => nombre(auHasard(1, 3), auHasard(1, 3)))).flatMap((q, i) => i % 2 ? [q] : avecEstime(q))
+    serie: () => differentes(6, i => poseM(() => nombre(auHasard(1, 4), auHasard(1, 6), auHasard(3, 9)), () => nombre(auHasard(1, 3), auHasard(i < 3 ? 2 : 4, i < 3 ? 4 : 7))))
   },
   {
-    id: 'm3', partie: 'm', nom: 'Avec des retenues', animal: 'cochon', prenom: 'Truffe', sous: '3 chiffres × 2 chiffres', niveau: 'CM1',
+    id: 'm3', partie: 'm', nom: 'Des retenues partout', animal: 'cochon', prenom: 'Truffe', sous: '3 chiffres × 2 grands chiffres', niveau: 'CM1',
     lecon: [
-      { t: 'Quand un résultat dépasse 9, on pose les unités et on garde les dizaines en retenue. La retenue s\'ajoute au calcul suivant.' },
-      { demo: { t: 'posem', a: 247, b: 36, g: 0, v: 0 } },
+      { t: 'Ici, presque chaque calcul a sa retenue, et les grandes tables sont de sortie. Avance sans te presser, et relis chaque ligne.' },
+      { demo: { t: 'posem', a: 247, b: 36 } },
       { t: 'À retenir : on multiplie d\'abord, on ajoute la retenue ensuite.' }
     ],
-    serie: () => differentes(5, i => poseM(i < 2 ? 0 : 1, corse, () => nombre(auHasard(2, i < 2 ? 5 : 9), auHasard(3, 9)))).flatMap((q, i) => i % 2 ? [q] : avecEstime(q))
+    serie: () => differentes(6, i => poseM(corse, () => nombre(auHasard(i < 3 ? 3 : 6, 9), auHasard(4, 9))))
   },
   {
     id: 'm4', partie: 'm', nom: 'Les zéros malins', animal: 'vache', prenom: 'Marguerite', sous: '405 × 36, 270 × 40', niveau: 'CM1',
     lecon: [
       { t: 'Zéro fois un nombre, cela fait zéro. Mais attention : la retenue, elle, est toujours là.' },
-      { demo: { t: 'posem', a: 405, b: 36, g: 0, v: 0 } },
-      { t: 'Et quand le nombre du bas finit par zéro, comme 40, une seule ligne suffit.' }
+      { demo: { t: 'posem', a: 405, b: 36 } },
+      { t: 'Et quand le nombre du bas finit par zéro, comme 40, la ligne du zéro ne rapporte rien : tu peux la laisser vide.' }
     ],
-    serie: () => differentes(5, i => poseM(i < 1 ? 0 : 1, () => i % 2 ? nombre(auHasard(2, 9), auHasard(2, 9), 0) : nombre(auHasard(2, 9), 0, auHasard(3, 9)), () => i === 1 || i === 4 ? auHasard(2, 9) * 10 : nombre(auHasard(2, 9), auHasard(2, 9)))).flatMap((q, i) => i % 2 ? avecEstime(q) : [q])
+    serie: () => differentes(6, i => poseM(() => i % 2 ? nombre(auHasard(2, 9), auHasard(2, 9), 0) : nombre(auHasard(2, 9), 0, auHasard(3, 9)), () => i === 1 || i === 4 ? auHasard(2, 9) * 10 : nombre(auHasard(2, 9), auHasard(3, 9))))
   },
   {
     id: 'm5', partie: 'm', nom: 'Les milliers', animal: 'cheval', prenom: 'Tonnerre', sous: '4 chiffres × 2 chiffres', niveau: 'CM2',
     lecon: [
       { t: 'Un chiffre de plus en haut, et rien d\'autre ne change : la même méthode, une case plus loin.' },
-      { demo: { t: 'posem', a: 1352, b: 24, g: 1, v: 0 } },
+      { demo: { t: 'posem', a: 1352, b: 24 } },
       { t: 'Avant de poser, estime toujours. 1 352 × 24, c\'est à peu près 1 000 × 20 = 20 000, et un peu plus.' }
     ],
-    serie: () => differentes(4, i => poseM(i < 2 ? 1 : 2, () => auHasard(1123, i < 2 ? 4999 : 9876), () => nombre(auHasard(2, 9), auHasard(2, 9)))).flatMap((q, i) => i % 2 ? [q] : avecEstime(q))
+    serie: () => differentes(5, i => poseM(() => auHasard(1123, i < 2 ? 4999 : 9876), () => nombre(auHasard(2, 9), auHasard(2, 9))))
   },
   {
     id: 'm6', partie: 'm', nom: 'Trois lignes', animal: 'cerf', prenom: 'Grand-Bois', sous: 'jusqu\'à 4 chiffres × 3 chiffres', niveau: 'CM2',
     lecon: [
       { t: 'Le nombre du bas a trois chiffres ? Il y aura trois lignes. La troisième commence par deux zéros : on multiplie par des centaines.' },
-      { demo: { t: 'posem', a: 324, b: 215, g: 1, v: 0 } },
+      { demo: { t: 'posem', a: 324, b: 215 } },
       { t: 'Avec cette méthode, tu peux multiplier n\'importe quels nombres, même immenses.' }
     ],
-    serie: () => differentes(3, i => poseM(i < 1 ? 1 : 2, () => i < 2 ? corse() : auHasard(1234, 6789), () => i === 1 ? nombre(auHasard(2, 7), 0, auHasard(2, 9)) : nombre(auHasard(1, 6), auHasard(2, 9), auHasard(2, 9)))).flatMap(avecEstime)
+    serie: () => differentes(4, i => poseM(() => i < 2 ? corse() : auHasard(1234, 6789), () => i % 2 ? nombre(auHasard(2, 7), 0, auHasard(2, 9)) : nombre(auHasard(1, 6), auHasard(2, 9), auHasard(2, 9))))
   },
 
   /* ===== 2. Découpage ===== */
@@ -106,7 +106,7 @@ const ETAPES = [
       { v: ['carre', 4, 3], t: 'Un carré coupé en 4 parts égales : chaque part est un quart. Ici, 3 parts sont coloriées : 3/4.' },
       { t: 'Le nombre du bas dit en combien on a coupé. Le nombre du haut dit combien de parts on prend.' }
     ],
-    serie: () => [{ t: 'couper', s: 0, n: 4, k: 1 }, { t: 'couper', s: 1, n: 4, k: 3 }, { t: 'couper', s: 0, n: 6, k: auHasard(2, 5) }, { t: 'couper', s: 1, n: 6, k: auHasard(2, 5) }, { t: 'couper', s: 0, n: 8, k: choisir([3, 5, 7]) }, { t: 'couper', s: 1, n: 8, k: choisir([3, 5, 7]) }]
+    serie: () => [[0, 6], [1, 4], [0, 8], [1, 9], [0, 5], [1, 8], [0, 10]].map(([s, n]) => ({ t: 'couper', s, n, k: auHasard(2, n - 1) }))
   },
   {
     id: 't2', partie: 't', nom: 'Faire l\'inverse', animal: 'ecureuil', prenom: 'Noisette', sous: 'retrouver la fraction, refaire la tarte', niveau: 'CE2',
@@ -141,7 +141,7 @@ const ETAPES = [
       { v: ['groupes', 12, 3, 4, 0], t: 'Grouper : 12 carottes par paquets de 3. Cela fait 4 paquets. C\'est aussi 12 ÷ 3 = 4 !' },
       { t: 'Deux histoires différentes, une seule opération.' }
     ],
-    serie: () => [...differentes(2, () => partage(24, 1, 0)), ...differentes(2, () => partage(24, 1, 1)), ...differentes(4, i => partage(40, 0, i % 2))]
+    serie: () => [partage(24, 1, 0), partage(24, 1, 1), ...differentes(8, i => partage(54, 0, i % 2))]
   },
   {
     id: 'd2', partie: 'd', nom: 'Les tables à l\'envers', animal: 'oiseau', prenom: 'Azur', sous: 'diviser par 2, 5 et 10', niveau: 'CE2', tables: [2, 5, 10],
@@ -174,7 +174,7 @@ const ETAPES = [
       { t: 'On écrit 17 = 5 × 3 + 2. Le quotient est 3, le reste est 2.' },
       { t: 'La règle d\'or : le reste est toujours plus petit que le nombre de lapins. Sinon, on peut refaire un tour !' }
     ],
-    serie: () => [...differentes(3, i => partage(30, 1, i % 2, true)), ...differentes(7, () => { const b = auHasard(3, 9); return { t: 'reste', a: b * auHasard(2, 9) + auHasard(1, b - 1), b }; })]
+    serie: () => [partage(30, 1, 0, true), ...differentes(11, () => { const b = auHasard(3, 9); return { t: 'reste', a: b * auHasard(3, 9) + auHasard(1, b - 1), b }; })]
   },
   {
     id: 'd6', partie: 'd', nom: 'Que faire du reste ?', animal: 'hibou', prenom: 'Hugo', sous: 'bien lire l\'histoire', niveau: 'CM1',
@@ -191,34 +191,34 @@ const ETAPES = [
       { t: '96 ÷ 4 : la table s\'arrête trop tôt. Alors on coupe 96 en deux nombres faciles à partager.' },
       { v: ['deux', 96, 4], t: '80 ÷ 4 = 20 et 16 ÷ 4 = 4. En tout : 24.' }
     ],
-    serie: () => differentes(8, i => { const b = auHasard(3, 7); return { t: 'grand', a: b * (i < 4 ? auHasard(12, 19) : choisir([13, 14, 16, 17, 18, 21, 22, 23, 24, 25, 26, 27])), b, x: i < 5 ? 1 : 0 }; })
+    serie: () => differentes(10, i => { const b = auHasard(3, 8); return { t: 'grand', a: b * (i < 4 ? auHasard(12, 19) : choisir([13, 14, 16, 17, 18, 21, 22, 23, 24, 25, 26, 27, 32, 34, 36])), b, x: i < 2 ? 1 : 0 }; })
   },
   {
     id: 'd8', partie: 'd', nom: 'Poser une division', animal: 'tortue', prenom: 'Shelly', sous: '2 chiffres ÷ 1 chiffre', niveau: 'CM1',
     lecon: [
       { t: 'Poser une division, c\'est partager d\'abord les dizaines, puis les unités. Regarde-la se faire.' },
-      { demo: { t: 'posed', a: 97, b: 4, g: 0, v: 0 } },
-      { t: 'Toujours les mêmes gestes : combien de fois, je multiplie, je soustrais, j\'abaisse.' }
+      { demo: { t: 'posed', a: 97, b: 4, v: 0 } },
+      { t: 'Toujours les mêmes gestes : combien de fois, je multiplie, je soustrais, j\'abaisse. Maintenant, la grille est à toi.' }
     ],
-    serie: () => differentes(5, i => { const [a, b] = divisionAuHasard(12, 24, [2, 3, 4]); return poseD(i < 2 ? 0 : i < 4 ? 1 : 2, a, b); })
+    serie: () => differentes(6, i => { const [a, b] = divisionAuHasard(12, 24, i < 3 ? [2, 3, 4] : [3, 4]); return poseD(a, b); })
   },
   {
     id: 'd9', partie: 'd', nom: 'Les centaines', animal: 'grenouille', prenom: 'Reinette', sous: '3 chiffres ÷ 1 chiffre', niveau: 'CM1',
     lecon: [
       { t: 'Si le premier chiffre est trop petit, on en prend deux. 238 ÷ 7 : 2 est trop petit, on partage 23.' },
-      { demo: { t: 'posed', a: 238, b: 7, g: 0, v: 0 } },
+      { demo: { t: 'posed', a: 238, b: 7, v: 0 } },
       { t: 'Avant de commencer, compte les chiffres du quotient : tu sauras tout de suite si tu en oublies un.' }
     ],
-    serie: () => differentes(5, i => { const [a, b] = divisionAuHasard(i < 2 ? 23 : 112, i < 2 ? 98 : 240, i < 2 ? [5, 6, 7, 8, 9] : [2, 3, 4]); return poseD(i < 1 ? 0 : i < 3 ? 1 : 2, a, b); })
+    serie: () => differentes(6, i => { const [a, b] = divisionAuHasard(i < 3 ? 23 : 112, i < 3 ? 98 : 240, i < 3 ? [5, 6, 7, 8, 9] : [2, 3, 4]); return poseD(a, b); })
   },
   {
     id: 'd10', partie: 'd', nom: 'Les milliers', animal: 'flamant', prenom: 'Corail', sous: '4 chiffres, et des zéros au milieu', niveau: 'CM1',
     lecon: [
       { t: '624 ÷ 6 : après les centaines, on abaisse 2. En 2, combien de fois 6 ? Zéro fois ! On écrit 0 au quotient, et on abaisse encore.' },
-      { demo: { t: 'posed', a: 624, b: 6, g: 0, v: 0 } },
+      { demo: { t: 'posed', a: 624, b: 6, v: 0 } },
       { t: 'Ce zéro garde la place des dizaines. Sans lui, 104 deviendrait 14.' }
     ],
-    serie: () => differentes(4, i => { const b = auHasard(3, 9), q = i % 2 ? auHasard(234, 999) : nombre(auHasard(1, 9), 0, auHasard(1, 9)); return poseD(i < 1 ? 0 : i < 3 ? 1 : 2, b * q + auHasard(0, b - 1), b); })
+    serie: () => differentes(5, i => { const b = auHasard(3, 9), q = i % 2 ? auHasard(234, 999) : nombre(auHasard(1, 9), 0, auHasard(1, 9)); return poseD(b * q + auHasard(0, b - 1), b); })
   },
   {
     id: 'd11', partie: 'd', nom: 'Les multiples', animal: 'perroquet', prenom: 'Coco', sous: 'deviner s\'il y aura un reste', niveau: 'CM1',
@@ -238,19 +238,19 @@ const ETAPES = [
     id: 'd12', partie: 'd', nom: 'Partager jusqu\'au bout', animal: 'zebre', prenom: 'Rayure', sous: 'le quotient à virgule', niveau: 'CM2',
     lecon: [
       { t: '27 ÷ 4 = 6, reste 3. Mais 3 litres, cela se partage encore ! 3 unités, ce sont 30 dixièmes.' },
-      { demo: { t: 'posed', a: 27, b: 4, g: 0, v: 1 } },
+      { demo: { t: 'posed', a: 27, b: 4, v: 1 } },
       { t: 'On met la virgule au moment où l\'on commence à partager les dixièmes.' }
     ],
-    serie: () => differentes(4, i => { const b = choisir(i < 2 ? [2, 5] : [4, 8, 5]), q = auHasard(i < 2 ? 12 : 11, i < 2 ? 45 : 60), r = b === 8 ? choisir([2, 4, 6]) : auHasard(1, b - 1); return poseD(i < 1 ? 0 : 1, b * q + r, b, 1); })
+    serie: () => differentes(5, i => { const b = choisir(i < 2 ? [2, 5] : [4, 8, 5]), q = auHasard(i < 2 ? 12 : 11, i < 2 ? 45 : 60), r = b === 8 ? choisir([2, 4, 6]) : auHasard(1, b - 1); return poseD(b * q + r, b, 1); })
   },
   {
     id: 'd13', partie: 'd', nom: 'Diviser par un grand nombre', animal: 'elephant', prenom: 'Kali', sous: '864 ÷ 24', niveau: 'défi',
     lecon: [
       { t: 'Diviser par 24, c\'est la même méthode. Pour chercher combien de fois 24, pense à un nombre rond : 24, c\'est presque 25 ou 20.' },
-      { demo: { t: 'posed', a: 864, b: 24, g: 0, v: 0 } },
-      { t: 'La table du diviseur est toujours là si tu en as besoin. Même les grands s\'en servent !' }
+      { demo: { t: 'posed', a: 864, b: 24, v: 0 } },
+      { t: 'Écris d\'abord sur une feuille la table de 24, jusqu\'à 9 fois 24. Même les grands font comme cela !' }
     ],
-    serie: () => differentes(4, i => { const b = choisir(i < 2 ? [11, 12, 15, 21, 25] : [14, 18, 23, 24, 32, 36]); return poseD(i < 2 ? 0 : 1, b * auHasard(12, i < 2 ? 34 : 68) + (i % 2 ? auHasard(1, b - 1) : 0), b); })
+    serie: () => differentes(5, i => { const b = choisir(i < 2 ? [11, 12, 15, 21, 25] : [14, 18, 23, 24, 32, 36]); return poseD(b * auHasard(12, i < 2 ? 34 : 68) + (i % 2 ? auHasard(1, b - 1) : 0), b); })
   }
 ];
 const etapeDe = id => ETAPES.find(e => e.id === id);

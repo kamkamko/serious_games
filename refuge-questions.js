@@ -8,26 +8,8 @@ const fractionEnLettres = (k, n) => `${CARDINAUX[k]} ${LETTRES[n] ? LETTRES[n][k
 const HISTOIRES = [['carottes', 'lapins'], ['poissons', 'chats'], ['graines', 'oiseaux'], ['os', 'chiens'], ['pommes', 'chevaux'], ['noisettes', 'écureuils']];
 
 const TYPES = {
-  estime({ a, b }) {
-    const rond = n => { const p = 10 ** (String(n).length - 1); return Math.round(n / p) * p; };
-    const [ra, rb] = [rond(a), rond(b)], juste = ra * rb, decalage = (a + b) % 3;
-    return {
-      consigne: `Sans poser : ${N(a)} × ${b}, c'est à peu près combien ?`, choix: [0, 1, 2].map(i => juste * 10 ** (i - decalage)), attendu: juste,
-      aide: `Remplace par des nombres ronds : ${N(a)} est proche de ${N(ra)}, et ${b} est proche de ${N(rb)}.`,
-      calcul: `${N(ra)} × ${N(rb)} = ${N(juste)}`, solution: 'Garde ce nombre en tête : le résultat exact doit être de la même taille.'
-    };
-  },
-  morceaux({ a, b }) {
-    const d = Math.floor(b / 10) * 10, u = b - d;
-    return {
-      consigne: `Combien font ${a} × ${b} ?`, visuel: aire(a, b),
-      champs: [{ avant: `${a} × ${d} =`, attendu: a * d }, { avant: `${a} × ${u} =`, attendu: a * u }, { avant: 'En tout :', attendu: a * b }],
-      aide: `${a} × ${d}, c'est ${d === 10 ? '' : `${a} × ${d / 10}, puis `}un zéro à droite. Pour ${a} × ${u}, multiplie les centaines, les dizaines, puis les unités.`,
-      calcul: `${N(a * d)} + ${a * u} = ${N(a * b)}`, solution: `${a} × ${b} = ${a} × ${d} + ${a} × ${u}.`
-    };
-  },
-  posem: ({ a, b, g }) => ({ consigne: `${N(a)} × ${b}`, plan: Calculs.planMultiplication(a, b, g) }),
-  posed: ({ a, b, g, v }) => ({ consigne: v ? `${N(a)} ÷ ${b}, jusqu'au bout` : `${N(a)} ÷ ${b}`, plan: Calculs.planDivision(a, b, g, v ? 3 : 0) }),
+  posem: ({ a, b }) => ({ consigne: `${N(a)} × ${b}`, plan: Calculs.planMultiplication(a, b), feuille: Calculs.feuilleMultiplication(a, b), corriger: e => Calculs.corrigerMultiplication(a, b, e) }),
+  posed: ({ a, b, v }) => ({ consigne: v ? `${N(a)} ÷ ${b}, jusqu'au bout, avec la virgule` : `${N(a)} ÷ ${b}`, plan: Calculs.planDivision(a, b, v ? 2 : 0), feuille: Calculs.feuilleDivision(a, b, v ? 2 : 0), corriger: (e, virgule) => Calculs.corrigerDivision(a, b, e, virgule, v ? 2 : 0) }),
   couper({ s, n, k }) {
     const quoi = s ? 'le carré' : 'la tarte', nom = fractionEnLettres(k, n);
     return {
@@ -150,12 +132,14 @@ function carresEnQuatre(k) {
   return svg('0 0 300 92', parts.map((p, x) => `<g transform="translate(${4 + 104 * x} 4)">${p.map((d, i) => `<path d="${d}" fill="${i < k ? COULEURS.pris : COULEURS.libre}"/>`).join('')}</g>`).join(''), 'large', 'Trois carrés coupés en quatre de façons différentes');
 }
 
+/* Points où l'on peut couper : toujours plus nombreux que les parts demandées. */
+const MARQUES = [{ 4: 12, 5: 20, 6: 12, 8: 16, 10: 20 }, { 4: 8, 6: 6, 8: 8, 9: 6 }];
+
 /* ---------- Une question sauvegardée est-elle utilisable ? ---------- */
 const ent = (v, min, max) => Number.isInteger(v) && v >= min && v <= max;
 const CONTROLES = {
-  estime: q => ent(q.a, 100, 99999) && ent(q.b, 10, 999), morceaux: q => ent(q.a, 100, 999) && ent(q.b, 11, 99) && q.b % 10 > 0,
-  posem: q => ent(q.a, 100, 99999) && ent(q.b, 10, 999) && ent(q.g, 0, 2), posed: q => ent(q.b, 2, 99) && ent(q.a, Math.max(10, q.b), 99999) && ent(q.g, 0, 2) && ent(q.v, 0, 1),
-  couper: q => ent(q.s, 0, 1) && [4, 6, 8].includes(q.n) && ent(q.k, 1, q.n - 1), lire: figureValide, manque: figureValide, refaire: q => ent(q.n, 3, 10) && q.n !== 7,
+  posem: q => ent(q.a, 100, 99999) && ent(q.b, 10, 999), posed: q => ent(q.b, 2, 99) && ent(q.a, Math.max(10, q.b), 99999) && ent(q.v, 0, 1),
+  couper: q => ent(q.s, 0, 1) && !!MARQUES[q.s][q.n] && ent(q.k, 1, q.n - 1), lire: figureValide, manque: figureValide, refaire: q => ent(q.n, 3, 10) && q.n !== 7,
   part: q => ent(q.n, 2, 10) && ent(q.a, q.n, 999) && q.a % q.n === 0 && ent(q.k, 1, q.n - 1), entier: q => ent(q.n, 2, 10) && ent(q.p, 1, 99),
   partage: q => ent(q.b, 2, 9) && ent(q.a, q.b, 60) && ent(q.o, 0, COMPTES.length - 1) && ent(q.m, 0, 1) && ent(q.g, 0, 1) && ent(q.r, 0, 1),
   fait: q => ent(q.b, 2, 10) && ent(q.a / q.b, 2, 10) && ent(q.f, 0, 2), reste: q => ent(q.b, 2, 9) && ent(q.a, q.b, 99),

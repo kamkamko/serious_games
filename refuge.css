@@ -56,8 +56,8 @@ svg.figure { display:block; width:min(66%,240px); margin:6px auto; max-height:28
 .message.attention { color:#8f3722; }
 .clavier { display:grid; grid-template-columns:repeat(3,1fr); gap:7px; max-width:400px; margin:8px auto 0; user-select:none; -webkit-user-select:none; }
 .clavier button { min-height:50px; padding:0; font-size:1.4rem; }
-.clavier .ok { background:var(--vert); border-color:var(--vert); color:#fff; font-size:1.05rem; font-weight:bold; }
-.liens { display:flex; flex-wrap:wrap; justify-content:center; gap:0 12px; }
+.clavier .ok { line-height:1.1; background:var(--vert); border-color:var(--vert); color:#fff; font-size:1.05rem; font-weight:bold; }
+.liens { margin-top:7px; display:flex; flex-wrap:wrap; justify-content:center; gap:0 12px; }
 .solution { border-color:var(--vert); }
 .solution { container-type:inline-size; }
 .solution .poser { --t:clamp(18px, calc((100cqi - 18px) / var(--c)), 34px); }
@@ -72,26 +72,33 @@ svg.figure { display:block; width:min(66%,240px); margin:6px auto; max-height:28
 .frac { display:inline-grid; vertical-align:middle; text-align:center; line-height:1.1; font-size:.86em; font-weight:bold; margin:0 .1em; }
 .frac i { font-style:normal; padding:1px .22em; }
 .frac i + i { border-top:2px solid currentColor; }
-@media (max-width:500px) { .choix.longs button { font-size:1rem; padding:4px 0; } }
 
 /* L'opération posée : --c colonnes, --r rangs. La case se règle sur la place disponible. */
-.poser { --t:clamp(27px, min(calc((100vw - 44px) / var(--c)), calc((100vh - 445px) / var(--r))), 44px); --t:clamp(27px, min(calc((100vw - 44px) / var(--c)), calc((100dvh - 445px) / var(--r))), 44px); position:relative; display:grid; grid-template-columns:repeat(var(--c), var(--t)); grid-auto-rows:var(--t); width:max-content; margin:6px auto; background:#fff; border:2px solid var(--ligne); border-radius:12px; padding:4px 6px; font-size:calc(var(--t) * .68); font-variant-numeric:tabular-nums; }
+.poser { --t:clamp(27px, min(calc((100vw - 44px) / var(--c)), calc((100vh - 430px) / var(--r))), 44px); --t:clamp(27px, min(calc((100vw - 44px) / var(--c)), calc((100dvh - 430px) / var(--r))), 44px); position:relative; display:grid; grid-template-columns:repeat(var(--c), var(--t)); grid-auto-rows:var(--t); width:max-content; margin:6px auto; background:#fff; border:2px solid var(--ligne); border-radius:12px; padding:4px 6px; font-size:calc(var(--t) * .68); font-variant-numeric:tabular-nums; }
 .poser span { display:grid; place-content:center; line-height:1; position:relative; }
 .poser .signe { color:var(--doux); }
 .poser .retenue { font-size:.62em; color:var(--brique); font-weight:bold; align-content:end; padding-bottom:2px; }
-.poser .vise { background:#fbeecb; }
-.poser .attend { border:2.5px dashed var(--vert); border-radius:7px; margin:1px; color:var(--vert); font-weight:bold; }
 .poser .dessous { box-shadow:0 2.5px 0 var(--encre); z-index:1; }
 .poser .potence { border-left:3px solid var(--encre); }
 .poser .virgule::after { content:','; position:absolute; right:-.14em; bottom:.12em; font-weight:bold; }
+.feuille { cursor:pointer; -webkit-tap-highlight-color:transparent; user-select:none; -webkit-user-select:none; }
+.feuille .libre { background:linear-gradient(#e3e9e0,#e3e9e0) 50% calc(100% - 3px) / 62% 2px no-repeat; }
+.feuille .retenue { align-content:center; padding:0; background-size:36% 2px; }
+.feuille .travail { background-size:46% 2px; }
+.feuille .filet { border-bottom:1.5px solid var(--ligne); }
+.feuille .ici { background:#fbeecb; border-radius:7px; box-shadow:inset 0 0 0 2.5px var(--vert); }
+.feuille .faux { color:var(--brique); background-color:#f9dfd8; }
+.feuille small { font-size:.95rem; color:var(--doux); align-self:end; padding:0 0 2px 7px; }
 .invite { font-size:1.15rem; text-align:center; margin:6px 0; min-height:2.8em; display:grid; place-content:center; text-wrap:balance; }
 .invite b { font-variant-numeric:tabular-nums; }
-.tapee { display:inline-block; min-width:1.8em; border-bottom:3px solid var(--vert); font-weight:bold; }
 table { width:100%; border-collapse:collapse; table-layout:fixed; font-size:.9rem; font-variant-numeric:tabular-nums; }
 td, th { text-align:center; padding:5px 0; border:1px solid var(--ligne); font-weight:normal; }
 th { color:var(--doux); }
 .solide { background:#a9d1b0; } .fragile { background:#f8e3b4; }
 textarea { width:100%; font:inherit; padding:10px; border:2px solid var(--ligne); border-radius:12px; min-height:84px; }
+@media (min-height:750px) { .feuille + .message { min-height:2.8em; } } /* deux lignes réservées : le clavier ne bouge pas */
+/* Quand l'aide s'ouvre, le dessin se tasse pour que le clavier reste à l'écran. */
+.aidee svg.figure, .aidee .manip svg { max-height:19vh; } .aidee .message:empty { min-height:0; margin:0; } .aidee .champs { margin:4px 0; }
 @media (min-width:700px) { .clavier button { min-height:56px; } .cartes2 { grid-template-columns:1fr 1fr; } #app.accueil { max-width:860px; } }
 @media (max-height:700px) { .champs { margin:4px 0; } .case { min-height:42px; } .consigne, .histoire { font-size:1rem; margin:6px 0; } svg.figure { max-height:21vh; } .manip svg.large { max-height:18vh; } .clavier button { min-height:44px; } .invite { min-height:1.5em; } .poser { --t:clamp(26px, min(calc((100vw - 44px) / var(--c)), calc((100vh - 400px) / var(--r))), 40px); } }
 /* Écran large et bas (tablette ou téléphone couché) : le clavier passe à droite. */

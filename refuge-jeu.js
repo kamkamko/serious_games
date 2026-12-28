@@ -4,8 +4,9 @@
 const CLE = 'refuge-nombres-v1';
 const JOUR = 86400000;
 const TOURNEE = 12; // faits des tables par tournée, au plus
+const REUSSITE = .7; // part de réussite demandée pour finir une étape (une réponse corrigée seule compte pour 0,7)
 const ANCRE = 21; // jours : un calcul est « ancré » au-delà, comme les cartes mûres d'Anki
-const RAPIDES = ['fait', 'reste', 'part', 'entier', 'lire', 'manque', 'morceaux', 'grand', 'sens']; // types glissés dans les autres séries
+const RAPIDES = ['fait', 'reste', 'part', 'entier', 'lire', 'manque', 'grand', 'sens']; // types glissés dans les autres séries
 const app = document.getElementById('app');
 
 /* ---------- Sauvegarde ---------- */
@@ -32,10 +33,16 @@ function nettoyer(brut) {
   for (const c in brut.series || {}) {
     const s = brut.series[c];
     if (!cleValide(c) || !s || !Array.isArray(s.file) || !s.file.length || s.file.length > 60 || !s.file.every(questionValide) || !ent(s.i, 0, s.file.length - 1)) continue;
-    e.series[c] = { file: s.file, i: s.i, lecon: s.lecon === true, notes: Array.isArray(s.notes) ? s.notes.filter(n => ent(n, 1, 3)).slice(0, 60) : [], pas: ent(s.pas, 0, 200) ? s.pas : 0, err: ent(s.err, 0, 999) ? s.err : 0 };
+    e.series[c] = { file: s.file, i: s.i, lecon: s.lecon === true, notes: Array.isArray(s.notes) ? s.notes.filter(n => ent(n, 1, 3)).slice(0, 60) : [], ecrit: ecritValide(s.ecrit), virgule: ent(s.virgule, 0, 12) ? s.virgule : 0, err: ent(s.err, 0, 9) ? s.err : 0 };
   }
   if (typeof brut.derniere === 'string' && Object.hasOwn(e.series, brut.derniere)) e.derniere = brut.derniere;
   return e;
+}
+/* Les chiffres déjà écrits dans une opération en cours : { 'rang,colonne': chiffre }. */
+function ecritValide(e) {
+  const r = {};
+  if (e && typeof e === 'object') Object.keys(e).slice(0, 200).forEach(c => { if (/^\d{1,2},\d{1,2}$/.test(c) && /^\d$/.test(e[c])) r[c] = e[c]; });
+  return r;
 }
 function charger() { try { etat = nettoyer(JSON.parse(localStorage.getItem(CLE))); } catch (e) { etat = vide(); } }
 function sauver() { try { localStorage.setItem(CLE, JSON.stringify(etat)); sauvegardeOk = true; } catch (e) { sauvegardeOk = false; } }
@@ -147,21 +154,17 @@ function accueil() {
 }
 
 /* ---------- Préparer une série ---------- */
-const nouvelle = (file, lecon) => ({ file, i: 0, lecon, notes: [], pas: 0, err: 0 });
+const nouvelle = (file, lecon) => ({ file, i: 0, lecon, notes: [], ecrit: {}, virgule: 0, err: 0 });
 /* Une question d'une étape déjà faite. */
 function rappel(id, rapide) {
-  const possibles = etapeDe(id).serie().filter(q => q.t !== 'estime' && (!rapide || RAPIDES.includes(q.t)));
+  const possibles = etapeDe(id).serie().filter(q => !rapide || RAPIDES.includes(q.t));
   return possibles.length ? Object.assign(choisir(possibles), { e: id }) : null;
 }
 function preparerEtape(e) {
   const file = e.serie();
   // Deux questions d'étapes anciennes : mélanger oblige à choisir la bonne méthode, et l'on retient mieux.
   melanger(Object.keys(etat.etapes).filter(id => id !== e.id)).map(id => rappel(id, true)).filter(Boolean).slice(0, 2)
-    .forEach((q, i) => {
-      let place = Math.min(file.length, 3 + i * 3);
-      while (place < file.length && place > 0 && file[place - 1].t === 'estime') place++; // l'estimation reste collée à son calcul
-      file.splice(place, 0, q);
-    });
+    .forEach((q, i) => file.splice(Math.min(file.length, 3 + i * 3), 0, q));
   etat.series[e.id] = nouvelle(file, true);
 }
 function preparerTournee() {
@@ -223,7 +226,7 @@ function jouer(c) {
   const q = s.file[s.i], k = TYPES[q.t](q);
   if (k.plan) ecranPoser(q, k);
   else if (k.decoupe) ecranCouper(q, k);
-  else if (k.trier || k.choix) ecranToucher(q, k);
+  else if (k.trier) ecranToucher(q, k);
   else ecranChamps(q, k);
 }
 function entete() {
@@ -246,10 +249,16 @@ function finir(q, k, note) {
     if (q.t === 'fait') noter(etat.faits, `${q.a}:${q.b}`, note);
     else if (cle === 'tournee' && q.e) noter(etat.etapes, q.e, note);
   }
-  if (note === 1 && s.file.filter(x => memeQuestion(x, q)).length < 2 && s.file.length < 60) s.file.push(Object.assign({}, q, q.g > 0 && k.plan ? { g: q.g - 1 } : {}));
+  // Une question ratée revient. Pour une opération posée, avec d'autres nombres : il faut la refaire, pas s'en souvenir.
+  let retour = null;
+  if (note === 1 && s.file.length < 60) {
+    if (k.feuille) { if (!q.x2) retour = Object.assign(choisir(etapeDe(q.e || cle).serie().filter(x => x.t === q.t)), { x2: 1 }, q.e ? { e: q.e } : {}); }
+    else if (s.file.filter(x => memeQuestion(x, q)).length < 2) retour = q;
+    if (retour) s.file.push(retour);
+  }
   // On avance tout de suite dans la sauvegarde : fermer la page sur la solution ne refait pas la question.
   const fini = s.i + 1 >= s.file.length, ancien = entete();
-  if (fini) cloturer(); else { s.i++; s.pas = 0; s.err = 0; }
+  if (fini) cloturer(); else { s.i++; s.ecrit = {}; s.virgule = 0; s.err = 0; }
   sauver();
   const suite = () => fini ? bilan(cle, s) : jouer(cle);
   const rate = note === 1;
@@ -259,19 +268,19 @@ function finir(q, k, note) {
       k.plan ? grilleFinie(k.plan) : dessin(k.solVisuel), h('p', { class: 'calcul' }, k.plan ? k.plan.bilan : k.calcul),
       k.plan ? k.plan.phrase && h('p', { class: 'message' }, k.plan.phrase) : k.solution && h('p', { class: 'message' }, k.solution),
       note < 3 && k.astuce && h('p', { class: 'message' }, k.astuce),
-      rate && s.file.slice(s.i).some(x => memeQuestion(x, q)) && h('p', { class: 'note' }, 'Cette question reviendra un peu plus tard.')),
+      retour && h('p', { class: 'note' }, k.feuille ? 'Une autre opération du même genre t\'attend à la fin.' : 'Cette question reviendra un peu plus tard.')),
     h('button', { class: 'principal', clic: suite }, 'Continuer'));
   toucheClavier = t => t === 'Enter' && (suite(), true);
 }
-const memeQuestion = (x, y) => JSON.stringify(Object.assign({}, x, { g: x.t === 'partage' ? x.g : 0, f: 0 })) === JSON.stringify(Object.assign({}, y, { g: y.t === 'partage' ? y.g : 0, f: 0 }));
+const memeQuestion = (x, y) => JSON.stringify(Object.assign({}, x, { f: 0 })) === JSON.stringify(Object.assign({}, y, { f: 0 }));
 
 /* ---------- Clavier ---------- */
 function clavier(taper, effacer, valider) {
   const b = (t, clic, plus = {}) => h('button', Object.assign({ type: 'button', clic }, plus), t);
   const el = h('div', { class: 'clavier' }, [1, 2, 3, 4, 5, 6, 7, 8, 9].map(n => b(String(n), () => taper(String(n)))),
-    b('⌫', effacer, { 'aria-label': 'Effacer' }), b('0', () => taper('0')), valider ? b('Valider', valider, { class: 'ok' }) : h('span', {}));
+    b('⌫', effacer, { 'aria-label': 'Effacer' }), b('0', () => taper('0')), b('Valider', valider, { class: 'ok' }));
   el.touche = k => {
-    if (/^\d$/.test(k)) taper(k); else if (k === 'Backspace') effacer(); else if (k === 'Enter' && valider) valider(); else return false;
+    if (/^\d$/.test(k)) taper(k); else if (k === 'Backspace') effacer(); else if (k === 'Enter') valider(); else return false;
     return true;
   };
   return el;
@@ -281,35 +290,31 @@ const dire1 = (zone, texte, attention) => { zone.replaceChildren(...ecrire(texte
 
 /* ---------- Écran : un ou plusieurs nombres à écrire ---------- */
 function ecranChamps(q, k) {
-  const vals = k.champs.map(() => ''), ok = k.champs.map(() => false), message = h('p', { class: 'message', 'aria-live': 'polite' }), aide = h('div', {});
+  const vals = k.champs.map(() => ''), message = h('p', { class: 'message', 'aria-live': 'polite' }), aide = h('div', {});
   let actif = 0, essais = 0, aidee = false;
-  const cases = k.champs.map((c, i) => h('button', { class: 'case', type: 'button', 'aria-label': c.nom || c.avant || 'Réponse', clic: () => { if (!ok[i]) { actif = i; maj(); } } }));
-  const maj = () => cases.forEach((e, i) => { e.textContent = vals[i] ? N(vals[i]) : '\u00a0'; e.classList.toggle('actif', i === actif && !ok[i]); });
+  const cases = k.champs.map((c, i) => h('button', { class: 'case', type: 'button', 'aria-label': c.nom || c.avant || 'Réponse', clic: () => { actif = i; maj(); } }));
+  const maj = () => cases.forEach((e, i) => { e.textContent = vals[i] ? N(vals[i]) : '\u00a0'; e.classList.toggle('actif', i === actif); });
   const taper = c => { if (vals[actif].length < 7) vals[actif] = vals[actif] === '0' ? c : vals[actif] + c; dire1(message, ''); maj(); };
   const effacer = () => { vals[actif] = vals[actif].slice(0, -1); maj(); };
   const valider = () => {
-    const manque = vals.findIndex((v, i) => !v && !ok[i]);
-    // Quand il y a plusieurs lignes, chaque « Valider » contrôle la ligne remplie et passe à la suivante.
-    const libre = k.verifier || k.indice;
-    if (manque >= 0 && (libre || !vals[actif])) { actif = vals[actif] ? manque : actif; dire1(message, vals[actif] ? '' : 'Écris un nombre, puis touche Valider.'); maj(); return; }
-    const nombres = vals.map(Number);
-    const juste = k.verifier ? k.verifier(nombres) : null;
-    const bons = k.champs.map((c, i) => juste !== null ? juste : vals[i] !== '' && nombres[i] === c.attendu);
-    if (bons.every(Boolean)) { finir(q, k, essais || aidee ? 2 : 3); return; }
-    if (!libre && bons[actif]) { ok[actif] = true; cases[actif].classList.remove('actif'); actif = bons.indexOf(false); dire1(message, 'Oui. Et ensuite ?'); maj(); return; }
-    if (++essais >= 3 || (essais >= 2 && aidee)) { finir(q, k, 1); return; }
-    const texte = (k.indice && k.indice(nombres)) || (essais > 1 ? k.aide : 'Pas tout à fait. Essaie encore.');
-    if (essais > 1 && !aidee) montrerAide();
-    k.champs.forEach((c, i) => { if (juste !== null || !bons[i]) vals[i] = ''; });
-    actif = Math.max(0, vals.findIndex(v => !v));
-    dire1(message, essais > 1 && !(k.indice && k.indice(nombres)) ? 'Regarde l\'aide, puis essaie encore.' : texte, true); maj();
+    const manque = vals.findIndex(v => !v);
+    if (manque >= 0) { if (vals[actif]) actif = manque; else dire1(message, 'Écris un nombre, puis touche Valider.'); maj(); return; }
+    const nombres = vals.map(Number), bons = k.champs.map((c, i) => nombres[i] === c.attendu);
+    if (k.verifier ? k.verifier(nombres) : bons.every(Boolean)) { finir(q, k, essais ? 2 : 3); return; }
+    if (++essais >= 3) { finir(q, k, 1); return; }
+    // Premier essai manqué : on cherche seule. L'aide n'arrive qu'ensuite.
+    boutonAide.hidden = aidee;
+    const indice = essais > 1 && k.indice ? k.indice(nombres) : null;
+    dire1(message, essais === 1 ? 'Ce n\'est pas juste. Relis bien, et recommence.' : indice || 'Toujours pas. C\'est ton dernier essai : prends ton temps.', true);
+    vals.fill(''); actif = 0; maj();
   };
   const montrerAide = () => {
-    aidee = true; boutonAide.remove();
+    aidee = true; boutonAide.hidden = true; dire1(message, '');
+    aide.closest('.plateau').classList.add('aidee');
     aide.replaceChildren(h('p', { class: 'message' }, k.aide), dessin(k.aideVisuel));
     if (k.aideTable) aide.append(tableDe(k.aideTable));
   };
-  const boutonAide = h('button', { class: 'discret', clic: montrerAide }, 'Aide-moi');
+  const boutonAide = h('button', { class: 'discret', hidden: '', clic: montrerAide }, 'Aide-moi');
   const pav = clavier(taper, effacer, valider);
   const champ = (c, i) => h('div', { class: 'champ' }, c.avant && h('span', {}, c.avant), cases[i], c.apres && h('span', { class: 'apres' }, c.apres));
   afficher('question', entete(), h('div', { class: 'plateau' },
@@ -328,9 +333,9 @@ function manipulation({ dessin: dessiner, max, bouton, fin }) {
   return h('div', { class: 'manip' }, zone, bloc);
 }
 
-/* ---------- Écran : toucher des nombres (estimation, multiples) ---------- */
+/* ---------- Écran : toucher les multiples ---------- */
 function ecranToucher(q, k) {
-  const message = h('p', { class: 'message', 'aria-live': 'polite' }), pris = new Set(), liste = k.trier || k.choix;
+  const message = h('p', { class: 'message', 'aria-live': 'polite' }), pris = new Set(), liste = k.trier;
   let essais = 0;
   const juger = bon => {
     if (bon) { finir(q, k, essais ? 2 : 3); return; }
@@ -338,22 +343,20 @@ function ecranToucher(q, k) {
     dire1(message, k.aide, true);
   };
   const boutons = liste.map(n => h('button', { 'aria-pressed': 'false', clic: ev => {
-    if (k.choix) { if (n !== k.attendu) ev.currentTarget.disabled = true; juger(n === k.attendu); return; }
     if (pris.has(n)) pris.delete(n); else pris.add(n);
     ev.currentTarget.classList.toggle('pris', pris.has(n)); ev.currentTarget.setAttribute('aria-pressed', String(pris.has(n)));
   } }, N(n)));
   const valider = () => {
     if (!pris.size) { dire1(message, 'Touche au moins un nombre.'); return; }
     const faux = [...pris].find(n => !k.bon(n)), oublies = liste.filter(n => k.bon(n) && !pris.has(n)).length;
-    if (faux === undefined && oublies && !essais) { essais++; dire1(message, `Ceux-là sont bons. Il en manque encore ${oublies}.`, true); return; }
     juger(faux === undefined && !oublies);
   };
-  afficher('question', entete(), enonce(k), h('div', { class: `choix${liste.some(n => n > 999999) ? ' longs' : ''}` }, boutons), message, k.trier && h('button', { class: 'principal', clic: valider }, 'Valider'));
+  afficher('question', entete(), enonce(k), h('div', { class: 'choix' }, boutons), message, h('button', { class: 'principal', clic: valider }, 'Valider'));
 }
 
 /* ---------- Écran : couper, puis colorier ---------- */
 function ecranCouper(q, k) {
-  const { forme, n, k: voulu } = k.decoupe, marques = forme ? { 4: 8, 6: 6, 8: 8 }[n] : { 4: 12, 6: 12, 8: 16 }[n];
+  const { forme, n, k: voulu } = k.decoupe, marques = MARQUES[forme][n];
   const consigne = h('p', { class: 'consigne' }, k.consigne), message = h('p', { class: 'message', 'aria-live': 'polite' }), zone = h('div', { class: 'decoupe' });
   let coupes = [0], vx = [], hy = [], prises = [], essais = 0, coupe = false;
   const parts = () => forme ? (vx.length + 1) * (hy.length + 1) : coupes.length > 1 ? coupes.length : 1;
@@ -411,10 +414,8 @@ function creerGrille(plan) {
   plan.fixes.forEach(([r, c, t]) => mettre(r, c, t, /\d/.test(t) ? '' : 'signe'));
   const cadre = p => [...p.cases].sort((a, b) => a[1] - b[1]);
   const effacerRetenues = () => { if (plan.sorte === 'mult') for (let c = 0; c < plan.cols; c++) mettre(0, c, ''); };
-  const nettoyerMarques = () => el.querySelectorAll('.attend, .vise').forEach(e => e.classList.remove('attend', 'vise'));
   function remplir(i) {
     const p = plan.etapes[i], t = p.ecrit || p.attendu;
-    nettoyerMarques();
     if (!p.compte) cadre(p).forEach(([r, c], j) => mettre(r, c, t[j]));
     if (p.signe) mettre(...p.signe, '−', 'signe');
     if (plan.sorte === 'mult') { effacerRetenues(); if (p.retenue && p.retenue[0]) mettre(0, plan.cols - 1 - p.retenue[1], String(p.retenue[0]), 'retenue'); }
@@ -422,54 +423,105 @@ function creerGrille(plan) {
     if (p.virgule) cases[`1,${plan.barre + plan.entiers - 1}`].classList.add('virgule');
     (plan.traitsCourts || []).filter(x => x[3] === i).forEach(([r, c1, c2]) => { for (let c = c1; c <= c2; c++) cases[`${r},${c}`].classList.add('dessous'); });
   }
-  /* Montre où l'on écrit, et les nombres dont on se sert. */
-  function viser(i, saisie, montrer) {
-    const p = plan.etapes[i];
-    nettoyerMarques();
-    if (montrer) (p.vises || []).forEach(([r, c]) => cases[`${r},${c}`].classList.add('vise'));
-    if (p.compte) return;
-    const cs = cadre(p), direct = cs.length === p.attendu.length;
-    cs.forEach(([r, c], j) => { mettre(r, c, direct ? saisie[j] || '' : '', 'attend'); });
-  }
-  return { el, remplir, viser };
+  return { el, remplir };
 }
 function grilleFinie(plan) { const g = creerGrille(plan); plan.etapes.forEach((_, i) => g.remplir(i)); return g.el; }
 
+/* L'élève pose et calcule tout, comme sur son cahier : rien n'est rempli, montré ni corrigé en route.
+ * Quand l'opération entière est validée : 1re erreur, on dit seulement qu'il y en a une ; 2e, où chercher ; 3e, quelles cases ; ensuite, la correction. */
 function ecranPoser(q, k) {
-  const s = etat.series[cle], { plan } = k, g = creerGrille(plan), invite = h('div', { class: 'invite', 'aria-live': 'polite' }), message = h('p', { class: 'message', 'aria-live': 'polite' }), aide = h('div', {});
-  let i = Math.min(s.pas, plan.etapes.length - 1), saisie = '', ici = 0, pousse = false; // ici : erreurs dans la case en cours
-  for (let j = 0; j < i; j++) g.remplir(j);
-  const guide = () => plan.guide < 2 || pousse || plan.etapes[i].compte;
+  const s = etat.series[cle], { feuille: f } = k, cases = {}, message = h('p', { class: 'message', 'aria-live': 'polite' });
+  const zones = f.retenues ? [f.retenues, ...f.zones] : f.zones, zoneDe = (r, c) => zones.find(z => z.r === r && c >= z.c0 && c <= z.c1);
+  const debut = z => z.sens < 0 ? z.c1 : z.c0;
+  let z = f.zones[0], col = debut(z), rouges = [];
+  const el = h('div', { class: `poser feuille ${f.sorte}`, style: `--c:${f.cols};--r:${f.rangs}` });
+  for (let r = 0; r < f.rangs; r++) for (let c = 0; c < f.cols; c++) {
+    const libre = zoneDe(r, c), e = h('span', { style: `grid-area:${r + 1} / ${c + 1}`, class: libre ? `libre ${libre.nom}` : '', 'data-case': libre ? `${r},${c}` : null });
+    cases[`${r},${c}`] = e; el.append(e);
+    if (f.traits.includes(r)) e.classList.add('dessous');
+    if (f.sorte === 'div') {
+      if (c === f.barre) e.classList.add('potence');
+      if (r === 0 && c >= f.barre) e.classList.add('dessous');
+      if (libre && libre.nom === 'travail' && r % 2) e.classList.add('filet');
+    }
+  }
+  f.fixes.forEach(([r, c, t]) => { cases[`${r},${c}`].textContent = t; if (!/\d/.test(t)) cases[`${r},${c}`].classList.add('signe'); });
+  if (f.zones.some(x => x.nom === 'reste')) el.append(h('small', { style: `grid-area:4 / ${f.barre + 1} / 5 / ${f.cols + 1}` }, 'reste'));
+  el.addEventListener('click', ev => {
+    const c = ev.target.closest('[data-case]');
+    if (c) { const [r, x] = c.dataset.case.split(',').map(Number); aller(zoneDe(r, x), x); }
+  });
+  const derniere = () => f.sorte === 'div' || z.nom === 'resultat';
   const maj = () => {
-    const p = plan.etapes[i];
-    g.viser(i, saisie, guide());
-    invite.replaceChildren(h('span', {}, guide() ? p.invite + ' ' : 'À toi : que vas-tu écrire ? ', h('span', { class: 'tapee' }, saisie || '\u00a0')));
-    pouce.hidden = guide();
+    zones.forEach(x => { for (let c = x.c0; c <= x.c1; c++) {
+      const id = `${x.r},${c}`, e = cases[id];
+      e.textContent = s.ecrit[id] || ''; e.classList.toggle('ici', x === z && c === col); e.classList.toggle('faux', rouges.includes(id));
+      if (x.nom === 'quotient') e.classList.toggle('virgule', s.virgule === c - x.c0 + 1);
+    } });
+    pav.querySelector('.ok').textContent = derniere() ? 'Valider' : 'Ligne suivante';
   };
-  const avancer = texte => {
-    g.remplir(i); i++; saisie = ''; ici = 0; pousse = false;
-    if (i === plan.etapes.length) { finir(q, k, s.err === 0 ? 3 : s.err < 4 ? 2 : 1); return; }
-    s.pas = i; sauver(); dire1(message, texte); maj();
+  const aller = (nz, c) => { z = nz; col = c; maj(); };
+  const bouger = d => { if (col + d >= z.c0 && col + d <= z.c1) col += d; };
+  const change = () => { rouges = rouges.filter(id => id !== `${z.r},${col}`); sauver(); };
+  const taper = c => { s.ecrit[`${z.r},${col}`] = c; change(); bouger(z.sens); maj(); };
+  const effacer = () => {
+    if (!s.ecrit[`${z.r},${col}`]) bouger(-z.sens);
+    delete s.ecrit[`${z.r},${col}`];
+    if (z.nom === 'quotient' && s.virgule === col - z.c0 + 1) s.virgule = 0;
+    change(); maj();
   };
-  const taper = c => {
-    const p = plan.etapes[i];
-    saisie += c;
-    if (saisie.length < p.attendu.length) { dire1(message, ''); maj(); return; }
-    if (saisie === p.attendu) { avancer(p.apres || ''); return; }
-    const vu = Number(saisie); saisie = ''; ici++; s.err++; sauver();
-    if (ici >= 3) { avancer(`On le fait ensemble. ${p.aide}`); return; }
-    pousse = true;
-    if (ici > 1 && p.table) aide.replaceChildren(tableDe(p.table));
-    dire1(message, p.indice ? p.indice(vu) : ici > 1 ? p.aide : `Pas ${vu}. ${p.colonne ? 'Recompte la colonne, avec la retenue.' : 'Refais ce petit calcul.'}`, true); maj();
+  const virgule = () => {
+    document.activeElement.blur(); // sinon Entrée remettrait la virgule au lieu de valider
+    if (z.nom !== 'quotient') return;
+    const avant = s.ecrit[`${z.r},${col}`] ? col : col - 1; // la virgule se met après le dernier chiffre écrit
+    if (avant < z.c0) return;
+    s.virgule = s.virgule === avant - z.c0 + 1 ? 0 : avant - z.c0 + 1; sauver(); maj();
   };
-  const pouce = h('button', { class: 'discret', clic: () => { pousse = true; s.err++; sauver(); maj(); } }, 'Un coup de pouce');
-  const pav = clavier(taper, () => { saisie = saisie.slice(0, -1); maj(); });
-  const table = plan.sorte === 'div' && h('button', { class: 'discret', clic: () => { aide.replaceChildren(...(aide.firstChild ? [] : [tableDe(q.b)])); } }, `La table de ${q.b}`);
-  afficher('question', entete(), h('div', { class: 'plateau' },
-    h('div', {}, g.el, invite, message, aide), h('div', {}, pav, h('div', { class: 'liens' }, pouce, table))));
-  toucheClavier = pav.touche;
-  if (i === 0) dire1(message, k.consigne);
+  const valider = () => {
+    if (!derniere()) { const i = f.zones.indexOf(z); aller(f.zones[i + 1], debut(f.zones[i + 1])); return; }
+    const c = k.corriger(s.ecrit, s.virgule);
+    if (c.ok) { finir(q, k, s.err ? 2 : 3); return; }
+    const vide = f.sorte === 'div' ? c.vide : !Object.keys(s.ecrit).some(id => !id.startsWith('0,'));
+    if (vide) { dire1(message, f.sorte === 'div' ? (q.v ? 'Il manque le quotient.' : 'Écris le quotient et le reste, même si le reste est 0.') : 'Pose d\'abord ton opération.'); return; }
+    if (++s.err >= 4) { finir(q, k, 1); return; }
+    sauver();
+    dire1(message, (f.sorte === 'div' ? direDivision : direMultiplication)(q, c, s.err), true);
+    if (s.err === 3) rouges = c.cases;
+    maj();
+  };
+  const pav = clavier(taper, effacer, valider);
+  afficher('question', entete(), h('div', { class: 'plateau' }, h('div', {}, el, message), h('div', {}, pav, h('div', { class: 'liens' },
+    f.sorte === 'mult' ? h('button', { class: 'discret', clic: e => { e.currentTarget.blur(); Object.keys(s.ecrit).forEach(id => { if (id.startsWith('0,')) delete s.ecrit[id]; }); sauver(); maj(); } }, 'Effacer les retenues')
+      : q.v ? h('button', { clic: virgule }, 'Virgule') : null))));
+  toucheClavier = t => {
+    if (t === ',' || t === '.') { if (q.v) virgule(); return true; }
+    if (t === 'ArrowLeft' || t === 'ArrowRight') { bouger(t === 'ArrowLeft' ? -1 : 1); maj(); return true; }
+    if (t === 'ArrowUp' || t === 'ArrowDown') {
+      const n = zoneDe(z.r + (t === 'ArrowUp' ? -1 : 1), col);
+      if (n) aller(n, col);
+      return true;
+    }
+    return pav.touche(t);
+  };
+  dire1(message, s.err ? 'Reprends où tu en étais.' : k.consigne);
   maj();
+}
+function direMultiplication(q, c, essai) {
+  if (essai === 1) return 'Il y a une erreur. Relis tout ton calcul, et trouve-la.';
+  const dernier = String(q.b).length, lignes = c.lignes.filter(i => i < dernier), noms = lignes.map(i => c.chiffre(i));
+  if (!lignes.length) return essai === 2 ? 'Tes lignes sont justes. C\'est l\'addition qui est à revoir.' : 'Voici où ton addition se trompe.';
+  if (essai === 3 && c.oubli) return `Dans ${q.b}, que vaut vraiment le ${c.chiffre(lignes.find(i => i > 0))} ?`;
+  if (essai === 3) return 'Les cases en rouge sont à refaire.';
+  return `Regarde ${lignes.length > 1 ? 'les lignes' : 'la ligne'} du ${noms.join(' et du ')}.${c.additionJuste ? ' Ton addition, elle, est juste.' : ''}`;
+}
+function direDivision(q, c, essai) {
+  if (essai === 1) return `Il y a une erreur. Fais la preuve : ${q.b} × ton quotient${q.v ? '' : ' + ton reste'} doit redonner ${N(q.a)}.`;
+  if (essai === 3) return 'Les cases en rouge sont à refaire.';
+  if (c.virguleSeule) return 'Tes chiffres sont justes. C\'est la virgule qui est à revoir.';
+  if (c.quotientOk) return 'Le quotient est juste. Revois le reste.';
+  if (c.grandReste) return `Ton reste n'est pas plus petit que ${q.b} : on peut encore partager.`;
+  if (!c.chiffres) return 'Ton quotient n\'a pas le bon nombre de chiffres.';
+  return `Regarde le ${c.rang === 1 ? '1er' : c.rang + 'e'} chiffre du quotient.`;
 }
 
 /* ---------- Fin d'une série ---------- */
@@ -477,9 +529,10 @@ function cloturer() {
   const s = etat.series[cle];
   if (cle.startsWith('dossier-')) { const id = cle.slice(8); etat.dossiers[id] = (etat.dossiers[id] || 0) + 1; }
   else if (cle !== 'tournee') {
-    const bien = s.notes.reduce((x, n) => x + (n - 1) / 2, 0) / (s.notes.length || 1); // 1 = tout juste du premier coup
-    s.nouvelle = !etat.etapes[cle];
-    noter(etat.etapes, cle, bien >= .8 ? 3 : bien >= .5 ? 2 : 1);
+    const bien = s.notes.reduce((x, n) => x + [0, 0, .7, 1][n], 0) / (s.notes.length || 1); // 1 = tout juste du premier coup
+    s.nouvelle = !etat.etapes[cle]; s.reussie = bien >= REUSSITE;
+    // Une étape n'est finie que si elle est vraiment sue. Une étape déjà finie qui se passe mal reviendra vite.
+    if (s.reussie || !s.nouvelle) noter(etat.etapes, cle, !s.reussie ? 1 : bien >= .9 ? 3 : 2);
   }
   delete etat.series[cle];
   if (etat.derniere === cle) etat.derniere = null;
@@ -491,6 +544,11 @@ function bilan(c, s) {
   if (d) {
     afficher('', h('div', { class: 'fiche' }, dessin(vignetteAnimal(d.animal, d.o)).firstChild, h('h1', {}, `${d.nom} est ${d.elle ? 'guérie' : 'guéri'}`)),
       h('p', {}, compte), h('div', { class: 'carte' }, h('p', {}, h('b', {}, 'Le savais-tu ?')), h('p', {}, d.savais)), retour);
+  } else if (e && !s.reussie) {
+    afficher('', h('div', { class: 'fiche' }, dessin(vignetteAnimal(e.animal)).firstChild, h('h1', {}, `${e.prenom} a encore besoin de toi`)),
+      h('p', {}, seuls ? `${seuls} réponse${seuls > 1 ? 's' : ''} sur ${total} du premier coup. Ce n'est pas encore solide.` : 'C\'était difficile. Ce n\'est pas encore solide.'),
+      h('p', {}, 'Relis la leçon, puis refais une série avec d\'autres nombres. Tu peux aussi revenir un autre jour.'),
+      h('div', { class: 'actions' }, h('button', { class: 'principal', clic: () => lecon(e, 0, () => { preparerEtape(e); etat.series[c].lecon = false; jouer(c); }) }, 'Relire la leçon et recommencer'), h('button', { clic: accueil }, 'Retour au refuge')));
   } else if (e) {
     afficher('', h('h1', {}, s.nouvelle ? `${e.prenom} rejoint le pré` : 'La série est finie'), dessin(pre(Object.keys(etat.etapes))).firstChild,
       h('p', {}, compte), h('p', { class: 'note' }, `Ces calculs reviendront dans ta tournée ${enJours(prochaine(e))}, pour que tu ne les oublies pas. Tu peux t'arrêter là : tout est gardé.`), retour);
@@ -552,7 +610,7 @@ function parents() {
   };
   afficher('', h('div', { class: 'barre' }, h('button', { clic: accueil }, '← Refuge')), h('h1', {}, 'Pour les parents'),
     h('p', {}, `Étapes finies : ${Object.keys(etat.etapes).length} sur ${ETAPES.length}. Dossiers résolus : ${Object.keys(etat.dossiers).length} sur ${DOSSIERS.length}.`),
-    h('p', {}, 'Les étapes se suivent, mais aucune n\'est fermée : si votre enfant maîtrise déjà le début, touchez directement une étape plus loin. Les niveaux affichés suivent les programmes. Les étapes CM1, CM2 et « défi » sont donc très en avance.'),
+    h('p', {}, 'Les opérations se posent comme sur le cahier : votre enfant écrit chaque ligne, le zéro du décalage, les soustractions et le résultat. Le jeu ne corrige qu\'à la fin, et laisse d\'abord chercher l\'erreur. Une étape n\'est finie que si la série est réussie à 70 % environ. Les étapes se suivent, mais aucune n\'est fermée : si votre enfant maîtrise déjà le début, touchez directement une étape plus loin. Les niveaux affichés suivent les programmes. Les étapes CM1, CM2 et « défi » sont donc très en avance.'),
     h('h2', {}, 'Les divisions des tables'),
     h('p', { class: 'note' }, `${tous.length} vues sur ${FAITS.length}, dont ${tous.filter(m => m.s >= ANCRE).length} bien ancrées. Chaque case est une division : en haut le diviseur, à gauche le résultat. Vert : retenue trois semaines ou plus. Jaune : encore fragile.`),
     h('table', {}, h('tr', {}, h('th', {}, ''), dix.map(b => h('th', {}, `÷\u00a0${b}`))),
