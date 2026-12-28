@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Cartes de la clinique de la mémoire</title>
+<link rel="stylesheet" href="clinique.css">
+<style>
+  @page { size: A4; margin: 10mm; }
+  body { background:#fff; }
+  #app { max-width:190mm; }
+  select { font:inherit; padding:10px; border:2px solid var(--ligne); border-radius:12px; width:100%; min-height:48px; }
+  .planche { margin-top:18px; }
+  .plan { text-align:center; }
+  .plan .scene { max-width:125mm; max-height:none; }
+  .pliable { display:grid; grid-template-columns:1fr 1fr; height:50mm; border:1px dashed #777; margin-bottom:3mm; break-inside:avoid; font-size:12.5pt; }
+  .pliable > div { padding:3mm 4mm; display:flex; flex-direction:column; justify-content:center; text-align:center; overflow:hidden; }
+  .pliable > div + div { border-left:1px dotted #aaa; }
+  .pliable .emoji { font-size:30pt; line-height:1.1; }
+  .pliable .grand-mot { font-size:21pt; margin:0; }
+  .pliable p { margin:1.5mm 0; line-height:1.3; }
+  .pliable .petit { font-size:10.5pt; }
+  .trou { border-color:#333; }
+  * { -webkit-print-color-adjust:exact; print-color-adjust:exact; }
+  @media print { .ecran { display:none; } #app { padding:0; max-width:none; } .plan { break-after:page; } .planche { margin:0; } }
+  @media screen and (max-width:600px) { .pliable { height:auto; min-height:50mm; } }
+</style>
+</head>
+<body>
+<main id="app">
+  <div class="ecran">
+    <a class="bouton discret" href="orthographe.html">← La clinique</a>
+    <h1>Cartes à imprimer</h1>
+    <p>Découpe chaque carte sur les tirets et plie-la au milieu. Devant, l'image et la phrase à trou. Derrière, le mot et son aide.</p>
+    <p class="note">Pour jouer : pose les cartes sur le plan de la pièce, ou cache-les dans une vraie pièce de la maison. L'enfant fait le tour et écrit chaque mot avant de retourner la carte.</p>
+    <p><select id="choix" aria-label="Choisir les cartes"></select></p>
+    <button class="principal" id="imprimer">Imprimer</button>
+  </div>
+  <div class="planche" id="planche"></div>
+</main>
+<script src="clinique-mots.js"></script>
+<script src="clinique-decor.js"></script>
+<script>
+let partie = {};
+try { partie = JSON.parse(localStorage.getItem('clinique-memoire-v1')) || {}; } catch (e) {}
+const images = partie.images || {}, vus = partie.mots || {};
+const difficiles = Object.values(MOTS).filter(m => vus[m.id] && vus[m.id].rate);
+const choix = document.getElementById('choix'), planche = document.getElementById('planche');
+function el(nom, classe, ...enfants) { const e = document.createElement(nom); if (classe) e.className = classe; e.append(...enfants); return e; }
+if (difficiles.length) choix.append(new Option(`Les mots difficiles (${difficiles.length})`, 'difficiles'));
+LISTES.forEach(l => {
+  const g = document.createElement('optgroup'); g.label = l.titre;
+  l.pieces.forEach(p => g.append(new Option(`${p.nom} (${p.mots.length} mots)`, p.id)));
+  choix.append(g);
+});
+function carte(m) {
+  const [a, b] = m.phrase.split(/\{[^}]+\}/), piece = PIECES.find(p => p.id === m.piece);
+  const mot = el('div', 'grand-mot');
+  if (m.article) mot.append(el('small', '', m.article + (m.article.endsWith("'") ? '' : ' ')));
+  m.marque.split(/(\[[^\]]+\])/).filter(Boolean).forEach(s => mot.append(s[0] === '[' ? el('span', 'piege', s.slice(1, -1)) : s));
+  return el('div', 'pliable',
+    el('div', '', el('div', 'emoji', m.image), el('p', '', a, el('span', 'trou', '\u00a0'), b), el('p', 'petit note', `${piece.nom}, ${LIEUX[m.lieu]}`)),
+    el('div', '', mot, el('p', 'petit', String(images[m.id] || m.aide))));
+}
+function montrer() {
+  const p = PIECES.find(x => x.id === choix.value), mots = p ? p.mots : difficiles;
+  planche.replaceChildren();
+  if (p) planche.append(el('div', 'plan', el('h1', '', `${p.animal} ${p.nom}`), el('p', '', `${p.patient}. ${p.intro}`), dessinerPiece(p, () => ({ image: '', actif: false }))));
+  planche.append(...mots.map(carte));
+}
+choix.addEventListener('change', montrer);
+document.getElementById('imprimer').addEventListener('click', () => window.print());
+montrer();
+</script>
+</body>
+</html>
