@@ -97,6 +97,9 @@ body {
 .mode-btn:active { transform: translateY(4px); box-shadow: 0 2px 0 #2C2C2C, 0 4px 8px rgba(0,0,0,0.3); }
 .mode-btn-easy { background: linear-gradient(135deg, #FFD93D, #FF9F1C); color: #2C2C2C; }
 .mode-btn-aventure { background: linear-gradient(135deg, #6A5ACD, #FF4081); color: #fff; }
+.mode-btn-reprendre { background: #fff; color: #2C2C2C; }
+.mode-btn-expedition { background: linear-gradient(135deg, #1f6470, #2f8f7a); color: #fff; text-decoration: none; text-align: center; }
+.mode-btn[hidden] { display: none; }
 .mode-btn small { display: block; font-size: 0.7em; margin-top: 6px; opacity: 0.9; font-weight: normal; }
 
 /* ============================================================
@@ -876,6 +879,10 @@ body.era-futur   { background: linear-gradient(180deg, #1A1A40 0%, #6A5ACD 100%)
   <h1>Les Aventuriers du Temps</h1>
   <p class="subtitle">Construis ta pyramide et répare la machine !</p>
   <div class="mode-buttons">
+    <button class="mode-btn mode-btn-reprendre" id="btn-reprendre" onclick="reprendrePartie()" hidden>
+      ▶️ Reprendre ma pyramide
+      <small id="reprendre-detail"></small>
+    </button>
     <button class="mode-btn mode-btn-easy" onclick="lancerPartie('facile')">
       🌟 Apprenti Explorateur
       <small>Mode facile - On se met en confiance</small>
@@ -884,6 +891,10 @@ body.era-futur   { background: linear-gradient(180deg, #1A1A40 0%, #6A5ACD 100%)
       🏛️ Grande Aventure
       <small>10 défis qui montent en difficulté</small>
     </button>
+    <a class="mode-btn mode-btn-expedition" href="expedition.html">
+      ⏳ L'expédition du temps
+      <small>CE2, CM1, CM2 : tu écris tout, sans aide</small>
+    </a>
   </div>
 </div>
 
@@ -942,6 +953,7 @@ body.era-futur   { background: linear-gradient(180deg, #1A1A40 0%, #6A5ACD 100%)
 <div class="feedback" id="feedback"><div class="feedback-emoji" id="feedback-emoji">⭐</div></div>
 <div class="era-flash" id="era-flash"></div>
 
+<script src="parties.js"></script>
 <script>
 /* ============================================================
    CORPUS DE PHRASES
@@ -990,7 +1002,7 @@ const BLOC_3_4 = [
   { era:'futur',   avant:"Dans une semaine, tu", apres:"à la mer.", reponse:"iras", leurres:["allais","vas"], indice:"Dans une semaine = bientôt" },
   { era:'passe',   avant:"L'année dernière, nous", apres:"à la montagne.", reponse:"allions", leurres:["allons","irons"], indice:"L'année dernière = passé" },
   { era:'present', avant:"En ce moment, vous", apres:"très bien.", reponse:"chantez", leurres:["chantiez","chanterez"], indice:"En ce moment = présent" },
-  { era:'futur',   avant:"L'année prochaine, je", apres:"au CE2.", reponse:"irai", leurres:["allais","vais"], indice:"L'année prochaine = futur" }
+  { era:'futur',   avant:"L'année prochaine, j'", apres:"au CM1.", reponse:"irai", leurres:["allais","irons"], indice:"L'année prochaine = futur" }
 ];
 const BLOC_5_BOSS = [
   { era:'present', pronom:"Tu", verbe:"parler", reponse:"parles", indice:"Avec 'tu' au présent, le verbe se termine par -es" },
@@ -1033,8 +1045,8 @@ const BLOC_10_BOSS = [
   { era:'passe', avant:"Hier, j'", apres:"très faim.", verbe:"avoir", reponse:"avais", indice:"AVOIR à l'imparfait avec 'je' → avais" },
   { era:'futur', avant:"Bientôt, vous", apres:"une surprise.", verbe:"avoir", reponse:"aurez", indice:"AVOIR au futur avec 'vous' → aurez" },
   { era:'passe', avant:"Avant, elle", apres:"toute petite.", verbe:"être", reponse:"était", indice:"ÊTRE à l'imparfait avec 'elle' → était" },
-  { era:'futur', avant:"Plus tard, je", apres:"un robot.", verbe:"avoir", reponse:"aurai", indice:"AVOIR au futur avec 'je' → aurai" },
-  { era:'passe', avant:"Quand j'étais bébé, nous", apres:"heureux.", verbe:"être", reponse:"étions", indice:"ÊTRE à l'imparfait avec 'nous' → étions" }
+  { era:'futur', avant:"Plus tard, j'", apres:"un robot.", verbe:"avoir", reponse:"aurai", indice:"AVOIR au futur avec 'je' → aurai" },
+  { era:'passe', avant:"Autrefois, nous", apres:"heureux.", verbe:"être", reponse:"étions", indice:"ÊTRE à l'imparfait avec 'nous' → étions" }
 ];
 
 const SEQUENCE_AVENTURE = [
@@ -1075,6 +1087,38 @@ const state = {
   blocsAcquis: [],
   particles: []
 };
+
+/* ============================================================
+   SAUVEGARDE : la partie reprend au bloc où on l'a laissée
+============================================================ */
+const CLE_PARTIE = Parties.cle('aventuriers-temps-v1');
+let partie = 0; // change à chaque départ, pour ignorer les minuteurs d'une partie quittée
+function sauverPartie(bloc, enigme) {
+  try {
+    localStorage.setItem(CLE_PARTIE, JSON.stringify({ mode: state.mode, bloc, acquis: state.blocsAcquis, utilises: [...state.poolUtilises], enigme, erreurs: enigme ? state.erreursBloc : 0 }));
+  } catch (e) { /* navigation privée : on joue sans sauvegarde */ }
+}
+function lirePartie() {
+  try {
+    const p = JSON.parse(localStorage.getItem(CLE_PARTIE));
+    return p && ['facile', 'aventure'].includes(p.mode) && Number.isInteger(p.bloc) && p.bloc >= 0 && p.bloc < 10 && Array.isArray(p.acquis) && Array.isArray(p.utilises) ? p : null;
+  } catch (e) { return null; }
+}
+function effacerPartie() { try { localStorage.removeItem(CLE_PARTIE); } catch (e) {} }
+function montrerReprise() {
+  const p = lirePartie();
+  document.getElementById('btn-reprendre').hidden = !p;
+  if (p) document.getElementById('reprendre-detail').textContent = `${p.mode === 'facile' ? 'Apprenti Explorateur' : 'Grande Aventure'}, bloc ${p.bloc + 1} sur 10`;
+}
+function reprendrePartie() {
+  const p = lirePartie(); if (!p) return;
+  getAudio();
+  partie++;
+  state.mode = p.mode; state.blocActuel = p.bloc; state.poolUtilises = new Set(p.utilises);
+  state.blocsAcquis = p.acquis.slice(0, p.bloc).map(b => b && COMPAGNONS[b.era] ? { era: b.era, gold: b.gold === true } : { era: 'present', gold: false });
+  montrer('screen-game'); renderPyramide(); updateMachineRepair(); direCompagnon('bienvenue');
+  prochainBloc(p.enigme, p.erreurs);
+}
 
 /* ============================================================
    AUDIO
@@ -1169,6 +1213,8 @@ function retourAccueil() {
   const fill = document.getElementById('repair-fill'); if (fill) fill.style.width = '0%';
   const lbl = document.getElementById('repair-label'); if (lbl) lbl.textContent = 'Machine 0 %';
   const ico = document.getElementById('machine-icone'); if (ico) ico.dataset.repair = '0';
+  partie++;
+  montrerReprise();
   montrer('screen-home');
 }
 
@@ -1178,6 +1224,7 @@ function retourAccueil() {
 function lancerPartie(mode) {
   // Activer l'audio sur la première interaction
   getAudio();
+  partie++;
   state.mode = mode;
   state.blocActuel = 0;
   state.erreursBloc = 0;
@@ -1189,13 +1236,16 @@ function lancerPartie(mode) {
   prochainBloc();
 }
 
-function prochainBloc() {
-  if (state.blocActuel >= state.totalBlocs) { ecranVictoire(); return; }
+function prochainBloc(gardee, erreurs) {
+  if (state.blocActuel >= state.totalBlocs) { effacerPartie(); ecranVictoire(); return; }
   state.erreursBloc = 0;
   const config = state.mode === 'facile'
     ? { type:'choix', pool:BLOC_1_2, titre:`Apprenti Explorateur` }
     : SEQUENCE_AVENTURE[state.blocActuel];
-  state.enigmeActuelle = tirerEnigme(config.pool);
+  // Une énigme déjà commencée revient telle quelle, si elle existe toujours dans le jeu.
+  const connue = gardee && config.pool.find(e => e.reponse === gardee.reponse && e.bonneReponse === gardee.bonneReponse && e.avant === gardee.avant && e.pronom === gardee.pronom);
+  if (connue && Number.isInteger(erreurs) && erreurs > 0 && erreurs < 3) state.erreursBloc = erreurs;
+  state.enigmeActuelle = connue ? JSON.parse(JSON.stringify(connue)) : tirerEnigme(config.pool);
   state.enigmeActuelle._type = config.type;
   state.enigmeActuelle._titre = config.titre;
   const ancienneEra = document.body.classList.contains('era-passe') ? 'passe'
@@ -1217,6 +1267,7 @@ function prochainBloc() {
     direCompagnon('bloc_start');
   }
   renderEnigme();
+  sauverPartie(state.blocActuel, state.enigmeActuelle);
 }
 
 function tirerEnigme(pool) {
@@ -1684,6 +1735,7 @@ function validerBoss() {
     afficherIndice("Presque ! Regarde bien les accents 👀");
     playError();
     state.erreursBloc++;
+    sauverPartie(state.blocActuel, state.enigmeActuelle);
     if (state.erreursBloc >= 3) revelerReponse();
     return;
   }
@@ -1705,11 +1757,12 @@ function succesBloc() {
   const gold = state.erreursBloc === 0;
   poserBloc(era, gold);
   direCompagnon(estBoss ? 'succes_boss' : 'succes', { excited: true });
-  setTimeout(() => { state.blocActuel++; prochainBloc(); }, 2400);
+  avancer(2400);
 }
 
 function erreurBloc() {
   state.erreursBloc++;
+  sauverPartie(state.blocActuel, state.enigmeActuelle);
   playError();
   if (state.erreursBloc === 1) {
     showFeedback('💪');
@@ -1751,7 +1804,14 @@ function revelerReponse() {
     if (input) { input.value = bonne; input.classList.add('success'); input.disabled = true; }
   }
   poserBloc(state.enigmeActuelle.era, false);
-  setTimeout(() => { state.blocActuel++; prochainBloc(); }, 3200);
+  avancer(3200);
+}
+
+/* Le bloc posé est sauvegardé tout de suite ; la suite s'affiche après l'animation. */
+function avancer(delai) {
+  const p = partie;
+  if (state.blocActuel + 1 < state.totalBlocs) sauverPartie(state.blocActuel + 1, null); else effacerPartie();
+  setTimeout(() => { if (p === partie) { state.blocActuel++; prochainBloc(); } }, delai);
 }
 
 function afficherIndice(texte) {
@@ -1822,6 +1882,8 @@ function melanger(arr) {
   }
   return a;
 }
+
+montrerReprise();
 </script>
 
 </body>
