@@ -1,17 +1,18 @@
-/* L'œil de la naturaliste : une carte vue 5 secondes, puis une fiche avec 7 erreurs à retrouver de mémoire.
+/* L'œil de la naturaliste : une carte vue 10 secondes, puis une fiche avec 7 erreurs à retrouver de mémoire.
  * Les cartes réussies reviennent les jours suivants, à résoudre sans les revoir.
  * Pas de score, pas de chrono pendant la recherche, aucune pénalité si l'on ne joue pas. */
 const CLE = 'naturaliste-memoire-v1';
 const NB_ERREURS = 7;
 const ESSAIS = 3; // essais à côté avant de devoir revoir la carte, pour éviter de toucher au hasard
-const DUREES = [5, 8, 12];
+const DUREES = [5, 10, 15]; // premier regard, au choix des parents
+const REVOIR = 5; // chaque fois que l'on revoit la carte ensuite
 const DELAIS = [1, 3, 7, 21, 60]; // jours avant le retour d'une carte, selon son niveau
 const JOUR = 86400000;
 const app = document.getElementById('app');
 
 /* ---------- Sauvegarde ---------- */
 /* parties : une partie en cours par carte au plus ; derniere : la carte jouée en dernier. */
-const vide = () => ({ cartes: {}, parties: {}, derniere: null, duree: 5, jour: { j: 0, n: 0 } });
+const vide = () => ({ cartes: {}, parties: {}, derniere: null, premier: 10, jour: { j: 0, n: 0 } });
 const trouverScene = id => SCENES.find(s => s.id === id);
 const entier = (v, min, max) => Number.isInteger(v) && v >= min && v <= max;
 let etat = vide();
@@ -25,7 +26,7 @@ function nettoyer(brut) {
       e.cartes[s.id] = { fois: c.fois, vu: c.vu, niveau: c.niveau, coups: c.coups, liste: Array.isArray(c.liste) ? c.liste.filter(n => entier(n, 0, s.erreurs.length - 1)) : [] };
     }
   });
-  if (DUREES.includes(brut.duree)) e.duree = brut.duree;
+  if (DUREES.includes(brut.premier)) e.premier = brut.premier;
   if (brut.jour && entier(brut.jour.j, 0, 9e6) && entier(brut.jour.n, 0, 1e6)) e.jour = { j: brut.jour.j, n: brut.jour.n };
   SCENES.forEach(s => {
     const p = brut.parties && brut.parties[s.id];
@@ -136,16 +137,16 @@ function accueil(ouvrirParents) {
   ecran(`
     <a class="bouton discret" href="index.html">← Tous les jeux</a>
     <h1>L'œil de la naturaliste</h1>
-    <p class="note">Regarde la carte ${etat.duree} secondes. Ensuite, retrouve les 7 erreurs de mémoire.</p>
+    <p class="note">Regarde la carte ${etat.premier} secondes. Ensuite, retrouve les 7 erreurs de mémoire.</p>
     ${p ? `<div class="reprise"><p><b>${trouverScene(p.scene).nom} t'attend.</b><br><span class="note">${p.trouvees.length ? `${p.trouvees.length} erreur${p.trouvees.length > 1 ? 's' : ''} sur 7 déjà trouvée${p.trouvees.length > 1 ? 's' : ''}.` : 'Tu viens de commencer.'}</span></p><button class="principal" data-a="reprendre">Reprendre ma carte</button></div>` : ''}
     ${dues.length ? `<h2>T'en souviens-tu encore ?</h2><div class="cartes">${dues.map(s => bouton(s, true)).join('')}</div>` : ''}
     <h2>${dues.length ? 'Les autres cartes' : 'Choisis une carte'}</h2>
     <div class="cartes">${autres.map(s => bouton(s, false)).join('')}</div>
     <details ${ouvrirParents ? 'open' : ''}>
       <summary>Pour les parents</summary>
-      <p><b>Temps pour regarder la carte</b></p>
-      <div class="rang">${DUREES.map(d => `<button data-a="duree" data-v="${d}" class="${d === etat.duree ? 'actif' : ''}" aria-pressed="${d === etat.duree}">${d} secondes</button>`).join('')}</div>
-      <p class="note">Retenir toute une carte en 5 secondes est très difficile, même pour un adulte. Il est normal de la revoir deux ou trois fois : c'est ce nombre de coups d'œil qui baisse avec l'habitude.</p>
+      <p><b>Durée du premier regard</b></p>
+      <div class="rang">${DUREES.map(d => `<button data-a="duree" data-v="${d}" class="${d === etat.premier ? 'actif' : ''}" aria-pressed="${d === etat.premier}">${d} secondes</button>`).join('')}</div>
+      <p class="note">Retenir toute une carte en si peu de temps est très difficile, même pour un adulte. Il est normal de la revoir deux ou trois fois, pendant ${REVOIR} secondes : c'est ce nombre de coups d'œil qui baisse avec l'habitude.</p>
       <p class="note">À chaque partie, le jeu pioche 7 erreurs parmi une vingtaine, de plus en plus subtiles. Une carte terminée revient le lendemain, puis après 3, 7, 21 et 60 jours si elle est bien retenue.</p>
       <p class="note">Après une partie, demandez-lui comment elle s'y est prise pour retenir. Mettre des mots sur sa méthode l'aide à s'en resservir pour une leçon ou une poésie.</p>
       <p class="note">La progression reste sur cet appareil.${sauvegardeOk ? '' : ' Attention : cet appareil refuse de l\'enregistrer.'}</p>
@@ -153,14 +154,14 @@ function accueil(ouvrirParents) {
     </details>`, {
     ouvrir: id => { if (!etat.parties[id]) return commencer(id, revient(etat.cartes[id])); etat.derniere = id; message = ''; sauver(); jouer(); },
     reprendre: () => { message = ''; jouer(); },
-    duree: d => { etat.duree = Number(d); sauver(); accueil(true); },
+    duree: d => { etat.premier = Number(d); sauver(); accueil(true); },
     effacer: demanderEffacer
   });
 }
 function demanderEffacer() {
   ecran(`<h1>Effacer la progression ?</h1><p>Toutes les cartes redeviendront « pas encore vues ». On ne peut pas revenir en arrière.</p>
     <div class="rang"><button class="principal" data-a="non">Garder</button><button data-a="oui">Tout effacer</button></div>`,
-  { non: () => accueil(true), oui: () => { etat = { ...vide(), duree: etat.duree }; sauver(); accueil(); } });
+  { non: () => accueil(true), oui: () => { etat = { ...vide(), premier: etat.premier }; sauver(); accueil(); } });
 }
 
 function commencer(id, souvenir = false) {
@@ -199,19 +200,19 @@ function preparer(p, s) {
   }
   const astuce = ASTUCES[(Object.values(etat.cartes).reduce((n, x) => n + x.fois, 0) + p.coups) % ASTUCES.length];
   plateau(dos(s, `<p><b>Une astuce pour retenir</b></p><p>${astuce}</p>`),
-    `<p class="message">Tu auras ${etat.duree} secondes. Ensuite, la carte se cache.</p><button class="principal" data-a="voir">Je suis prête</button>`, { voir: regarder });
+    `<p class="message">Tu auras ${p.coups ? REVOIR : etat.premier} secondes. Ensuite, la carte se cache.</p><button class="principal" data-a="voir">Je suis prête</button>`, { voir: regarder });
 }
 
 let regarde = false;
 function regarder() {
-  const p = partie(), s = trouverScene(p.scene);
+  const p = partie(), s = trouverScene(p.scene), duree = p.coups ? REVOIR : etat.premier;
   regarde = true;
   scrollTo(0, 0);
   plateau(image(dessinerScene(s), 'La carte à retenir'),
-    `<div class="temps"><i style="animation-duration:${etat.duree}s"></i></div><p class="message">Regarde bien.</p>`, { pause: () => { regarde = false; accueil(); } });
-  minuteur = setTimeout(() => { regarde = false; p.coups++; p.rates = 0; message = ''; passer('fermer'); }, etat.duree * 1000);
+    `<div class="temps"><i style="animation-duration:${duree}s"></i></div><p class="message">Regarde bien.</p>`, { pause: () => { regarde = false; accueil(); } });
+  minuteur = setTimeout(() => { regarde = false; p.coups++; p.rates = 0; message = ''; passer('fermer'); }, duree * 1000);
 }
-/* Si l'écran s'éteint ou si l'on change d'application pendant les 5 secondes, on recommence ce coup d'œil. */
+/* Si l'écran s'éteint ou si l'on change d'application pendant ce temps, on recommence ce coup d'œil. */
 document.addEventListener('visibilitychange', () => { if (document.hidden && regarde) { regarde = false; clearTimeout(minuteur); jouer(); } });
 
 function passer(phase) { partie().phase = phase; sauver(); jouer(); }
@@ -227,7 +228,7 @@ function chercher(neuve) {
   plateau(image(dessinerScene(s, p.liste) + p.trouvees.map(n => marque(n, false, n === neuve)).join(''), 'La fiche avec 7 erreurs'),
     `<div class="points" role="img" aria-label="${p.trouvees.length} erreurs trouvées sur 7">${p.liste.map((_, i) => `<i class="${i < p.trouvees.length ? 'oui' : ''}"></i>`).join('')}</div>
      <p class="message" aria-live="polite"><span>${texte}</span></p>
-     <button class="${hesite ? 'principal' : ''}" data-a="revoir">Revoir la carte ${etat.duree} secondes</button>
+     <button class="${hesite ? 'principal' : ''}" data-a="revoir">Revoir la carte ${p.coups ? REVOIR : etat.premier} secondes</button>
      <button class="discret" data-a="montrer">Montrer les erreurs qui restent</button>`,
     { revoir: regarder, montrer: () => finir() }, hesite ? 'fermee' : 'fiche');
   if (hesite) return;
