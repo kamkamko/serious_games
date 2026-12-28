@@ -1,5 +1,6 @@
 /* Le chemin du refuge : trois parties, de la grande multiplication à la grande division.
  * Une étape = une leçon d'un seul écran (`lecon`, avec un exemple facultatif) et une série de questions fabriquées par `serie()`.
+ * `mini` : le nombre de retenues qu'exige chaque multiplication de l'étape.
  * Une question est un petit objet de nombres, que l'on peut sauvegarder et reprendre tel quel. */
 const auHasard = (min, max) => min + Math.floor(Math.random() * (max - min + 1));
 const choisir = t => t[Math.floor(Math.random() * t.length)];
@@ -18,10 +19,10 @@ const nombre = (...chiffres) => Number(chiffres.join(''));
 /* ---------- Fabriques ---------- */
 const poseM = (fa, fb) => ({ t: 'posem', a: fa(), b: fb() });
 const poseD = (a, b, v = 0) => ({ t: 'posed', a, b, v });
-/* Une multiplication qui oblige à au moins `min` retenues. */
-function poseR(min, fa, fb) {
-  for (;;) { const q = poseM(fa, fb), B = [...String(q.b)]; if ([...String(q.a)].reduce((n, x) => n + B.filter(y => x * y > 9).length, 0) >= min) return q; }
-}
+/* Combien de produits de deux chiffres dépassent 9 : autant de retenues à gérer. */
+const retenues = q => [...String(q.a)].reduce((n, x) => n + [...String(q.b)].filter(y => x * y > 9).length, 0);
+function poseR(min, fa, fb) { for (;;) { const q = poseM(fa, fb); if (retenues(q) >= min) return q; } }
+const gros = (c, d, u) => () => nombre(auHasard(c, 9), auHasard(d, 9), auHasard(u, 9));
 const corse = () => nombre(auHasard(2, 9), auHasard(3, 9), auHasard(3, 9));
 const COMPTES = [['carotte', 'lapin'], ['poisson', 'chat'], ['graine', 'oiseau'], ['os', 'chien'], ['pomme', 'cheval'], ['noisette', 'ecureuil']];
 const partage = (max, m, g, avecReste) => {
@@ -47,34 +48,34 @@ const PARTIES = [
 const ETAPES = [
   /* ===== 1. Multiplications ===== */
   {
-    id: 'm1', partie: 'm', nom: 'Les premières retenues', animal: 'poule', prenom: 'Plumette', sous: '146 × 23', niveau: 'CM1',
-    lecon: { t: 'Un résultat dépasse 9 ? Écris les unités, et garde les dizaines en retenue. Pour la noter, touche une case de la rangée du haut.', exemple: { t: 'posem', a: 146, b: 23 } },
-    serie: () => differentes(6, i => poseR(2, () => nombre(auHasard(1, 4), auHasard(1, 6), auHasard(3, 9)), () => nombre(auHasard(1, 3), auHasard(i < 3 ? 2 : 4, i < 3 ? 4 : 7))))
+    id: 'm1', partie: 'm', nom: 'Avec des retenues', animal: 'poule', prenom: 'Plumette', sous: '478 × 37', niveau: 'CM1', mini: 4,
+    lecon: { t: 'Un résultat dépasse 9 ? Écris les unités, et garde les dizaines en retenue. Pour la noter, touche une case de la rangée du haut.', exemple: { t: 'posem', a: 478, b: 37 } },
+    serie: () => differentes(6, i => poseR(4, gros(2, 4, 6), () => nombre(auHasard(2, i < 3 ? 4 : 6), auHasard(7, 9))))
   },
   {
-    id: 'm2', partie: 'm', nom: 'De plus en plus de retenues', animal: 'mouton', prenom: 'Bouclette', sous: '368 × 47', niveau: 'CM1',
-    lecon: { t: 'On multiplie d\'abord, on ajoute la retenue ensuite. À chaque nouvelle ligne, les anciennes retenues ne servent plus.', exemple: { t: 'posem', a: 368, b: 47 } },
-    serie: () => differentes(6, i => poseR(3, () => nombre(auHasard(2, 6), auHasard(3, 8), auHasard(4, 9)), () => nombre(auHasard(2, i < 3 ? 4 : 6), auHasard(4, 8))))
+    id: 'm2', partie: 'm', nom: 'De plus en plus de retenues', animal: 'mouton', prenom: 'Bouclette', sous: '687 × 58', niveau: 'CM1', mini: 5,
+    lecon: { t: 'On multiplie d\'abord, on ajoute la retenue ensuite. À chaque nouvelle ligne, les anciennes retenues ne servent plus.', exemple: { t: 'posem', a: 687, b: 58 } },
+    serie: () => differentes(6, i => poseR(5, gros(3, 6, 6), () => nombre(auHasard(i < 3 ? 3 : 5, 8), auHasard(6, 9))))
   },
   {
-    id: 'm3', partie: 'm', nom: 'Des retenues partout', animal: 'cochon', prenom: 'Truffe', sous: '789 × 68', niveau: 'CM1',
+    id: 'm3', partie: 'm', nom: 'Des retenues partout', animal: 'cochon', prenom: 'Truffe', sous: '789 × 68', niveau: 'CM1', mini: 6,
     lecon: { t: 'Presque chaque calcul a sa retenue. Avance sans te presser, et relis chaque ligne avant de valider.', exemple: { t: 'posem', a: 789, b: 68 } },
-    serie: () => differentes(6, i => poseR(5, corse, () => nombre(auHasard(i < 3 ? 4 : 6, 9), auHasard(6, 9))))
+    serie: () => differentes(6, i => poseR(6, gros(6, 6, 7), () => nombre(auHasard(6, 9), auHasard(i < 3 ? 6 : 7, 9))))
   },
   {
-    id: 'm4', partie: 'm', nom: 'Les zéros malins', animal: 'vache', prenom: 'Marguerite', sous: '405 × 36, 270 × 40', niveau: 'CM1',
+    id: 'm4', partie: 'm', nom: 'Les zéros malins', animal: 'vache', prenom: 'Marguerite', sous: '405 × 36, 270 × 40', niveau: 'CM1', mini: 1,
     lecon: { t: 'Zéro fois un nombre, cela fait zéro. Mais la retenue, elle, est toujours là !', exemple: { t: 'posem', a: 405, b: 36 } },
-    serie: () => differentes(6, i => poseM(() => i % 2 ? nombre(auHasard(2, 9), auHasard(2, 9), 0) : nombre(auHasard(2, 9), 0, auHasard(3, 9)), () => i === 1 || i === 4 ? auHasard(2, 9) * 10 : nombre(auHasard(2, 9), auHasard(3, 9))))
+    serie: () => differentes(6, i => poseR(1, () => i % 2 ? nombre(auHasard(2, 9), auHasard(2, 9), 0) : nombre(auHasard(2, 9), 0, auHasard(3, 9)), () => i === 1 || i === 4 ? auHasard(2, 9) * 10 : nombre(auHasard(2, 9), auHasard(3, 9))))
   },
   {
-    id: 'm5', partie: 'm', nom: 'Les milliers', animal: 'cheval', prenom: 'Tonnerre', sous: '4 chiffres × 2 chiffres', niveau: 'CM2',
+    id: 'm5', partie: 'm', nom: 'Les milliers', animal: 'cheval', prenom: 'Tonnerre', sous: '4 chiffres × 2 chiffres', niveau: 'CM2', mini: 4,
     lecon: { t: 'Un chiffre de plus en haut, et la même méthode.', exemple: { t: 'posem', a: 1352, b: 24 } },
-    serie: () => differentes(5, i => poseM(() => auHasard(1123, i < 2 ? 4999 : 9876), () => nombre(auHasard(2, 9), auHasard(2, 9))))
+    serie: () => differentes(5, i => poseR(4, () => auHasard(1123, i < 2 ? 4999 : 9876), () => nombre(auHasard(2, 9), auHasard(2, 9))))
   },
   {
-    id: 'm6', partie: 'm', nom: 'Trois lignes', animal: 'cerf', prenom: 'Grand-Bois', sous: 'jusqu\'à 4 chiffres × 3 chiffres', niveau: 'CM2',
+    id: 'm6', partie: 'm', nom: 'Trois lignes', animal: 'cerf', prenom: 'Grand-Bois', sous: 'jusqu\'à 4 chiffres × 3 chiffres', niveau: 'CM2', mini: 4,
     lecon: { t: 'Trois chiffres en bas, donc trois lignes. À toi de bien les placer.', exemple: { t: 'posem', a: 324, b: 215 } },
-    serie: () => differentes(4, i => poseM(() => i < 2 ? corse() : auHasard(1234, 6789), () => i % 2 ? nombre(auHasard(2, 7), 0, auHasard(2, 9)) : nombre(auHasard(1, 6), auHasard(2, 9), auHasard(2, 9))))
+    serie: () => differentes(4, i => poseR(4, () => i < 2 ? corse() : auHasard(1234, 6789), () => i % 2 ? nombre(auHasard(2, 7), 0, auHasard(2, 9)) : nombre(auHasard(1, 6), auHasard(2, 9), auHasard(2, 9))))
   },
 
   /* ===== 2. Découpage ===== */

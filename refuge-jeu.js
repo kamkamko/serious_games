@@ -33,6 +33,9 @@ function nettoyer(brut) {
   for (const c in brut.series || {}) {
     const s = brut.series[c];
     if (!cleValide(c) || !s || !Array.isArray(s.file) || !s.file.length || s.file.length > 60 || !s.file.every(questionValide) || !ent(s.i, 0, s.file.length - 1)) continue;
+    // Une série commencée avec des nombres devenus trop faciles est abandonnée : l'étape en refera une.
+    const mini = (etapeDe(c) || {}).mini;
+    if (mini && s.file.some(q => q.t === 'posem' && !q.e && retenues(q) < mini)) continue;
     e.series[c] = { file: s.file, i: s.i, lecon: s.lecon === true, notes: Array.isArray(s.notes) ? s.notes.filter(n => ent(n, 1, 3)).slice(0, 60) : [], ecrit: ecritValide(s.ecrit), virgule: ent(s.virgule, 0, 12) ? s.virgule : 0, err: ent(s.err, 0, 9) ? s.err : 0 };
   }
   if (typeof brut.derniere === 'string' && Object.hasOwn(e.series, brut.derniere)) e.derniere = brut.derniere;

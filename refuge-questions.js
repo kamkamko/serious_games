@@ -138,7 +138,7 @@ const MARQUES = [{ 4: 12, 5: 20, 6: 12, 8: 16, 10: 20 }, { 4: 8, 6: 6, 8: 8, 9: 
 /* ---------- Une question sauvegardée est-elle utilisable ? ---------- */
 const ent = (v, min, max) => Number.isInteger(v) && v >= min && v <= max;
 const CONTROLES = {
-  posem: q => ent(q.a, 100, 99999) && ent(q.b, 10, 999), posed: q => ent(q.b, 2, 99) && ent(q.a, Math.max(10, q.b), 99999) && ent(q.v, 0, 1),
+  posem: q => ent(q.a, 100, 99999) && ent(q.b, 10, 999) && retenues(q) > 0, posed: q => ent(q.b, 2, 99) && ent(q.a, Math.max(10, q.b), 99999) && ent(q.v, 0, 1),
   couper: q => ent(q.s, 0, 1) && !!MARQUES[q.s][q.n] && ent(q.k, 1, q.n - 1), lire: figureValide, manque: figureValide, refaire: q => ent(q.n, 3, 10) && q.n !== 7,
   part: q => ent(q.n, 2, 10) && ent(q.a, q.n, 999) && q.a % q.n === 0 && ent(q.k, 1, q.n - 1), entier: q => ent(q.n, 2, 10) && ent(q.p, 1, 99),
   partage: q => ent(q.b, 2, 9) && ent(q.a, q.b, 60) && ent(q.o, 0, COMPTES.length - 1) && ent(q.m, 0, 1) && ent(q.g, 0, 1) && ent(q.r, 0, 1),
