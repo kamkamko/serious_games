@@ -17,7 +17,7 @@ const chapitre = id => CHAPITRES.find(c => c.id === id);
 function nettoyer(b) {
   const e = vide();
   if (!b || typeof b !== 'object') return e;
-  if (b.moi && NOM_VALIDE.test(b.moi.nom)) e.moi = { nom: b.moi.nom, peau: ent(b.moi.peau, 0, 3) ? b.moi.peau : 1, cheveux: ent(b.moi.cheveux, 0, 3) ? b.moi.cheveux : 1, coiffe: ent(b.moi.coiffe, 0, 3) ? b.moi.coiffe : 0 };
+  if (b.moi && NOM_VALIDE.test(b.moi.nom)) e.moi = { nom: b.moi.nom, peau: ent(b.moi.peau, 0, 3) ? b.moi.peau : 0, cheveux: ent(b.moi.cheveux, 0, 3) ? b.moi.cheveux : 1, coiffe: ent(b.moi.coiffe, 0, 3) ? b.moi.coiffe : 0 };
   if (b.chien && NOM_VALIDE.test(b.chien.nom) && Object.hasOwn(ROBES, b.chien.robe)) e.chien = { nom: b.chien.nom, robe: b.chien.robe };
   if (ent(b.pts, 0, 1e6)) e.pts = b.pts;
   if (Array.isArray(b.perles)) e.perles = b.perles.filter(p => typeof p === 'string' && Object.hasOwn(PERLES, p)).slice(0, 200);
@@ -93,7 +93,7 @@ function prologue() {
   afficher('recit', dessin(decor('fouille', placer(GENS.ines(), 300, 170, .86) + placer(DESSINS.feuille({ c: '#9dbb78' }), 40, 176, .3))), h('div', { class: 'pages' }, h('h1', {}, 'La soigneuse des siècles'), p.map(t => h('p', {}, t)), h('button', { class: 'principal', clic: () => creer() }, 'Ouvrir les yeux')));
 }
 function creer(retour) {
-  const m = { ...(etat.moi || { nom: '', peau: 1, cheveux: 1, coiffe: 1 }) }, zone = h('div', { class: 'apercu' }), message = zoneMessage();
+  const m = { ...(etat.moi || { nom: '', peau: 0, cheveux: 1, coiffe: 1 }) }, zone = h('div', { class: 'apercu' }), message = zoneMessage();
   const champ = h('input', { type: 'text', maxlength: '14', autocomplete: 'off', autocapitalize: 'words', spellcheck: 'false', id: 'nom', placeholder: 'Son prénom' }); champ.value = m.nom;
   const maj = () => { zone.replaceChildren(dessin(portrait({ peau: PEAUX[m.peau], cheveux: CHEVEUX[m.cheveux], coiffe: m.coiffe, perles: etat.perles.length ? etat.perles : ['dent'] }))); rangs.forEach(([c, bs]) => bs.forEach((b, i) => { b.classList.toggle('pris', m[c] === i); b.setAttribute('aria-pressed', String(m[c] === i)); })); };
   const pastilles = (c, l, coul) => [c, l.map((t, i) => h('button', { type: 'button', class: coul ? 'pastille' : 'choix-coiffe', 'aria-label': `${t}`, style: coul ? `background:${coul[i]}` : null, clic: () => { m[c] = i; maj(); } }, coul ? null : t))];

@@ -1,7 +1,7 @@
 /* Dessins de « La soigneuse des siècles » (SVG). Mêmes règles que memoire-dessins.js, dont ce fichier reprend les outils
  * (rond, ovale, forme, trait, rect, fois) et les animaux : chaque dessin est centré sur (0, 0) et reçoit ses options dans « o ». */
 const placer = (code, x, y, t = 1, miroir = false, plus = '') => `<g transform="translate(${x} ${y}) scale(${miroir ? -t : t} ${t})" ${plus}>${code}</g>`;
-const PEAUX = ['#f1cba8', '#d9a06f', '#a86b43', '#6f4329'];
+const PEAUX = ['#f8d9c1', '#d9a06f', '#a86b43', '#6f4329'];
 const CHEVEUX = ['#2f2320', '#6b3f22', '#b5562c', '#d9a94e'];
 const ROBES = { sable: '#d3a566', cendre: '#8d8f93', nuit: '#4a4340', neige: '#f3ece0' };
 const PERLES = {
