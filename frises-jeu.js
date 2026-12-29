@@ -9,7 +9,15 @@
   /* ---------- Sauvegarde ---------- */
   const vide = () => ({ v: 1, la: { france: -52, monde: -3000 }, vues: { france: [], monde: [] }, su: { france: {}, monde: {} }, defis: {} });
   let etat = vide();
-  try { const l = JSON.parse(localStorage.getItem(CLE)); if (l && l.v === 1) etat = { ...vide(), ...l }; } catch (e) { /* on repart de zéro */ }
+  try { const l = JSON.parse(localStorage.getItem(CLE)); if (l && l.v === 1) {
+    const objet = o => o && typeof o === 'object' && !Array.isArray(o) ? o : {}, connu = (n, an) => FRISES[n].etapes.some(e => e.an === +an);
+    Object.keys(FRISES).forEach(n => {
+      if (connu(n, objet(l.la)[n])) etat.la[n] = l.la[n];
+      if (Array.isArray(objet(l.vues)[n])) etat.vues[n] = l.vues[n].filter(an => connu(n, an));
+      const su = objet(objet(l.su)[n]); Object.keys(su).forEach(an => { if (connu(n, an) && su[an] && su[an].s > 0 && su[an].d > 0) etat.su[n][an] = su[an]; });
+      const d = objet(l.defis)[n]; if (d && Array.isArray(d.l) && d.l.length && d.l.every(q => q && connu(n, q.an)) && d.i >= 0 && d.notes) etat.defis[n] = d;
+    });
+  } } catch (e) { /* on repart de zéro */ }
   /* Ouverte depuis « La soigneuse des siècles » (siecles-frises.js) : la flèche y ramène, et la frise peut s'ouvrir à une date. */
   const appel = /^#aventure-(france|monde)(?:-(-?\d{1,4}))?$/.exec(location.hash), dansJeu = !!appel && window.parent !== window;
   const sortir = () => { if (dansJeu) window.parent.postMessage('frises:fermer', '*'); else accueil(); };
