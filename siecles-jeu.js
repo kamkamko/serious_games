@@ -7,7 +7,7 @@ const VEILLEE = 6; // savoirs revus par veillée, au plus
 const app = document.getElementById('app');
 
 /* ---------- Sauvegarde ---------- */
-const vide = () => ({ moi: null, chien: { nom: 'Brume', robe: 'sable' }, pts: 0, perles: [], chap: {}, finis: {}, savoirs: {}, veillee: null, fresque: [], ouvert: false, soins: {}, tresors: {}, souvenirs: {}, frises: 0, muet: false });
+const vide = () => ({ moi: null, chien: { nom: 'Brume', robe: 'sable' }, pts: 0, perles: [], chap: {}, finis: {}, savoirs: {}, veillee: null, fresque: [], ouvert: false, soins: {}, tresors: {}, souvenirs: {}, frises: 0, muet: false, refuge: Refuge.neuf() });
 let etat = vide(), sauvegardeOk = true;
 const ent = (n, a, b) => Number.isInteger(n) && n >= a && n <= b;
 const NOM_VALIDE = /^[\p{L}][\p{L}' -]{0,13}$/u;
@@ -36,6 +36,7 @@ function nettoyer(b) {
   Object.keys(PATIENTS).forEach(id => { if (b.soins && b.soins[id] === 1) e.soins[id] = 1; });
   TRESORS.forEach(a => { if (b.tresors && b.tresors[a.id] === 1) e.tresors[a.id] = 1; });
   if (b.souvenirs && typeof b.souvenirs === 'object') Object.keys(b.souvenirs).filter(k => /^[a-z]{1,12}$/.test(k)).slice(0, 40).forEach(k => { if (/^[a-z]{1,12}$/.test(b.souvenirs[k])) e.souvenirs[k] = b.souvenirs[k]; });
+  e.refuge = Refuge.nettoyer(b.refuge, e);
   return e;
 }
 const serieValide = s => Array.isArray(s.file) && s.file.length > 0 && s.file.length < 60 && s.file.every(x => x && typeof x === 'object') && ent(s.i, 0, s.file.length - 1);
@@ -147,7 +148,27 @@ EPREUVES.chien = (q, ctx) => {
 };
 EPREUVES.recit = (q, ctx) => ({ haut: h('div', { class: 'pages' }, q.p.map(t => h('p', {}, noms(t)))), bas: h('button', { type: 'button', class: 'principal', clic: () => ctx.fini(null) }, 'Continuer'), touche: k => k === 'Enter' && (ctx.fini(null), true) });
 
-/* ---------- Le campement : la carte des chapitres ---------- */
+/* ---------- L'écran d'ouverture : un seul jeu, on reprend là où l'on en était ---------- */
+function ecranTitre() {
+  const r = etat.refuge, c = chapitre(r.lieu), chap = c && etat.chap[c.id], P = r.cours && HABITANTS[r.cours], soir = r.lieu === 'veillee' && etat.veillee;
+  const bouton = (t, sous, clic, classe = 'principal') => h('button', { type: 'button', class: classe, clic }, h('b', {}, t), sous && h('small', {}, sous));
+  const suite = !etat.moi ? bouton('Commencer', 'Ton premier voyage t\'attend', prologue)
+    : P ? bouton('Continuer', P.quoi, () => { Monde.entrer('refuge'); Refuge.ouvrir(r.cours, 'suite'); })
+      : chap ? bouton('Continuer', `${c.titre} · ${ouEnEst(c.id)}`, () => etape(c.id))
+        : soir ? bouton('Continuer', 'La veillée au coin du feu', veillee) : bouton('Continuer', 'Au refuge', accueil);
+  // En largeur, la maison à gauche et les boutons à droite ; en hauteur, tout au milieu.
+  const L = MONDES.refuge.l, large = window.innerWidth > window.innerHeight * 1.1, W = Math.round(690 * window.innerWidth / window.innerHeight), vue = `<svg class="paysage" aria-hidden="true" viewBox="${large ? `${Math.round(980 - W * .3)} -40 ${W} 690` : '640 -34 720 920'}" preserveAspectRatio="xMidYMax slice" stroke="${ENCRE}" stroke-width="3.4" stroke-linejoin="round" stroke-linecap="round">${DecorRefuge.loin(L)}${DecorRefuge.mi(L)}${DecorRefuge.sol(L)}${etat.moi ? placer(moi(MONDES.refuge.habit), 960, 520, .74) : placer(GENS.ines(), 960, 516, .74)}${MONDES.refuge.chien() ? placer(DESSINS.chienDebout({ c: ROBES[etat.chien.robe], langue: 1 }), 1062, 552, .56) : ''}</svg>`;
+  afficher('ouverture', dessin(vue), h('div', { class: 'enseigne' }, h('h1', {}, 'La soigneuse des siècles'), h('p', {}, etat.moi ? `${etat.moi.nom}, niveau ${niveau()}. ${titre(niveau())}.` : 'Soigne les animaux, voyage dans le temps, et rallume la perle.')),
+    h('div', { class: 'portes' }, !sauvegardeOk && h('p', { class: 'carte' }, 'Attention : ce navigateur n\'enregistre pas la partie. Essaie sans la navigation privée.'), suite, etat.moi && (P || chap || soir) && bouton('Aller au refuge', '', () => { r.cours = null; sauver(); accueil(); }, 'second'),
+      h('div', { class: 'petites' }, Parties.bouton('discret'), h('button', { type: 'button', class: 'discret', clic: parents }, 'Pour les parents'))));
+}
+/* Chez soi : le refuge. Tout le reste du jeu y revient. */
+function accueil() {
+  if (!etat.moi) { ecranTitre(); return; }
+  Frises.recolter(); Monde.entrer('refuge');
+}
+
+/* ---------- La carte des voyages : ce que montre la perle ---------- */
 const cheminCarte = P => `M${P.map(([x, y], i) => i ? `C${P[i - 1][0] + (i % 2 ? 90 : -90)} ${P[i - 1][1] - 10} ${x + (i % 2 ? -90 : 90)} ${y + 10} ${x} ${y}` : `${x} ${y}`).join('')}`;
 function fondCarte() {
   const chemin = cheminCarte(EPOQUES[0].places);
@@ -157,33 +178,35 @@ function fondCarte() {
 <path d="${chemin}" fill="none" stroke="#fff8e6" stroke-width="6" stroke-dasharray="1 13"/>
 ${placer(DESSINS.hutte(), 196, 62, .26)}${placer(DESSINS.arbre({ c: '#6c9a55' }), 48, 40, .24)}${placer(DESSINS.arbre({ c: '#7aa65c' }), 80, 56, .2)}${bouleau(36, 232, .42)}${bouleau(196, 216, .36)}${placer(DESSINS.renne({}), 34, 384, .22)}${placer(DESSINS.renne({}), 206, 446, .2)}${placer(DESSINS.mammouth({}), 368, 452, .22)}${placer(DESSINS.caillou({}), 26, 520, .3)}${bouleau(372, 588, .44)}${placer(DESSINS.lagopede(), 196, 176, .22)}</svg>`;
 }
-const ouvertChap = i => etat.ouvert || i === 0 || !!etat.finis[CHAPITRES[i - 1].id] || !!etat.finis[CHAPITRES[i].id];
+/* Un nouveau chapitre s'ouvre quand le précédent est fini et que la perle a sa lumière (Refuge). */
+const ouvertChap = i => etat.ouvert || i === 0 || !!etat.finis[CHAPITRES[i].id] || !!etat.chap[CHAPITRES[i].id] || !!etat.finis[CHAPITRES[i - 1].id] && Refuge.prete();
 let epoqueVue = null; // l'époque que l'on regarde sur la carte, si ce n'est pas celle du chapitre en cours
-function accueil() {
+function carteVoyages() {
   if (!etat.moi) { prologue(); return; }
   Frises.recolter();
-  if (etat.perles.length < niveau() - 1) { choisirPerle(accueil); return; }
+  if (etat.perles.length < niveau() - 1) { choisirPerle(carteVoyages); return; }
   const n = niveau(), dansNiveau = etat.pts % PAS_NIVEAU, suivant = CHAPITRES.find(c => etat.chap[c.id]) || CHAPITRES.find(c => !etat.finis[c.id]), E = epoqueVue || epoqueDe(suivant || CHAPITRES[CHAPITRES.length - 1]), places = E.places, chaps = E.chapitres.map(chapitre), i = suivant ? rangDe(suivant) : 0, ici = suivant && epoqueDe(suivant) === E, s = suivant && etat.chap[suivant.id], d = dus().length;
   const collier = etat.perles.length ? h('div', { class: 'collier', role: 'img', 'aria-label': `Collier de ${pluriel(etat.perles.length, 'perle', 'perles')}` }, etat.perles.slice(-12).map(p => dessin(perle(p)))) : null;
   const actions = [];
-  if (suivant) actions.push(h('button', { class: 'principal', clic: () => jouer(suivant.id) }, h('b', {}, s ? 'Reprendre l\'histoire' : i ? 'Chapitre suivant' : suivant === CHAPITRES[0] ? 'Commencer l\'histoire' : `Partir en voyage : ${epoqueDe(suivant).nom}`), h('small', {}, `${i + 1}. ${suivant.titre}${s ? ` · ${ouEnEst(suivant.id)}` : ''}`)));
+  if (suivant && !Refuge.enRoute()) actions.push(h('p', { class: 'carte' }, `Prochain voyage : « ${noms(suivant.titre)} ». La perle est encore pâle. Aide les gens du refuge, et elle retrouvera sa lumière.`));
+  else if (suivant) actions.push(h('button', { class: 'principal', clic: () => jouer(suivant.id) }, h('b', {}, s ? 'Reprendre l\'histoire' : i ? 'Chapitre suivant' : suivant === CHAPITRES[0] ? 'Commencer l\'histoire' : `Partir en voyage : ${epoqueDe(suivant).nom}`), h('small', {}, `${i + 1}. ${suivant.titre}${s ? ` · ${ouEnEst(suivant.id)}` : ''}`)));
   if (etat.veillee || d) actions.push(h('button', { class: suivant ? 'second' : 'principal', clic: veillee }, h('b', {}, etat.veillee ? 'Reprendre la veillée' : 'La veillée au coin du feu'), h('small', {}, etat.veillee ? 'Le feu t\'attend' : `${pluriel(Math.min(d, VEILLEE), 'savoir à raconter', 'savoirs à raconter')} avant de l'oublier`)));
   const carte = h('div', { class: 'vallee' }, dessin(E.fond()), chaps.map((c, k) => {
     const [x, y] = places[k], ouvert = ouvertChap(CHAPITRES.indexOf(c)), fait = !!etat.finis[c.id];
     return h('button', { class: `lieu${ouvert ? '' : ' ferme'}${fait ? ' fait' : ''}${c === suivant ? ' ici' : ''}`, style: `left:${x / 4}%;top:${y / 6.4}%`, 'aria-label': `Chapitre ${k + 1}, ${c.titre}${fait ? ', terminé' : ouvert ? '' : ', pas encore ouvert'}`, 'aria-disabled': ouvert ? null : 'true', clic: () => { if (ouvert) ouvrir(c); } }, h('span', { class: 'rond' }, dessin(vignette(c.image, c.image === 'chiotCouche' ? { c: ROBES[etat.chien.robe] } : {}))), h('span', { class: 'nom' }, `${k + 1}. ${c.titre}`));
   }), ici && h('div', { class: 'pion', style: `left:${(places[i][0] + (places[i][0] > 200 ? -62 : 62)) / 4}%;top:${(places[i][1] - 12) / 6.4}%` }, monPortrait()));
-  afficher('accueil', h('div', { class: 'barre' }, h('a', { class: 'bouton discret', href: 'index.html' }, '← Tous les jeux'), h('button', { class: 'discret', clic: parents }, 'Pour les parents')),
+  afficher('accueil', h('div', { class: 'barre' }, h('button', { clic: accueil }, '← Revenir au refuge')),
     !sauvegardeOk && h('p', { class: 'carte' }, 'Attention : ce navigateur n\'enregistre pas la partie. Essaie sans la navigation privée.'),
-    h('div', { class: 'heros' }, h('button', { class: 'moi', 'aria-label': 'Changer ton personnage', clic: () => creer(accueil) }, monPortrait()), h('div', {}, h('h1', {}, etat.moi.nom), h('p', {}, h('b', {}, `Niveau ${n}`), ` · ${titre(n)}`), h('div', { class: 'fil', role: 'img', 'aria-label': `${dansNiveau} points sur ${PAS_NIVEAU} vers le niveau suivant` }, h('i', { style: `width:${100 * dansNiveau / PAS_NIVEAU}%` })), collier)),
+    h('div', { class: 'heros' }, h('button', { class: 'moi', 'aria-label': 'Changer ton personnage', clic: () => creer(carteVoyages) }, monPortrait()), h('div', {}, h('h1', {}, etat.moi.nom), h('p', {}, h('b', {}, `Niveau ${n}`), ` · ${titre(n)}`), h('div', { class: 'fil', role: 'img', 'aria-label': `${dansNiveau} points sur ${PAS_NIVEAU} vers le niveau suivant` }, h('i', { style: `width:${100 * dansNiveau / PAS_NIVEAU}%` })), collier)),
     Frises.merci(),
     h('div', { class: 'actions' }, actions, !suivant && h('p', { class: 'carte' }, 'Tu as terminé tous les voyages. Les veillées continuent, et chaque chapitre peut se rejouer avec d\'autres nombres.')),
-    h('div', { class: 'epoques' }, EPOQUES.filter(e => e.chapitres).map(e => h('button', { class: e === E ? 'pris' : '', 'aria-pressed': String(e === E), clic: () => { const y = window.scrollY; epoqueVue = e; accueil(); window.scrollTo(0, y); } }, e.titre))), carte, Frises.bouton(E, revenir),
+    h('div', { class: 'epoques' }, EPOQUES.filter(e => e.chapitres).map(e => h('button', { class: e === E ? 'pris' : '', 'aria-pressed': String(e === E), clic: () => { const y = window.scrollY; epoqueVue = e; carteVoyages(); window.scrollTo(0, y); } }, e.titre))), carte, Frises.bouton(E, revenir),
     h('h2', {}, E.memoire.titre), h('p', { class: 'note' }, chaps.some(c => c.savoirs.some(x => etat.savoirs[x])) ? `${E.memoire.texte} Touche une image, et essaie de te souvenir avant de lire.` : 'Chaque savoir que tu gagnes viendra se poser ici.'), murDeMemoire(E),
     Object.keys(etat.soins).length > 0 && pagesPatients(),
     h('h2', {}, 'Le voyage dans le temps'), h('p', { class: 'note' }, 'Fais glisser les siècles, et regarde la carte changer.'), Frises.deux(revenir), h('ol', { class: 'frise' }, EPOQUES.map(e => h('li', { class: e.chapitres ? 'la' : '' }, h('b', {}, e.nom), h('span', { class: 'classe' }, e.classe), h('p', {}, e.chapitres ? e.sous : `${e.sous}. Bientôt.`)))));
 }
 /* Après une frise : la même époque, avec les points gagnés. */
-const revenir = () => accueil();
+const revenir = () => carteVoyages();
 /* Le palais mental du jeu : une place fixe pour chaque savoir. */
 function murDeMemoire(E) {
   const fiche = h('div', { class: 'decouverte', hidden: '' }), sus = E.chapitres.flatMap(id => chapitre(id).savoirs);
@@ -195,7 +218,7 @@ function murDeMemoire(E) {
 }
 function ouvrir(c) {
   if (etat.chap[c.id] || !etat.finis[c.id]) { jouer(c.id); return; }
-  afficher('', h('div', { class: 'barre' }, h('button', { clic: accueil }, '← Carte')), h('div', { class: 'fiche-chapitre' }, dessin(vignette(c.image)), h('div', {}, h('h1', {}, c.titre), h('p', { class: 'note' }, `${c.date}. ${c.lieu}.`))), savants(c),
+  afficher('', h('div', { class: 'barre' }, h('button', { clic: carteVoyages }, '← Carte')), h('div', { class: 'fiche-chapitre' }, dessin(vignette(c.image)), h('div', {}, h('h1', {}, c.titre), h('p', { class: 'note' }, `${c.date}. ${c.lieu}.`))), savants(c),
     h('div', { class: 'actions' }, h('button', { class: 'principal', clic: () => jouer(c.id) }, 'Revivre ce chapitre, avec d\'autres nombres')));
 }
 const savants = c => h('div', { class: 'carte' }, h('p', {}, h('b', {}, 'Ce que l\'on sait. '), c.sait[0]), h('p', {}, h('b', {}, 'Avec prudence. '), c.sait[1]));
@@ -208,8 +231,8 @@ function fileDuSoir(id) {
   return [...[...c.savoirs, ...anciens].map(s => ({ s })), { n: 'fin', v: etat.finis[id] || 0 }];
 }
 const ouEnEst = id => { const s = etat.chap[id], l = MONDES[id].quetes; return s.file ? 'la veillée' : `${l.filter(q => s.q[q.id] === 1).length} quêtes sur ${l.length}`; };
-function veillee() { if (!etat.veillee) { const l = dus().slice(0, VEILLEE); if (!l.length) { accueil(); return; } etat.veillee = { file: l.map(s => ({ s })), i: 0, memo: {}, notes: [] }; sauver(); } etape(null); }
-function jouer(id) { if (!etat.chap[id]) { etat.chap[id] = nouveauChapitre(id); sauver(); } etape(id); }
+function veillee() { etat.refuge.lieu = 'veillee'; if (!etat.veillee) { const l = dus().slice(0, VEILLEE); if (!l.length) { accueil(); return; } etat.veillee = { file: l.map(s => ({ s })), i: 0, memo: {}, notes: [] }; sauver(); } etape(null); }
+function jouer(id) { if (!etat.chap[id]) { if (!etat.finis[id]) Refuge.partir(); etat.chap[id] = nouveauChapitre(id); etat.refuge.lieu = id; sauver(); } etape(id); }
 
 /* Une étape de veillée. Tant que le chapitre se passe dehors, c'est le monde qui s'ouvre. */
 function etape(id) {
@@ -217,11 +240,12 @@ function etape(id) {
   if (!s) { accueil(); return; }
   if (!s.file) { Monde.entrer(id); return; }
   if (etat.perles.length < niveau() - 1) { choisirPerle(() => etape(id)); return; }
+  if (id) etat.refuge.lieu = id;
   let fin = false;
   epreuve({
     c, x: s.file[s.i], memo: s.memo, part: [s.i, s.file.length], quitter: () => quitter(id), serie: s,
     // On avance tout de suite dans la sauvegarde : fermer la page ici ne refait pas l'épreuve.
-    fait: () => { fin = s.i + 1 >= s.file.length; if (!fin) { s.i++; s.memo = {}; } else if (id) { etat.finis[id] = (etat.finis[id] || 0) + 1; delete etat.chap[id]; } else etat.veillee = null; },
+    fait: () => { fin = s.i + 1 >= s.file.length; if (!fin) { s.i++; s.memo = {}; } else if (id) { etat.finis[id] = (etat.finis[id] || 0) + 1; delete etat.chap[id]; etat.refuge.retour = id; etat.refuge.lieu = 'refuge'; } else { etat.veillee = null; etat.refuge.lieu = 'refuge'; } },
     suite: () => { if (fin) (id ? halte(c, s.notes) : finVeillee(s.notes)); else etape(id); }
   });
 }
@@ -249,6 +273,7 @@ function epreuve({ c, x, memo, part, retour = 'Quitter', quitter: sortir, serie,
     const avant = niveau(), revient = !!monde && note === 1 && !PAS_DE_REPRISE.includes(q.t);
     if (note !== null) { etat.pts += x.r && note ? 1 : note === 0 ? 1 : note; if (note) garde.notes.push(note); }
     if (x.s) noter(x.s, note);
+    if (x.s && !c) Refuge.lumiere('savoirs', [0, .2, .35, .5][note], false); // raconter au coin du feu réchauffe aussi la perle
     // Une épreuve ratée revient une fois, avec d'autres nombres, au début de la veillée.
     if (revient) monde.reprises.push({ n: x.n, v: ctx.v + 1, r: 1 });
     fait && fait(); sauver();
@@ -267,7 +292,7 @@ function quitter(id) {
   const s = id ? etat.chap[id] : etat.veillee;
   if (!s) { accueil(); return; }
   afficher('', h('h1', {}, 'Faire une pause ?'), h('p', { class: 'note' }, id ? `${chapitre(id).titre} · ${ouEnEst(id)}` : `La veillée · étape ${s.i + 1} sur ${s.file.length}`),
-    h('div', { class: 'actions' }, h('button', { class: 'principal', clic: () => etape(id) }, 'Continuer à jouer'), h('button', { clic: accueil }, 'Quitter et garder ma partie'), h('button', { clic: () => { if (id) delete etat.chap[id]; else etat.veillee = null; sauver(); accueil(); } }, id ? 'Quitter et recommencer ce chapitre plus tard' : 'Arrêter cette veillée')),
+    h('div', { class: 'actions' }, h('button', { class: 'principal', clic: () => etape(id) }, 'Continuer à jouer'), h('button', { clic: accueil }, 'Rentrer au refuge'), h('button', { clic: () => { if (id) { delete etat.chap[id]; if (!etat.finis[id]) Refuge.partir(1); } else etat.veillee = null; sauver(); accueil(); } }, id ? 'Quitter et recommencer ce chapitre plus tard' : 'Arrêter cette veillée')),
     h('p', { class: 'note' }, 'Recommencer un chapitre ne retire ni niveau, ni perle, ni peinture.'));
 }
 /* Chaque niveau offre une perle, au choix. */
@@ -283,23 +308,15 @@ function halte(c, notes) {
   afficher('halte', h('p', { class: 'note' }, `Chapitre ${i + 1} terminé`), h('h1', {}, dernier ? E.fin : 'La halte'), h('p', {}, bilanNotes(notes)),
     h('div', { class: `gagnes ${E.memoire.classe}` }, c.savoirs.map(s => dessin(vignette(SAVOIRS[s][3])))), h('p', { class: 'note' }, `${pluriel(c.savoirs.length, E.memoire.une, E.memoire.des)} ${E.memoire.ou}.`),
     savants(c), h('div', { class: 'carte dehors' }, h('p', {}, h('b', {}, 'Et sans écran ? '), c.dehors)),
-    dernier && Frises.bouton(E), h('button', { class: 'principal', clic: accueil }, 'Revenir à la carte'), h('p', { class: 'note' }, dernier ? E.apres : 'C\'est un bon moment pour s\'arrêter. Tout est gardé.'));
+    dernier && Frises.bouton(E), h('button', { class: 'principal', clic: accueil }, 'Rentrer au refuge'), h('p', { class: 'note' }, dernier ? E.apres : 'C\'est un bon moment pour s\'arrêter. Tout est gardé.'));
 }
 function finVeillee(notes) {
   if (etat.perles.length < niveau() - 1) { choisirPerle(() => finVeillee(notes)); return; }
-  afficher('halte', h('h1', {}, 'Le feu baisse'), dessin(vignette('feu')), h('p', {}, bilanNotes(notes)), h('p', { class: 'note' }, 'Ce que tu sais bien reviendra dans longtemps. Ce que tu as oublié reviendra très bientôt.'), h('button', { class: 'principal', clic: accueil }, 'Revenir à la carte'));
+  afficher('halte', h('h1', {}, 'Le feu baisse'), dessin(vignette('feu')), h('p', {}, bilanNotes(notes)), h('p', { class: 'note' }, 'Ce que tu sais bien reviendra dans longtemps. Ce que tu as oublié reviendra très bientôt.'), h('button', { class: 'principal', clic: accueil }, 'Rentrer au refuge'));
 }
 
-/* ---------- Changer d'appareil : la partie voyage dans l'adresse, après le « # », jamais vers un serveur ---------- */
+/* ---------- Les anciens liens d'un appareil à l'autre (« #partie… ») se lisent encore. Le reste passe par un fichier, voir parties.js ---------- */
 const flux = (octets, f) => new Response(new Blob([octets]).stream().pipeThrough(f)).arrayBuffer().then(b => new Uint8Array(b));
-async function versLien() {
-  // La peinture libre et le travail en cours restent sur l'appareil : le lien doit rester court.
-  const leger = { ...etat, fresque: [], chap: Object.fromEntries(Object.entries(etat.chap).map(([k, s]) => [k, { ...s, memos: {}, memo: {} }])), veillee: null };
-  let octets = new TextEncoder().encode(JSON.stringify(leger, (k, x) => (k === 's' || k === 'd') && typeof x === 'number' ? Math.max(.01, Math.round(x * 100) / 100) : x)), c = 'partie';
-  if (window.CompressionStream) { octets = await flux(octets, new CompressionStream('deflate')); c = 'partiez'; }
-  let s = ''; octets.forEach(o => { s += String.fromCharCode(o); });
-  return `${location.href.split('#')[0]}#${c}=${btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '')}`;
-}
 async function depuisLien() {
   const r = /^#partie(z?)=([\w-]+)$/.exec(location.hash);
   if (!r) return null;
@@ -320,7 +337,8 @@ function fusionner(a) {
   for (const id in a.chap) if (!etat.chap[id] || avance(a.chap[id]) > avance(etat.chap[id])) etat.chap[id] = a.chap[id];
   Object.assign(etat.soins, a.soins); Object.assign(etat.tresors, a.tresors); etat.souvenirs = { ...a.souvenirs, ...etat.souvenirs };
   CHAPITRES.forEach(c => { if (etat.finis[c.id] && !a.chap[c.id] && a.finis[c.id]) delete etat.chap[c.id]; });
-  etat.ouvert = etat.ouvert || a.ouvert; etat.frises = Math.max(etat.frises, a.frises); sauver();
+  etat.ouvert = etat.ouvert || a.ouvert; etat.frises = Math.max(etat.frises, a.frises);
+  ['mots', 'savoirs', 'total', 'betes'].forEach(k => { etat.refuge[k] = Math.max(etat.refuge[k], a.refuge[k]); }); sauver();
 }
 function proposerImport(a) {
   afficher('', h('div', { class: 'carte' }, h('h1', {}, 'Une partie vient d\'un autre appareil'), h('p', {}, `C'est celle de ${a.moi.nom}, niveau ${1 + Math.floor(a.pts / PAS_NIVEAU)}, avec ${pluriel(Object.keys(a.finis).length, 'chapitre terminé', 'chapitres terminés')}.`),
@@ -329,15 +347,18 @@ function proposerImport(a) {
 
 /* ---------- Parents ---------- */
 function parents() {
-  const retour = h('div', { class: 'message' }), tous = CHAPITRES.flatMap(c => c.etapes), compte = m => tous.filter(q => q.m === m).length;
-  const partager = async () => {
-    const url = await versLien();
-    try { if (navigator.share) { await navigator.share({ title: 'La soigneuse des siècles', url }); return; } await navigator.clipboard.writeText(url); retour.textContent = 'Lien copié. Ouvrez-le sur l\'autre appareil.'; }
-    catch (e) { if (e.name === 'AbortError') return; const champ = h('textarea', { readonly: '' }); champ.value = url; retour.replaceChildren('Copiez ce lien et ouvrez-le sur l\'autre appareil :', champ); champ.select(); }
-  };
+  const retour = h('div', { class: 'message', role: 'status' }), tous = CHAPITRES.flatMap(c => c.etapes), compte = m => tous.filter(q => q.m === m).length;
+  const envoyer = async () => { const r = await Parties.envoyer(); retour.textContent = r === 'fichier' ? 'Le fichier est dans les téléchargements. Envoyez-le sur l\'autre appareil, puis ouvrez-le ici, sur cette même page.' : r === 'partage' ? 'Fichier envoyé. Sur l\'autre appareil, ouvrez-le depuis cette même page.' : ''; };
+  const choix = h('input', { type: 'file', accept: '.txt,.json,text/plain,application/json', hidden: '' });
+  choix.addEventListener('change', async () => { const e = choix.files[0] && await Parties.recevoir(choix.files[0]); if (e) retour.textContent = e; choix.value = ''; });
+  const suivi = (nom, page) => h('button', { clic: () => Cadre.ouvrir(`${page}.html?mission=parents`, nom) }, nom);
   const ouvre = h('button', { clic: () => { etat.ouvert = !etat.ouvert; sauver(); parents(); } }, etat.ouvert ? 'Remettre les chapitres dans l\'ordre' : 'Ouvrir tous les chapitres');
   const l = (t, u) => h('li', {}, h('a', { href: u, target: '_blank', rel: 'noopener' }, t));
-  afficher('parents', h('div', { class: 'barre' }, h('button', { clic: accueil }, '← Retour')), h('h1', {}, 'Pour les parents'),
+  afficher('parents', h('div', { class: 'barre' }, h('button', { clic: ecranTitre }, '← Retour')), h('h1', {}, 'Pour les parents'),
+    h('h2', {}, 'Un seul jeu'), h('p', {}, 'Votre enfant voyage dans le temps, puis rentre au refuge. Là, chacun a besoin d\'aide dans son métier : l\'orthographe avec Colombe, la conjugaison avec Zélie, les accords avec Samir, les opérations posées et les fractions avec Nour, les tables avec Malo, la mémoire visuelle avec Rosalie, les dates et les cartes avec Inès.'),
+    h('p', {}, 'Chaque bonne réponse rend de la lumière à la perle. Pour ouvrir un nouveau chapitre, il lui faut la lumière des mots et celle des savoirs. Le français ne peut donc pas être laissé de côté. Un chapitre commencé, lui, se reprend toujours librement.'),
+    h('h2', {}, 'Suivre ses progrès'), h('div', { class: 'suivis' }, suivi('Orthographe', 'orthographe'), suivi('Conjugaison', 'expedition'), suivi('Accords', 'gazette'), suivi('Opérations et fractions', 'refuge'), suivi('Tables', 'multiplication'), suivi('Mémoire visuelle', 'memoire'), suivi('Frises', 'frises')),
+    h('h2', {}, 'Les voyages'),
     h('p', {}, `Chapitres terminés : ${Object.keys(etat.finis).length} sur ${CHAPITRES.length}. Savoirs peints : ${Object.keys(etat.savoirs).length} sur ${Object.keys(SAVOIRS).length}, dont ${Object.values(etat.savoirs).filter(m => m.s >= 21).length} bien ancrés.`),
     h('h2', {}, 'Ce qu\'on y travaille'), h('p', {}, 'La Préhistoire, la Gaule romaine et le royaume de France sont les trois thèmes d\'histoire du CE2. La vie quotidienne au Moyen Âge ouvre le programme du CM1. Les autres matières suivent les programmes du CE2 et du CM1. Quelques notions vont jusqu\'au CM2, comme le climat, les changements d\'état de la matière ou la division par un nombre à deux chiffres.'),
     h('table', {}, Object.keys(MATIERES).filter(compte).map(m => h('tr', {}, h('th', {}, MATIERES[m]), h('td', {}, pluriel(compte(m), 'épreuve ou découverte', 'épreuves ou découvertes'))))),
@@ -345,7 +366,7 @@ function parents() {
     h('p', {}, `Dans chaque lieu, votre enfant se promène, parle aux gens et choisit dans quel ordre les aider. Les ${Object.keys(PATIENTS).length} patients se soignent en vrai raisonnement : examiner, compter le cœur, trouver la cause, choisir les gestes. Le chien aide à retrouver son chemin.`),
     h('p', {}, 'La Gaule romaine laisse de côté deux sujets difficiles : l\'esclavage et les combats des amphithéâtres. À vous de choisir quand en parler. Au royaume de France, la bataille de Bouvines est racontée sans violence, et le jeune Louis vient de perdre son grand-père, le roi. Au Moyen Âge, on parle de la religion comme d\'un fait d\'histoire, des impôts des paysans et d\'un très vieux cheval que l\'on ne peut pas guérir. Il ne meurt pas. Le servage et les croisades sont laissés de côté.'),
     h('p', {}, 'Un chapitre dure plus longtemps qu\'une séance : on peut s\'arrêter à tout moment, la partie reprend au même endroit. Les savoirs reviennent ensuite « à la veillée », de plus en plus espacés, avec l\'algorithme d\'Anki.'),
-    h('p', {}, 'Les frises du temps s\'ouvrent depuis la carte. Elles parlent aussi de sujets difficiles, en une ou deux phrases sobres : les guerres, l\'Occupation, les colonies, la mort des peuples d\'Amérique. Chaque nouvelle date trouvée dans leurs défis donne un point dans l\'aventure.'),
+    h('p', {}, 'Les frises du temps s\'ouvrent à la table d\'Inès et depuis la carte des voyages. Elles parlent aussi de sujets difficiles, en une ou deux phrases sobres : les guerres, l\'Occupation, les colonies, la mort des peuples d\'Amérique. Chaque nouvelle date trouvée dans leurs défis donne un point dans l\'aventure.'),
     h('h2', {}, 'Le vrai et l\'inventé'), h('p', {}, 'Les personnages, leurs paroles, les quantités et les distances des problèmes sont inventés. Les objets, les lieux, les dates et les découvertes sont réels. Les soins montrés sont simplifiés : pour un vrai animal, on appelle un vétérinaire. Chaque chapitre se termine par ce que l\'on sait et ce qui reste incertain. Quelques sources :'),
     h('ul', {}, l('Le programme d\'histoire-géographie du CE2', 'https://www.education.gouv.fr/sites/default/files/document/annexe-3-programme-d-histoire-geographie-cycle-2-516776.pdf'), l('Le chien malade de Bonn-Oberkassel', 'https://www.ucl.ac.uk/human-evolution/news/bonn-oberkassel-dog-death-disease-feb-2018'), l('Les chiens préhistoriques de France', 'https://hominides.com/des-chiens-en-france-il-y-a-11-500-a-15-000-ans'), l('Les animaux du Magdalénien', 'https://archeologie.culture.gouv.fr/sculpture-prehistoire/en/fauna-1'), l('La grotte de Rouffignac', 'https://www.dordogne-perigord-tourisme.fr/offres/grotte-de-rouffignac-rouffignac-saint-cernin-de-reilhac-fr-2940755/'), l('Le crâne de vache de Champ-Durand', 'https://pmc.ncbi.nlm.nih.gov/articles/PMC5908843/'),
       l('Le cœur des chauves-souris en hiver', 'https://www.futura-sciences.com/planete/questions-reponses/chauve-souris-hibernation-chauves-souris-ralentissent-leur-coeur-tenir-6-mois-23438/'), l('Un phoque sur la plage : que faire ?', 'https://sousateuszii.org/wp-content/uploads/2020/12/Fiche-3-RNE-HD-Phoque-vivant.pdf'), l('Un oiseau blessé : que faire ?', 'https://sarthe.lpo.fr/wp-content/uploads/2018/11/Fiche-conseil-LPO72_Oiseaux-blessés-que-faire.pdf'), l('Une vache gonflée : que faire ?', 'https://www.reussir.fr/lait/que-faire-si-une-vache-est-gonflee-des-deux-cotes')),
@@ -355,15 +376,16 @@ function parents() {
     h('ul', {}, l('Philippe Auguste', 'https://www.larousse.fr/encyclopedie/personnage/wd/137967'), l('Le mur de Paris', 'https://www.paris.fr/pages/sur-la-piste-de-l-enceinte-medievale-philippe-auguste-rive-droite-episode-1-2-20729'), l('Le sacre de 1223', 'https://www.herodote.net/14_juillet_1223-evenement-12230714.php'), l('Notre-Dame de Paris', 'https://en.wikipedia.org/wiki/Notre-Dame_de_Paris'), l('L\'asthme du cheval', 'https://www.merckvetmanual.com/en-pr/horse-owners/lung-and-airway-disorders-of-horses/recurrent-airway-obstruction-heaves-in-horses'), l('La fourbure', 'https://www.merckvetmanual.com/musculoskeletal-system/lameness-in-horses/laminitis-in-horses'), l('Réparer une plume', 'https://audubon.org/news/an-introduction-imping-ancient-art-feather-mending'), l('Un produit qui brûle la peau : que faire ?', 'https://veterinarypartner.vin.com/doc/?id=4951348')),
     h('p', {}, 'Pour le Moyen Âge, vers 1150 :'),
     h('ul', {}, l('L\'abbaye de Cluny', 'https://passerelles.essentiels.bnf.fr/fr/audio/0622f462-08ee-40f7-a3d9-6184822accfc-abbaye-cluny'), l('La vie des paysans', 'https://fr.vikidia.org/wiki/Vie_des_paysans_au_Moyen_Âge'), l('La fabrication d\'un manuscrit', 'https://www.bnf.fr/sites/default/files/2023-08/medieval_book_production_manufacturing_manuscripts.pdf'), l('Hildegarde de Bingen et son livre sur la nature', 'https://en.wikipedia.org/wiki/Physica_(Hildegard)'), l('Gerbert et l\'abaque', 'https://en.wikipedia.org/wiki/Pope_Sylvester_II'), l('Al-Idrisi, le géographe de Palerme', 'https://en.wikipedia.org/wiki/Al_Idrisi'), l('Un hérisson en difficulté : que faire ?', 'https://aveyron.lpo.fr/wp-content/uploads/2019/08/FM_Herisson-dEurope-2019_Web.pdf'), l('Le piétin des brebis', 'https://merckvetmanual.com/musculoskeletal-system/lameness-in-sheep/contagious-footrot-in-sheep'), l('Les épillets', 'https://www.santevet.com/articles/epillet-chez-le-chien-quels-dangers'), l('La vache qui gonfle', 'https://www.merckvetmanual.com/digestive-system/diseases-of-the-ruminant-forestomach/bloat-in-ruminants'), l('Les dents du cheval', 'https://merckvetmanual.com/horse-owners/digestive-disorders-of-horses/dental-disorders-of-horses'), l('Le programme d\'histoire-géographie du CM1', 'https://www.education.gouv.fr/sites/default/files/document/annexe-4-programme-d-histoire-geographie-cycle-3-524652.pdf')),
-    h('h2', {}, 'Réglages'), h('p', {}, 'Les chapitres s\'ouvrent l\'un après l\'autre. Vous pouvez aussi tous les ouvrir.'), ouvre,
-    h('h2', {}, 'Changer d\'appareil'), h('p', {}, 'La partie reste sur cet appareil. Envoyez-vous un lien pour la continuer sur un autre. La peinture libre du chapitre 6 ne voyage pas.'), h('button', { clic: partager }, 'Envoyer la partie'), retour);
+    h('h2', {}, 'Réglages'), h('p', {}, 'Les chapitres s\'ouvrent l\'un après l\'autre, quand la perle a sa lumière. Vous pouvez aussi tous les ouvrir : la perle ne demande alors plus rien.'), ouvre,
+    h('h2', {}, 'Changer d\'appareil'), h('p', {}, 'La partie reste sur cet appareil, rien n\'est envoyé sur Internet. Pour la continuer ailleurs, enregistrez-la dans un fichier, puis ouvrez ce fichier sur l\'autre appareil. Il contient toute la partie, activités comprises.'), h('div', { class: 'suivis' }, h('button', { clic: envoyer }, 'Envoyer la partie'), h('button', { clic: () => choix.click() }, 'Ouvrir un fichier de partie')), choix, retour);
 }
 
 async function demarrer() {
   charger();
   const autre = await depuisLien();
   if (location.hash) history.replaceState(null, '', location.pathname + location.search);
-  if (autre) proposerImport(autre); else accueil();
+  if (autre) proposerImport(autre); else ecranTitre();
 }
 window.addEventListener('hashchange', demarrer);
+window.addEventListener('resize', () => { if (app.className === 'ouverture' && !app.inert) ecranTitre(); });
 demarrer();

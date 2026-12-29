@@ -77,7 +77,7 @@ function pagesPatients() {
 /* Les trésors trouvés en se promenant ; les autres restent un mystère. */
 function pagesTresors() {
   const l = TRESORS.filter(a => etat.tresors[a.id]);
-  return [h('h2', {}, 'Tes trésors'), h('p', { class: 'note' }, l.length === TRESORS.length ? 'Tu les as tous trouvés !' : `${l.length} sur ${TRESORS.length}. Il y en a un, bien caché, dans chaque chapitre.`), l.length > 0 && h('div', { class: 'patients' }, l.map(a => h('details', { class: 'fiche-patient' }, h('summary', {}, dessin(vignette(a.im, a.o || {})), h('b', {}, a.nom)), h('p', {}, a.info[1]))))];
+  return [h('h2', {}, 'Tes trésors'), h('p', { class: 'note' }, l.length === TRESORS.length ? 'Tu les as tous trouvés !' : `${l.length} sur ${TRESORS.length}. Il y en a un, bien caché, dans chaque chapitre, et un autre au refuge.`), l.length > 0 && h('div', { class: 'patients' }, l.map(a => h('details', { class: 'fiche-patient' }, h('summary', {}, dessin(vignette(a.im, a.o || {})), h('b', {}, a.nom)), h('p', {}, a.info[1]))))];
 }
 
 EPREUVES.patient = (q, ctx) => {

@@ -20,7 +20,7 @@
   } } catch (e) { /* on repart de zéro */ }
   /* Ouverte depuis « La soigneuse des siècles » (siecles-frises.js) : la flèche y ramène, et la frise peut s'ouvrir à une date. */
   const appel = /^#aventure-(france|monde)(?:-(-?\d{1,4}))?$/.exec(location.hash), dansJeu = !!appel && window.parent !== window;
-  const sortir = () => { if (dansJeu) window.parent.postMessage('frises:fermer', '*'); else accueil(); };
+  const sortir = () => { if (dansJeu) { nettoyer(); nettoyer = () => {}; window.parent.postMessage('frises:fermer', '*'); } else accueil(); };
   /* Le personnage de l'aventure, s'il existe : on lit sa partie sans jamais l'écrire. */
   const aventure = (() => { try { const a = JSON.parse(localStorage.getItem(Parties.cle('soigneuse-siecles-v1'))); return a && a.moi && PEAUX[a.moi.peau] && CHEVEUX[a.moi.cheveux] ? a : null; } catch (e) { return null; } })();
   const SOUVENIRS = {
@@ -66,17 +66,17 @@
         h('small', {}, n ? `${n} étapes lues sur ${f.etapes.length} · ${pluriel(sues(nom), 'date sue', 'dates sues')}` : `${f.etapes.length} étapes à découvrir`));
     };
     ecran('accueil',
-      h('div', { class: 'barre' }, h('a', { class: 'bouton', href: 'index.html' }, '← Mes jeux')),
+      h('div', { class: 'barre' }, h('a', { class: 'bouton', href: 'index.html' }, '← Revenir au refuge')),
       h('h1', {}, 'Les frises du temps'), h('p', {}, 'Fais glisser le temps, et regarde la carte changer.'),
       h('div', { class: 'tuiles' }, tuile('france'), tuile('monde')),
       Object.keys(FRISES).filter(n => etat.defis[n]).map(n => h('button', { class: 'principal reprendre', clic: () => defi(n) }, `Reprendre le défi : ${n === 'france' ? 'la France' : 'le monde'}`)),
-      h('div', { class: 'liens' }, h('button', { class: 'discret', clic: parents }, 'Pour les parents'), Parties.bouton('discret')));
+      h('div', { class: 'liens' }, h('button', { class: 'discret', clic: parents }, 'Pour les parents')));
     cartes.forEach(f => f());
   }
   function parents() {
     const liste = nom => h('table', {}, h('tbody', {}, FRISES[nom].etapes.map(e => { const s = etat.su[nom][e.an]; return h('tr', {}, h('td', {}, dateDe(e)), h('td', {}, e.court), h('td', {}, s ? (s.ok ? 'su' : 'à revoir') : etat.vues[nom].includes(e.an) ? 'lu' : '')); })));
     ecran('parents',
-      h('div', { class: 'barre' }, h('button', { clic: accueil }, '← Retour')), h('h1', {}, 'Pour les parents'),
+      h('div', { class: 'barre' }, h('button', { clic: () => Mission.mode === 'parents' ? Mission.sortir() : accueil() }, '← Retour')), h('h1', {}, 'Pour les parents'),
       h('p', {}, 'Les frises suivent les repères des programmes d\'histoire-géographie de mai 2026, du CE2 au CM2, avec quelques dates de 6e.'),
       h('h2', {}, 'Les défis'), h('p', {}, 'Dix questions sur les étapes déjà lues : placer une date, trouver le siècle, calculer une durée, toucher la carte, écrire un nom sans faute. À la première erreur, le jeu dit seulement qu\'il y en a une. À la deuxième, il aide. À la troisième, il donne la solution et la question revient. Les dates reviennent ensuite au rythme d\'Anki.'),
       h('h2', {}, 'Les cartes'), h('p', {}, 'Les frontières anciennes sont approchées : elles suivent les départements et les provinces d\'aujourd\'hui. Beaucoup étaient floues à l\'époque. Le fond de carte vient de Natural Earth (domaine public).'),
@@ -129,9 +129,12 @@
       else { const d = e.zones[z]; legende.replaceChildren(h('b', {}, d[0]), d[2] ? h('span', {}, ` ${d[2]}`) : ''); }
       legende.hidden = false;
     }
+    /* Une étape vraiment lue (dix secondes au moins) éclaire un peu la perle. */
+    let neuve = 0; const lue = () => { if (neuve && Date.now() - neuve > 10000) Mission.eclat(.4); neuve = 0; };
     function montrer(vite) {
+      lue();
       const e = f.etapes[i], z = (e.fond === 'monde' ? CARTE_MONDE : f.carte).zones[e.carte || String(e.an)] || {};
-      etat.la[nom] = e.an; if (!etat.vues[nom].includes(e.an)) etat.vues[nom].push(e.an); sauver();
+      etat.la[nom] = e.an; if (!etat.vues[nom].includes(e.an)) { etat.vues[nom].push(e.an); neuve = Date.now(); } sauver();
       legende.hidden = true; defis.textContent = etat.defis[nom] ? 'Reprendre le défi' : 'Défis'; app.classList.toggle('planisphere', !!(f.carte.pays || e.fond === 'monde'));
       carte.montrer(pourCarte(f, e), { vite });
       r.marquer(e.an); avant.disabled = !i; apres.disabled = i === n - 1; compte.textContent = `${i + 1} / ${n}`;
@@ -158,7 +161,7 @@
     carte = creerCarte(place, z => choisir(z, false));
     place.addEventListener('pointerdown', () => auto && stop()); r.el.addEventListener('pointerdown', () => auto && stop());
     icone(); montrer(true); r.aller(f.etapes[i].an, true);
-    nettoyer = () => { stop(); r.fin(); };
+    nettoyer = () => { lue(); stop(); r.fin(); };
     clavierPhysique = e => { if (e.key === 'ArrowRight') { e.preventDefault(); pas(1); } else if (e.key === 'ArrowLeft') { e.preventDefault(); pas(-1); } };
   }
 
@@ -192,7 +195,7 @@
     function juger(bon, { aide, solution, doux }) {
       if (fini) return true;
       if (bon) {
-        fini = true; const note = d.essais === 0 ? 3 : d.essais === 1 ? 2 : 1; if (!q.reprise) { if (d.essais === 0) d.bien++; d.notes[q.an] = Math.min(d.notes[q.an] || 4, note); }
+        fini = true; const note = d.essais === 0 ? 3 : d.essais === 1 ? 2 : 1; Mission.eclat([.8, .5, .2][d.essais]); if (!q.reprise) { if (d.essais === 0) d.bien++; d.notes[q.an] = Math.min(d.notes[q.an] || 4, note); }
         conclure('Juste !', solution, 'bon'); return true;
       }
       d.essais++; sauver();
@@ -261,5 +264,6 @@
         h('div', {}, touche('espace', () => taper(' '), { class: 'espace' }), touche('Valider', valider, { class: 'large ok' }))); };
     rendre(); return boite;
   }
-  if (dansJeu) { if (appel[2] && FRISES[appel[1]].etapes.some(e => e.an === +appel[2])) etat.la[appel[1]] = +appel[2]; frise(appel[1]); } else accueil();
+  if (Mission.mode === 'parents') Mission.lancer({ parents });
+  else if (dansJeu) { if (appel[2] && FRISES[appel[1]].etapes.some(e => e.an === +appel[2])) etat.la[appel[1]] = +appel[2]; frise(appel[1]); } else accueil();
 })();

@@ -1,5 +1,5 @@
 /* « La soigneuse des siècles » : les frises du temps, ouvertes par-dessus l'aventure.
- * La page frises.html s'affiche dans un cadre plein écran ; fermer le cadre rend l'aventure telle qu'on l'a laissée.
+ * La page frises.html s'affiche dans un cadre plein écran (Cadre, siecles-refuge.js).
  * Chaque date trouvée dans un défi des frises compte un point de savoir, une seule fois (etat.frises). */
 const Frises = (() => {
   /* Où chaque époque s'ouvre sur les frises, d'après son nom dans EPOQUES. */
@@ -14,25 +14,9 @@ const Frises = (() => {
   };
   const lire = () => { try { return JSON.parse(localStorage.getItem(Parties.cle('frises-temps-v1'))) || {}; } catch (e) { return {}; } };
   const compte = (o, nom) => o && typeof o === 'object' && o[nom] && typeof o[nom] === 'object' ? Object.keys(o[nom]).length : 0;
-  let ouverte = null, gain = 0;
-
-  function ouvrir(nom, an, fin) {
-    if (ouverte) return;
-    const cadre = h('iframe', { src: `frises.html#aventure-${nom}${an === undefined ? '' : `-${an}`}`, title: 'Les frises du temps' }), voile = h('div', { class: 'voile-frise' }, cadre), avant = document.activeElement;
-    ouverte = { cadre, voile, fin, avant, y: window.scrollY, pousse: false };
-    app.inert = true; document.body.append(voile); cadre.addEventListener('load', () => cadre.focus());
-    /* Le bouton « retour » du téléphone referme la frise, il ne quitte pas le jeu. */
-    try { history.pushState({ frise: 1 }, ''); ouverte.pousse = true; } catch (e) { /* sans historique, la flèche de la frise suffit */ }
-  }
-  function fermer(parHistorique) {
-    if (!ouverte) return;
-    const o = ouverte; ouverte = null; o.voile.remove(); app.inert = false;
-    if (o.pousse && !parHistorique) history.back();
-    if (o.fin) o.fin(); else if (o.avant && o.avant.isConnected) o.avant.focus({ preventScroll: true });
-    if (app.className !== 'perles') window.scrollTo(0, o.y);
-  }
-  window.addEventListener('message', e => { if (ouverte && e.source === ouverte.cadre.contentWindow && e.data === 'frises:fermer') fermer(false); });
-  window.addEventListener('popstate', () => fermer(true));
+  let gain = 0;
+  /* Lire les frises donne aussi un peu de lumière à la perle ; leurs points viennent de recolter(). */
+  const ouvrir = (nom, an, fin) => Cadre.ouvrir(`frises.html#aventure-${nom}${an === undefined ? '' : `-${an}`}`, 'Les frises du temps', { eclat: v => Refuge.lumiere('savoirs', v, false), fin });
 
   /* Les dates trouvées depuis la dernière fois deviennent des points. */
   function recolter() {

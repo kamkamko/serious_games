@@ -258,6 +258,7 @@ const Fr = (() => {
 
     /* ---------- Accueil ---------- */
     function accueil() {
+      if (Mission.rentrer()) return;
       const enCours = C.etapes.find(e => etat.parties[e.id]), suivante = enCours || C.etapes.find(e => !etat.finis[e.id]), d = dues(), actions = [];
       if (suivante) {
         const s = etat.parties[suivante.id];
@@ -307,6 +308,7 @@ const Fr = (() => {
         if (termine) return;
         termine = true;
         if (!q.r) s.notes.push(n);
+        Mission.eclat([0, 0, .6, 1][n]);
         vue.regles.forEach(r => { if (Object.hasOwn(C.regles, r)) noter(r, n); });
         // Une question ratée revient une fois, à la fin, avec d'autres mots quand c'est possible.
         if (n === 1 && !q.r) s.file.push({ ...C.autre(q), r: 1 });
@@ -334,7 +336,7 @@ const Fr = (() => {
     function bilan(e, notes, ok) {
       const suivante = C.etapes.find(x => !etat.finis[x.id]);
       afficher('bilan', h('h1', {}, ok ? C.mots.reussi : C.mots.presque), h('p', {}, compte(notes)), ok ? C.recompense(e) : h('p', { class: 'carte' }, C.mots.refaire),
-        h('div', { class: 'actions' }, h('button', { class: 'principal', clic: accueil }, 'Retour'), ok && suivante && h('button', { clic: () => ouvrir(suivante) }, `Continuer : ${suivante.titre}`), !ok && h('button', { clic: () => ouvrir(e) }, 'Rejouer maintenant')),
+        h('div', { class: 'actions' }, h('button', { class: 'principal', clic: accueil }, Mission.mode === 'suite' ? 'Rentrer au refuge' : 'Retour'), ok && suivante && h('button', { clic: () => ouvrir(suivante) }, `Continuer : ${suivante.titre}`), !ok && h('button', { clic: () => ouvrir(e) }, 'Rejouer maintenant')),
         ok && h('p', { class: 'note' }, 'C\'est un bon moment pour s\'arrêter. Tout est gardé.'));
     }
     function finRonde(notes) {
@@ -387,14 +389,19 @@ const Fr = (() => {
         C.parents(),
         h('h2', {}, 'Comment le jeu corrige'), h('p', {}, 'Votre enfant écrit toutes les réponses : aucune n\'est proposée. À la première erreur, le jeu dit seulement qu\'il y en a une. À la deuxième, il montre où et il aide. À la troisième, il donne la solution, et la question revient en fin de partie. Une étape est validée à partir de 70 %. Ouvrir la règle pendant une question est permis, mais compte pour une demi-réussite.'),
         h('p', {}, 'Les points travaillés reviennent ensuite, de plus en plus espacés, avec l\'algorithme d\'Anki. Il n\'y a ni chrono, ni série de jours à tenir.'),
-        h('h2', {}, 'Changer d\'appareil'), h('p', {}, 'La partie reste sur cet appareil. Envoyez-vous un lien pour la continuer sur un autre.'), h('button', { clic: partager }, 'Envoyer la partie'), retour);
+        ...(Mission.actif ? [] : [h('h2', {}, 'Changer d\'appareil'), h('p', {}, 'La partie reste sur cet appareil. Envoyez-vous un lien pour la continuer sur un autre.'), h('button', { clic: partager }, 'Envoyer la partie'), retour]));
     }
 
+    /* Depuis le refuge : l'étape en cours, les règles qui s'oublient, puis l'étape suivante. */
+    function missionSuite() {
+      const enCours = C.etapes.find(e => etat.parties[e.id]), suivante = C.etapes.find(e => !etat.finis[e.id]);
+      if (enCours) question(enCours.id); else if (etat.ronde || dues().length >= 4 || !suivante && dues().length) ronde(); else ouvrir(suivante || hasard(C.etapes));
+    }
     async function demarrer() {
       try { etat = nettoyer(JSON.parse(localStorage.getItem(C.cle))); } catch (e) { etat = vide(); }
       const a = await depuisLien();
       if (location.hash) history.replaceState(null, '', location.pathname + location.search);
-      if (!a) { accueil(); return; }
+      if (!a) { Mission.lancer({ suite: missionSuite, parents, accueil }); return; }
       afficher('', h('div', { class: 'carte' }, h('h1', {}, 'Une partie vient d\'un autre appareil'), h('p', {}, `${C.mots.etapes} : ${Object.keys(a.finis).length}. Rien de ce qui est déjà ici ne sera perdu.`),
         h('div', { class: 'actions' }, h('button', { class: 'principal', clic: () => { fusionner(a); accueil(); } }, 'Reprendre cette partie ici'), h('button', { clic: accueil }, 'Non merci'))));
     }

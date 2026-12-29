@@ -112,7 +112,7 @@
   NUMEROS.forEach(n => { n.fabriquer = () => fabriquer(n).map(copie).filter((q, i, l) => l.findIndex(x => x.t === q.t && x.n === q.n && x.k === q.k) === i); n.lecon = () => lecon(n); });
 
   window.JEU = Fr.jeu({
-    cle: Parties.cle('gazette-refuge-v1'), titre: 'La gazette du refuge', sousTitre: 'Tu es la rédactrice en chef. Rien ne part à l\'imprimerie avec une faute.', retour: ['index.html', '← Tous les jeux'],
+    cle: Parties.cle('gazette-refuge-v1'), titre: 'La gazette du refuge', sousTitre: 'Tu es la rédactrice en chef. Rien ne part à l\'imprimerie avec une faute.', retour: ['index.html', '← Revenir au refuge'],
     etapes: NUMEROS, regles: Object.fromEntries(sources.map(n => [n.id, n.nom])), decor, vignette: n => Fr.vignette(n.animal[0], n.animal[1]), valide, copie, autre, revoir,
     question: (q, ctx) => ({ ...QUESTIONS[q.t](contenu(q), q, ctx), regles: [q.n] }), page: une, recompense: une,
     mots: { niveau: 'Édition', etapes: 'Numéros parus', commencer: 'Préparer le premier numéro', suivante: 'Numéro suivant', reprendre: 'Reprendre le numéro', ronde: 'Le courrier des lecteurs', reprendreRonde: 'Reprendre le courrier', finRonde: 'Le courrier est à jour', album: 'Les numéros parus', reussi: 'Le numéro est imprimé', presque: 'L\'imprimeur attend encore', refaire: 'Il faut 70 % de réussite pour imprimer. Relis la règle, puis retente le numéro, aujourd\'hui ou demain : beaucoup de phrases changeront.' },
