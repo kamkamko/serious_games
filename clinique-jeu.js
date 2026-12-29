@@ -156,6 +156,7 @@ function lettresFausses(saisie, mot) {
 
 /* ---------- Accueil ---------- */
 function prenom() {
+  if (Mission.nom) return Mission.nom;
   try { return (JSON.parse(localStorage.getItem(Parties.cle('veterinaire-en-herbe-save'))) || {}).prenom || ''; } catch (e) { return ''; }
 }
 const compter = mots => mots.filter(m => etat.mots[m.id]).length;
@@ -178,11 +179,12 @@ function etage(l) {
 }
 function accueil() {
   if (synth) synth.cancel();
+  if (Mission.rentrer()) return;
   const v = etat.visite, revoir = aRevoir(), qui = prenom();
   const neuve = PIECES.find(p => !etat.finies[p.id]);
   const blocs = [
-    h('div', { class: 'barre' }, h('a', { class: 'bouton discret', href: 'index.html' }, '← Tous les jeux')),
-    h('h1', {}, 'La clinique de la mémoire'),
+    h('div', { class: 'barre' }, h('a', { class: 'bouton discret', href: 'index.html' }, '← Revenir au refuge')),
+    h('h1', {}, 'La maison des mots'),
     h('p', { class: 'note' }, `Bonjour docteure${qui ? ' ' + qui : ''} ! Chaque pièce garde des mots, et chaque mot a son image.`)
   ];
   if (!sauvegardeOk) blocs.push(h('p', { class: 'carte' }, "Attention : ce navigateur n'enregistre pas la partie. Essaie sans la navigation privée."));
@@ -222,7 +224,7 @@ function ouvrirPiece(p) {
       : [h('p', { class: 'note' }, "Il n'y a pas encore d'image ici.")]));
   };
   afficher(
-    h('div', { class: 'barre' }, h('button', { clic: accueil }, '← Clinique'), h('span', { class: 'etape' }, p.liste)),
+    h('div', { class: 'barre' }, h('button', { clic: accueil }, Mission.mode === 'suite' ? '← Refuge' : '← Retour'), h('span', { class: 'etape' }, p.liste)),
     h('h1', {}, `${p.animal} ${p.nom}`),
     !p.libre && h('p', {}, etat.finies[p.id] ? p.fin : p.intro),
     h('div', { class: 'actions' },
@@ -409,6 +411,8 @@ function ecranExact(m) {
 function motSuivant() {
   const v = etat.visite;
   if (!v) return;
+  // Un mot su éclaire plus la perle qu'un mot aidé ou recopié.
+  Mission.eclat(v.note === 'libre' ? .5 : v.note === 'aide' ? .3 : .2);
   v.note = null;
   if (v.i + 1 < v.file.length) { v.i++; aller('dictee'); return; }
   if (v.phase === 'mot' && v.rates.length) {
@@ -437,11 +441,11 @@ function terminer() {
   afficher(h('h1', {}, 'La ronde est terminée'),
     h('p', {}, `Tu as revu ${v.total} mot${v.total > 1 ? 's' : ''}. Ceux que tu connais bien reviendront dans longtemps, les autres très bientôt.`),
     h('p', {}, "Tout est gardé. Tu peux t'arrêter là, ou découvrir une nouvelle pièce."),
-    h('button', { class: 'principal', clic: accueil }, 'Retour à la clinique'));
+    h('button', { class: 'principal', clic: accueil }, Mission.mode === 'suite' ? 'Rentrer au refuge' : 'Retour à la clinique'));
 }
 function histoire(p, fin) {
   afficher(
-    h('div', { class: 'barre' }, h('button', { clic: accueil }, '← Clinique')),
+    h('div', { class: 'barre' }, h('button', { clic: accueil }, Mission.mode === 'suite' ? '← Refuge' : '← Retour')),
     h('h1', {}, `${p.animal} ${p.patient || p.nom}`),
     p.libre
       ? h('ul', { class: 'histoire' }, p.mots.map(m => { const [a, b] = couperPhrase(m); return h('li', {}, a, h('b', {}, m.phrase.match(/\{([^}]+)\}/)[1]), b); }))
@@ -449,7 +453,7 @@ function histoire(p, fin) {
     synth && !etat.sansSon && h('button', { clic: () => dire(...p.mots.map(phraseEntiere), p.fin) }, p.libre ? '🔊 Écouter les phrases' : "🔊 Écouter l'histoire"),
     dessinerPiece(p, imagesRangees(p)),
     fin && h('p', {}, "La visite est finie, tout est gardé. Ce soir, ferme les yeux et refais le tour de la pièce dans ta tête."),
-    fin && h('button', { class: 'principal', clic: accueil }, 'Retour à la clinique'));
+    fin && h('button', { class: 'principal', clic: accueil }, Mission.mode === 'suite' ? 'Rentrer au refuge' : 'Retour à la clinique'));
 }
 
 /* ---------- Clavier (sans correcteur ni suggestions, qui donneraient la réponse) ---------- */
@@ -535,15 +539,15 @@ function parents() {
     }
   };
   afficher(
-    h('div', { class: 'barre' }, h('button', { clic: accueil }, '← Clinique')),
+    h('div', { class: 'barre' }, h('button', { clic: accueil }, Mission.mode === 'suite' ? '← Refuge' : '← Retour')),
     h('h1', {}, 'Pour les parents'),
     h('p', {}, `Mots vus : ${Object.keys(etat.mots).length} sur ${Object.keys(MOTS).length}. Bien ancrés (retenus trois semaines ou plus) : ${solides}.`),
     h('h2', {}, 'La dictée sans écran'),
     h('p', {}, "Vous gardez le téléphone et vous lisez les phrases. Votre enfant écrit sur un cahier ou une ardoise. Vous touchez « Juste » ou « Faux », et les révisions s'adaptent."),
     h('button', { clic: choisirDictee }, 'Préparer une dictée'),
-    h('h2', {}, "Changer d'appareil"),
+    ...(Mission.actif ? [] : [h('h2', {}, "Changer d'appareil"),
     h('p', {}, "La partie reste sur cet appareil. Envoyez-vous un lien pour la continuer sur un autre. Il contient la progression et les images inventées."),
-    h('button', { clic: partager }, 'Envoyer la partie'), retour,
+    h('button', { clic: partager }, 'Envoyer la partie'), retour]),
     h('h2', {}, 'La voix'),
     h('p', {}, "Si l'appareil ne parle pas, le mot peut s'afficher trois secondes à la place."),
     h('button', { clic: () => { etat.sansSon = !etat.sansSon; sauver(); parents(); } }, etat.sansSon ? 'Remettre la voix' : 'Jouer sans la voix'),
@@ -573,7 +577,7 @@ function dicteePapier(file) {
     afficher(h('h1', {}, 'La dictée est finie'),
       rates.length ? [h('p', {}, 'Ces mots reviendront demain :'), h('ul', {}, rates.map(id => h('li', {}, MOTS[id].mot)))]
         : h('p', {}, 'Tous les mots étaient justes.'),
-      h('button', { class: 'principal', clic: accueil }, 'Retour à la clinique'));
+      h('button', { class: 'principal', clic: accueil }, Mission.mode === 'suite' ? 'Rentrer au refuge' : 'Retour à la clinique'));
   };
   const montrer = () => {
     const m = MOTS[file[i]], [a, b] = couperPhrase(m), zone = h('div', {});
@@ -597,11 +601,19 @@ function dicteePapier(file) {
 }
 
 /* ---------- Démarrage ---------- */
+/* Depuis le refuge : reprendre la visite, revoir les mots qui s'effacent, ou ouvrir la prochaine pièce. */
+function missionSuite() {
+  const revoir = aRevoir(), neuve = PIECES.find(p => !etat.finies[p.id]);
+  if (etat.visite) reprendre();
+  else if (revoir.length >= 8 || revoir.length && !neuve) commencer('ronde', revoir.slice(0, TAILLE_RONDE));
+  else if (neuve) ouvrirPiece(neuve);
+  else { const p = PIECES[Math.floor(Math.random() * PIECES.length)]; commencer('piece', p.mots.map(m => m.id), p.id); }
+}
 charger();
 async function demarrer() {
   const recu = await depuisLien();
   if (location.hash.startsWith('#partie')) history.replaceState(null, '', location.pathname + location.search);
-  if (recu && Object.keys(recu.mots).length) proposerImport(recu); else accueil();
+  if (recu && Object.keys(recu.mots).length) proposerImport(recu); else Mission.lancer({ suite: missionSuite, parents, accueil });
 }
 window.addEventListener('hashchange', () => { if (location.hash.startsWith('#partie')) demarrer(); });
 demarrer();

@@ -954,6 +954,7 @@ body.era-futur   { background: linear-gradient(180deg, #1A1A40 0%, #6A5ACD 100%)
 <div class="era-flash" id="era-flash"></div>
 
 <script src="parties.js"></script>
+<script src="mission.js"></script>
 <script>
 /* ============================================================
    CORPUS DE PHRASES
@@ -1214,6 +1215,7 @@ function retourAccueil() {
   const lbl = document.getElementById('repair-label'); if (lbl) lbl.textContent = 'Machine 0 %';
   const ico = document.getElementById('machine-icone'); if (ico) ico.dataset.repair = '0';
   partie++;
+  if (Mission.rentrer()) return;
   montrerReprise();
   montrer('screen-home');
 }
@@ -1749,6 +1751,7 @@ function sansAccents(s) { return s.normalize('NFD').replace(/[̀-ͯ]/g, ''); }
    SUCCÈS / ERREUR PROGRESSIVE
 ============================================================ */
 function succesBloc() {
+  Mission.eclat(state.erreursBloc ? .25 : .5);
   playSuccess();
   showFeedback('⭐');
   const era = state.enigmeActuelle.era;
@@ -1884,6 +1887,9 @@ function melanger(arr) {
 }
 
 montrerReprise();
+/* Depuis le refuge : l'expédition a sa propre horloge, et l'on va droit à la pyramide. */
+if (Mission.actif) { document.querySelector('.mode-btn-expedition').remove(); if (Mission.mode === 'suite') document.querySelector('.btn-rejouer').textContent = 'Rentrer au refuge'; }
+Mission.lancer({ suite: () => lirePartie() ? reprendrePartie() : lancerPartie('aventure'), parents: () => {}, accueil: () => {} });
 </script>
 
 </body>

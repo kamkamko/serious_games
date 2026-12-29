@@ -1,5 +1,5 @@
-/* Une partie par joueur, commune à tous les jeux du dépôt. On la choisit sur la page d'accueil.
- * Effacer une partie remet tous les jeux à zéro, pour ce joueur seulement.
+/* Une partie par joueur, commune à l'aventure et à toutes ses activités. On la choisit sur l'écran d'ouverture.
+ * Effacer une partie remet tout à zéro, pour ce joueur seulement.
  *
  * Pour qu'un jeu en profite :
  *   1. charger ce fichier avant le jeu : <script src="parties.js"></script>
@@ -40,12 +40,12 @@ const Parties = (() => {
     if (!document.getElementById('parties-style')) document.head.append(el('style', { id: 'parties-style' }, STYLE));
     const avant = document.activeElement, voile = el('div', { class: 'parties-voile' }), boite = el('div', { class: 'parties-boite', role: 'dialog', 'aria-modal': 'true', 'aria-label': 'Les parties', tabindex: '-1' });
     const fermer = () => { voile.remove(); if (avant && avant.focus) avant.focus(); }, relancer = () => { location.reload(); };
-    const texte = id => { const l = Object.keys(JEUX).filter(k => lire(cleDe(k, id))).map(k => JEUX[k]); return l.length ? `Jeux commencés : ${l.join(', ')}` : 'Aucun jeu commencé'; };
+    const texte = id => { const l = Object.keys(JEUX).filter(k => lire(cleDe(k, id))).map(k => JEUX[k]); return l.length ? 'Déjà commencée' : 'Pas encore commencée'; };
     const choisir = id => { const r = registre(); r.actif = id; garder(r); relancer(); };
     const montrer = (...x) => { boite.replaceChildren(...x.flat()); boite.focus(); };
     const accueil = () => {
       const r = registre();
-      montrer(el('h2', {}, 'Qui joue ?'), el('p', {}, 'Une partie par joueur. Elle vaut pour tous les jeux.'),
+      montrer(el('h2', {}, 'Qui joue ?'), el('p', {}, 'Une partie par joueur, avec toute son aventure.'),
         el('ul', {}, r.liste.map(p => el('li', { class: p.id === active ? 'la' : null }, el('b', {}, p.nom), el('small', {}, `${p.id === active ? 'Partie ouverte · ' : ''}${texte(p.id)}`),
           el('div', {}, p.id === active ? el('button', { class: 'fort', clic: fermer }, 'Continuer') : el('button', { class: 'fort', clic: () => choisir(p.id) }, 'Jouer'), el('button', { clic: () => nommer(p) }, 'Renommer'), el('button', { clic: () => effacer(p) }, 'Effacer…'))))),
         el('div', { class: 'parties-bas' }, r.liste.length < MAX ? el('button', { clic: () => nommer(null) }, 'Nouvelle partie') : '', el('button', { clic: fermer }, 'Fermer')));
@@ -59,7 +59,7 @@ const Parties = (() => {
     };
     const effacer = p => {
       const seul = registre().liste.length < 2, finir = () => { if (p.id === active) relancer(); else accueil(); }, vider = () => Object.keys(JEUX).forEach(k => oter(cleDe(k, p.id)));
-      montrer(el('h2', {}, `Effacer « ${p.nom} » ?`), el('p', {}, `${texte(p.id)}. Tout sera remis à zéro, dans tous les jeux. On ne pourra pas revenir en arrière.`),
+      montrer(el('h2', {}, `Effacer « ${p.nom} » ?`), el('p', {}, 'Tout sera remis à zéro : les voyages, le refuge et toutes ses activités. On ne pourra pas revenir en arrière.'),
         el('div', { class: 'parties-bas' }, el('button', { class: 'danger', clic: () => { vider(); finir(); } }, 'Tout remettre à zéro'),
           seul ? '' : el('button', { class: 'danger', clic: () => { vider(); const r = registre(); r.liste = r.liste.filter(x => x.id !== p.id); if (r.actif === p.id) r.actif = r.liste[0].id; garder(r); finir(); } }, 'Supprimer ce joueur'),
           el('button', { class: 'fort', clic: accueil }, 'Ne rien effacer')));
@@ -68,5 +68,25 @@ const Parties = (() => {
     voile.append(boite); document.body.append(voile); accueil();
   }
   const bouton = (classe = 'discret') => el('button', { type: 'button', class: classe, clic: ouvrir }, `Partie : ${nom()} · changer ou effacer`);
-  return { cle, nom, ouvrir, bouton };
+  /* ---------- Changer d'appareil : toute la partie dans un fichier, sans passer par un serveur ---------- */
+  async function envoyer() {
+    const donnees = {}; Object.keys(JEUX).forEach(k => { const v = lire(cle(k)); if (v) donnees[k] = v; });
+    const f = new File([JSON.stringify({ parties: 1, nom: nom(), donnees })], `partie-${nom().normalize('NFD').replace(/[^a-zA-Z0-9]+/g, '-').toLowerCase()}.txt`, { type: 'text/plain' });
+    try { if (navigator.canShare && navigator.canShare({ files: [f] })) { await navigator.share({ files: [f], title: 'Ma partie' }); return 'partage'; } } catch (e) { if (e.name === 'AbortError') return ''; }
+    const a = el('a', { href: URL.createObjectURL(f), download: f.name }); document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 60000);
+    return 'fichier';
+  }
+  /* Le fichier devient un nouveau joueur : rien de ce qui est ici n'est remplacé. Rend un message en cas de problème, sinon la page se recharge. */
+  async function recevoir(f) {
+    let d = null; try { d = f.size < 5e6 ? JSON.parse(await f.text()) : null; } catch (e) { /* pas un fichier de partie */ }
+    const l = d && d.parties === 1 && d.donnees && typeof d.donnees === 'object' ? Object.keys(JEUX).filter(k => { try { return Object.hasOwn(d.donnees, k) && typeof JSON.parse(d.donnees[k]) === 'object'; } catch (e) { return false; } }) : [];
+    if (!l.length) return 'Ce fichier ne contient pas de partie.';
+    const r = registre(), vierge = !Object.keys(JEUX).some(k => k !== 'soigneuse-siecles-v1' && lire(cle(k))) && !/"moi":\{/.test(lire(cle('soigneuse-siecles-v1')) || '');
+    if (!vierge && r.liste.length >= MAX) return 'Il y a déjà six joueurs ici. Effacez une partie, puis recommencez.';
+    const id = vierge ? active : Date.now().toString(36).slice(-7), nomNeuf = nomPropre(String(d.nom || '').replace(/[<>]/g, '')) || 'Partie';
+    if (!l.every(k => ecrire(cleDe(k, id), d.donnees[k].replace(/[<>]/g, '')))) { l.forEach(k => oter(cleDe(k, id))); return 'Il n\'y a pas assez de place sur cet appareil.'; }
+    if (vierge) (r.liste.find(p => p.id === id) || {}).nom = nomNeuf; else r.liste.push({ id, nom: nomNeuf });
+    r.actif = id; garder(r); location.reload(); return '';
+  }
+  return { cle, nom, ouvrir, bouton, envoyer, recevoir };
 })();

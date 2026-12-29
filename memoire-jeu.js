@@ -126,6 +126,7 @@ function ecran(html, actions = {}) {
 }
 
 function accueil(ouvrirParents) {
+  if (!ouvrirParents && Mission.rentrer()) return;
   document.title = "L'œil de la naturaliste 🔍";
   const p = partie(), dues = SCENES.filter(s => revient(etat.cartes[s.id]) && !etat.parties[s.id]);
   const autres = SCENES.filter(s => !dues.includes(s));
@@ -135,8 +136,8 @@ function accueil(ouvrirParents) {
     return `<button class="choix ${due ? 'revient' : ''}" data-a="ouvrir" data-v="${s.id}">${vignette(s)}<span><b>${s.nom}</b><small>${suite}</small></span></button>`;
   };
   ecran(`
-    <a class="bouton discret" href="index.html">← Tous les jeux</a>
-    <h1>L'œil de la naturaliste</h1>
+    <a class="bouton discret" href="index.html">← Revenir au refuge</a>
+    <h1>La cabane d'observation</h1>
     <p class="note">Regarde la carte ${etat.premier} secondes. Ensuite, retrouve les 7 erreurs de mémoire.</p>
     ${p ? `<div class="reprise"><p><b>${trouverScene(p.scene).nom} t'attend.</b><br><span class="note">${p.trouvees.length ? `${p.trouvees.length} erreur${p.trouvees.length > 1 ? 's' : ''} sur 7 déjà trouvée${p.trouvees.length > 1 ? 's' : ''}.` : 'Tu viens de commencer.'}</span></p><button class="principal" data-a="reprendre">Reprendre ma carte</button></div>` : ''}
     ${dues.length ? `<h2>T'en souviens-tu encore ?</h2><div class="cartes">${dues.map(s => bouton(s, true)).join('')}</div>` : ''}
@@ -150,13 +151,14 @@ function accueil(ouvrirParents) {
       <p class="note">À chaque partie, le jeu pioche 7 erreurs parmi une vingtaine, de plus en plus subtiles. Une carte terminée revient le lendemain, puis après 3, 7, 21 et 60 jours si elle est bien retenue.</p>
       <p class="note">Après une partie, demandez-lui comment elle s'y est prise pour retenir. Mettre des mots sur sa méthode l'aide à s'en resservir pour une leçon ou une poésie.</p>
       <p class="note">La progression reste sur cet appareil.${sauvegardeOk ? '' : ' Attention : cet appareil refuse de l\'enregistrer.'}</p>
-      <button class="discret" data-a="effacer">Effacer la progression</button>
+      ${Mission.actif ? '' : '<button class="discret" data-a="effacer">Effacer la progression</button>'}
     </details>`, {
     ouvrir: id => { if (!etat.parties[id]) return commencer(id, revient(etat.cartes[id])); etat.derniere = id; message = ''; sauver(); jouer(); },
     reprendre: () => { message = ''; jouer(); },
     duree: d => { etat.premier = Number(d); sauver(); accueil(true); },
     effacer: demanderEffacer
   });
+  if (ouvrirParents && Mission.mode === 'parents') app.querySelector('details').scrollIntoView();
 }
 function demanderEffacer() {
   ecran(`<h1>Effacer la progression ?</h1><p>Toutes les cartes redeviendront « pas encore vues ». On ne peut pas revenir en arrière.</p>
@@ -243,7 +245,7 @@ function chercher(neuve) {
     if (n === null) {
       if (dansMarque(x, y)) message = 'Celle-ci est déjà trouvée.';
       else { p.rates++; message = "Ici, rien n'a changé."; }
-    } else { p.trouvees.push(n); message = `<b>Oui !</b> ${s.erreurs[n].t}`; }
+    } else { p.trouvees.push(n); Mission.eclat(.6); message = `<b>Oui !</b> ${s.erreurs[n].t}`; }
     sauver();
     if (p.trouvees.length === NB_ERREURS) finir(); else chercher(n);
   });
@@ -270,7 +272,7 @@ function bilan(p, s, avant, restantes, vue) {
   const progres = tout && avant && avant.coups !== p.coups ? ` La dernière fois, c'était ${coupsTexte(avant.coups)}.` : '';
   const dessin = vue === 'carte' ? dessinerScene(s) : dessinerScene(s, p.liste) + p.trouvees.map(n => marque(n)).join('') + restantes.map(n => marque(n, true)).join('');
   scrollTo(0, 0);
-  ecran(`<div class="barre"><button data-a="accueil">← Les cartes</button><span class="note">${s.nom}</span></div>
+  ecran(`<div class="barre"><button data-a="accueil">← ${Mission.mode === 'suite' ? 'Refuge' : 'Les cartes'}</button><span class="note">${s.nom}</span></div>
     <div class="jeu"><div class="cadre">${image(dessin, vue === 'carte' ? 'La carte' : 'La fiche avec les 7 erreurs entourées')}</div>
     <div class="panneau">
       <div class="deux"><button data-a="vue" data-v="carte" class="${vue === 'carte' ? 'actif' : ''}">La carte</button><button data-a="vue" data-v="fiche" class="${vue === 'fiche' ? 'actif' : ''}">Les erreurs</button></div>
@@ -279,12 +281,19 @@ function bilan(p, s, avant, restantes, vue) {
       <p class="savais"><b>Le savais-tu ?</b> ${fait}</p>
       ${c ? `<p class="note">Cette carte reviendra ${dansJours(DELAIS[c.niveau])}, avec d'autres erreurs.</p>` : ''}
       ${etat.jour.n >= 3 ? '<p class="note">Ton œil a bien travaillé. Et si tu allais observer quelque chose de vivant, dehors ou par la fenêtre ?</p>' : ''}
-      <button class="${etat.jour.n >= 3 ? '' : 'principal'}" data-a="accueil">Choisir une autre carte</button>
+      <button class="${etat.jour.n >= 3 && Mission.mode !== 'suite' ? '' : 'principal'}" data-a="accueil">${Mission.mode === 'suite' ? 'Rentrer au refuge' : 'Choisir une autre carte'}</button>
       <button data-a="encore">Rejouer celle-ci avec d'autres erreurs</button>
     </div></div>`, {
     accueil: () => accueil(), vue: v => bilan(p, s, avant, restantes, v), encore: () => commencer(s.id)
   });
 }
 
+/* Depuis le refuge : la carte en cours, une carte à revoir, une carte jamais vue, ou la moins jouée. */
+function missionSuite() {
+  const due = SCENES.find(s => revient(etat.cartes[s.id])), neuve = SCENES.find(s => !etat.cartes[s.id]);
+  if (partie()) { message = ''; jouer(); return; }
+  const s = due || neuve || [...SCENES].sort((a, b) => etat.cartes[a.id].fois - etat.cartes[b.id].fois)[0];
+  commencer(s.id, s === due);
+}
 charger();
-accueil();
+Mission.lancer({ suite: missionSuite, parents: () => accueil(true), accueil });

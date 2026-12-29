@@ -1,135 +1,41 @@
 <!DOCTYPE html>
 <html lang="fr">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Mes Jeux Éducatifs 🎮</title>
-    <style>
-        body {
-            font-family: 'Comic Sans MS', 'Trebuchet MS', sans-serif;
-            background: linear-gradient(135deg, #e6f7ff 0%, #fff5e6 100%);
-            color: #2C2C2C;
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            justify-content: center;
-            min-height: 100vh;
-            margin: 0;
-            padding: 20px;
-        }
-        h1 {
-            font-size: 2.5rem;
-            color: #6A5ACD;
-            text-align: center;
-            margin-bottom: 40px;
-            text-shadow: 2px 2px 4px rgba(0,0,0,0.1);
-        }
-        .container {
-            display: flex;
-            gap: 25px;
-            flex-wrap: wrap;
-            justify-content: center;
-            max-width: 700px;
-            width: 100%;
-        }
-        .card {
-            background: white;
-            border: 4px solid #2C2C2C;
-            border-radius: 25px;
-            padding: 30px;
-            text-align: center;
-            text-decoration: none;
-            color: inherit;
-            flex: 1;
-            min-width: 260px;
-            box-shadow: 0 8px 0 #2C2C2C;
-            transition: transform 0.15s, box-shadow 0.15s;
-        }
-        .card:hover {
-            transform: translateY(-4px);
-            box-shadow: 0 12px 0 #2C2C2C;
-        }
-        .card:active {
-            transform: translateY(6px);
-            box-shadow: 0 2px 0 #2C2C2C;
-        }
-        .card-math { background: #ffe6f0; }
-        .card-french { background: #fff8e1; }
-        .card-memory { background: #e3f1e3; }
-        .partie { font: inherit; font-size: 1.05rem; min-height: 48px; margin: -20px 0 26px; padding: 8px 18px; border: 3px solid #2C2C2C; border-radius: 24px; background: #fff; color: #3d2b56; cursor: pointer; }
-        .emoji { font-size: 4.5rem; margin-bottom: 15px; display: block; }
-        .title { font-size: 1.6rem; font-weight: bold; margin-bottom: 10px; display: block; color: #3d2b56; }
-        .desc { font-size: 1.1rem; color: #555; line-height: 1.4; }
-        /* Téléphone : cartes compactes, pour voir tous les jeux sans faire défiler */
-        @media (max-width: 500px) {
-            body { justify-content: flex-start; box-sizing: border-box; }
-            h1 { font-size: 1.7rem; margin: 10px 0 22px; }
-            .partie { margin: -8px 0 18px; }
-            .container { gap: 20px; }
-            .card { flex: 1 1 100%; box-sizing: border-box; display: grid; grid-template-columns: auto 1fr; column-gap: 16px; align-items: center; text-align: left; padding: 16px 18px; }
-            .emoji { font-size: 3rem; margin: 0; grid-row: 1 / 3; }
-            .title { font-size: 1.3rem; margin: 0 0 4px; align-self: end; }
-            .desc { font-size: 1rem; line-height: 1.3; align-self: start; }
-        }
-    </style>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="color-scheme" content="only light">
+<meta name="theme-color" content="#efebe1">
+<title>La soigneuse des siècles</title>
+<link rel="stylesheet" href="refuge.css">
+<link rel="stylesheet" href="siecles.css">
 </head>
 <body>
-
-    <h1>🌟 Bienvenue dans mes Jeux Éducatifs ! 🌟</h1>
-
-    <div id="partie"></div>
-
-    <div class="container">
-        <a href="siecles.html" class="card" style="background:#f6e9d6">
-            <span class="emoji">🏺</span>
-            <span class="title">La soigneuse des siècles</span>
-            <span class="desc">Deviens soigneuse dans la Préhistoire et traverse le temps !</span>
-        </a>
-
-        <a href="frises.html" class="card" style="background:#e2ecdf">
-            <span class="emoji">🗺️</span>
-            <span class="title">Les frises du temps</span>
-            <span class="desc">Fais glisser les siècles et regarde la France et le monde changer !</span>
-        </a>
-
-        <a href="memoire.html" class="card" style="background:#e4f0f5">
-            <span class="emoji">🔍</span>
-            <span class="title">L'œil de la naturaliste</span>
-            <span class="desc">Regarde 10 secondes, puis retrouve les 7 erreurs de mémoire !</span>
-        </a>
-
-        <a href="multiplication.html" class="card card-math">
-            <span class="emoji">🐾</span>
-            <span class="title">Vétérinaire en Herbe</span>
-            <span class="desc">Soigne les animaux rigolos grâce aux multiplications !</span>
-        </a>
-        
-        <a href="refuge.html" class="card" style="background:#eee9f7">
-            <span class="emoji">🦉</span>
-            <span class="title">Le refuge des grands nombres</span>
-            <span class="desc">Grandes multiplications, tartes à couper et divisions !</span>
-        </a>
-
-        <a href="conjugaison.html" class="card card-french">
-            <span class="emoji">⏰</span>
-            <span class="title">Les Aventuriers du Temps</span>
-            <span class="desc">Construis ta pyramide en révisant la conjugaison !</span>
-        </a>
-
-        <a href="gazette.html" class="card" style="background:#f5e4da">
-            <span class="emoji">📰</span>
-            <span class="title">La gazette du refuge</span>
-            <span class="desc">Corrige le journal des animaux, sans rater un accord !</span>
-        </a>
-
-        <a href="orthographe.html" class="card card-memory">
-            <span class="emoji">🗝️</span>
-            <span class="title">La clinique de la mémoire</span>
-            <span class="desc">Range les mots difficiles dans ta tête, avec des images !</span>
-        </a>
-    </div>
-
-    <script src="parties.js"></script>
-    <script>document.getElementById('partie').append(Parties.bouton('partie'));</script>
+<main id="app"></main>
+<script src="parties.js"></script>
+<script src="memoire-dessins.js"></script>
+<script src="clinique-rythme.js"></script>
+<script src="refuge-calculs.js"></script>
+<script src="siecles-dessins.js"></script>
+<script src="siecles-gaule-dessins.js"></script>
+<script src="siecles-royaume-dessins.js"></script>
+<script src="siecles-moyenage-dessins.js"></script>
+<script src="siecles-chapitres.js"></script>
+<script src="siecles-gaule-chapitres.js"></script>
+<script src="siecles-royaume-chapitres.js"></script>
+<script src="siecles-moyenage-chapitres.js"></script>
+<script src="siecles-son.js"></script>
+<script src="siecles-epreuves.js"></script>
+<script src="siecles-soins.js"></script>
+<script src="siecles-gaule-epreuves.js"></script>
+<script src="siecles-royaume-epreuves.js"></script>
+<script src="siecles-moyenage-epreuves.js"></script>
+<script src="siecles-lieux.js"></script>
+<script src="siecles-gaule-lieux.js"></script>
+<script src="siecles-royaume-lieux.js"></script>
+<script src="siecles-moyenage-lieux.js"></script>
+<script src="siecles-refuge.js"></script>
+<script src="siecles-monde.js"></script>
+<script src="siecles-frises.js"></script>
+<script src="siecles-jeu.js"></script>
 </body>
 </html>

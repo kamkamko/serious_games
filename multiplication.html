@@ -896,6 +896,27 @@
     50% { opacity: 1; transform: translateY(-100px) scale(1.2); }
     100% { opacity: 0; transform: translateY(-200px) scale(0.5); }
   }
+  /* ===== Téléphone : tout l'exercice tient à l'écran, même avec le clavier ===== */
+  @media (max-width: 560px) {
+    body { padding: 0; }
+    .screen { padding: 12px !important; box-sizing: border-box; }
+    h1, #screen-map h1, .refuge-header h1 { font-size: 30px !important; margin: 10px 0; }
+    p { font-size: 18px; }
+    .btn, #screen-map .btn { font-size: 18px !important; padding: 10px 16px !important; margin: 4px; float: none !important; }
+    .map-header { display: grid; gap: 10px; margin-bottom: 10px; }
+    .player-info { padding: 8px 14px; font-size: 18px; }
+    .player-avatar { width: 38px; height: 38px; }
+    .biomes-grid { gap: 14px; padding: 8px 0; }
+    .biome-card { padding: 14px; border-radius: 22px; }
+    .game-header { margin-bottom: 6px !important; }
+    .animal-area { padding: 12px !important; margin: 8px 0 !important; border-radius: 24px; }
+    .animal-emoji { font-size: 60px; }
+    .bandage { font-size: 28px; top: 14px; }
+    .dialogue { font-size: 18px; padding: 10px 14px; margin: 12px auto 8px; }
+    .question { font-size: 46px; margin: 10px 0 4px; letter-spacing: 2px; }
+    .answers-grid { gap: 10px; margin: 10px auto; }
+    .refuge-header { display: grid; }
+  }
 </style>
 </head>
 <body>
@@ -930,7 +951,7 @@
     <div class="player-info" id="player-info"></div>
     <div>
       <button class="btn btn-secondary" onclick="showPracticeSetup()" style="font-size: 20px; padding: 12px 22px;">Pratique 📚</button>
-      <button class="btn btn-secondary" onclick="showRefuge()" style="font-size: 20px; padding: 12px 22px;">Mon Refuge 🏡</button>
+      <button class="btn btn-secondary" onclick="showRefuge()" style="font-size: 20px; padding: 12px 22px;">Mes animaux 🏡</button>
     </div>
   </div>
   <h1 style="font-size: 42px;">La Carte du Monde 🗺️</h1>
@@ -1000,7 +1021,7 @@
 <div id="screen-refuge" class="screen">
   <div class="refuge-header">
     <button class="btn btn-secondary" onclick="showMap()">← Retour à la carte</button>
-    <h1 style="font-size: 42px; margin: 0;">Mon Refuge 🏡</h1>
+    <h1 style="font-size: 42px; margin: 0;">Mes animaux 🏡</h1>
     <div style="width: 200px;"></div>
   </div>
   <div class="refuge-stats" id="refuge-stats"></div>
@@ -1010,6 +1031,7 @@
 <div class="sparkles" id="sparkles"></div>
 
 <script src="parties.js"></script>
+<script src="mission.js"></script>
 <script>
 /* ================================================================ */
 /*  CONFIGURATION DES BIOMES                                        */
@@ -1443,6 +1465,7 @@ function initCreation() {
 /*  CARTE DU MONDE                                                  */
 /* ================================================================ */
 function showMap() {
+  if (Mission.rentrer()) return;
   afficherEcran('screen-map');
   renderPlayerInfo();
   renderBiomes();
@@ -1958,6 +1981,7 @@ function verifierReponse(reponse, bouton) {
 
     sonSucces();
     creerEtincelles();
+    Mission.eclat(session.tentatives ? .15 : .4);
     // Stat : succès au 1er essai (compteur de tentatives est 0)
     if (session.tentatives === 0) enregistrerStat(q.a, q.b, 'reussite');
     if (session.modeEntrainement && session.tentatives === 0) session.reussitesPratique++;
@@ -2217,6 +2241,7 @@ function verifierBoss() {
     document.getElementById('feedback').className = 'feedback-message success';
 
     session.bossVaincu = true;
+    Mission.eclat(1);
     etat.bossVaincus[session.biomeId][session.zone] = true;
     enregistrerStat(boss.a, boss.b, 'reussite');
 
@@ -2401,7 +2426,7 @@ function showPracticeSetup() {
 
 function renderRefuge() {
   document.getElementById('refuge-stats').innerHTML = `
-    🐾 <strong>${etat.totalSoins}</strong> animaux dans ton refuge
+    🐾 <strong>${etat.totalSoins}</strong> animaux soignés
   `;
 
   const container = document.getElementById('refuge-biomes');
@@ -2526,7 +2551,19 @@ function creerEtincelles() {
 /* ================================================================ */
 /*  DÉMARRAGE                                                       */
 /* ================================================================ */
-initAccueil();
+/* Depuis le refuge : la prochaine zone à soigner, puis un mélange de tables quand tout est maîtrisé. */
+function missionSuite() {
+  const zone = ['junior', 'expert'].flatMap(z => ORDRE_BIOMES.map(id => [id, z])).find(([id, z]) => estZoneDeverrouillee(id, z) && !etat.bossVaincus[id][z]);
+  if (zone) demarrerSession(...zone); else demarrerPratique('mix');
+}
+if (Mission.actif) {
+  charger();
+  if (!etat.prenom) etat.prenom = Mission.nom || 'docteure';
+  document.querySelector('#screen-end .btn-green').textContent = Mission.mode === 'suite' ? 'Rentrer au refuge' : 'Retour à la carte 🗺️';
+  document.querySelector('#screen-end .btn-secondary').textContent = 'Voir mes animaux soignés';
+  if (Mission.mode === 'choix') document.getElementById('screen-map').prepend(Object.assign(document.createElement('a'), { href: 'index.html', className: 'btn btn-secondary', textContent: '← Revenir au refuge', style: 'float:left;text-decoration:none;font-size:18px;padding:10px 18px' }));
+}
+Mission.lancer({ suite: missionSuite, parents: showRefuge, accueil: Mission.actif ? showMap : initAccueil });
 </script>
 
 </body>

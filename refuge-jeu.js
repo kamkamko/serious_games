@@ -111,7 +111,7 @@ function dire(texte) {
 }
 
 /* ---------- Accueil ---------- */
-function prenom() { try { return (JSON.parse(localStorage.getItem(Parties.cle('veterinaire-en-herbe-save'))) || {}).prenom || ''; } catch (e) { return ''; } }
+function prenom() { if (Mission.nom) return Mission.nom; try { return (JSON.parse(localStorage.getItem(Parties.cle('veterinaire-en-herbe-save'))) || {}).prenom || ''; } catch (e) { return ''; } }
 function nomSerie(c) {
   if (c === 'tournee') return 'La tournée du jour';
   const e = etapeDe(c);
@@ -125,6 +125,7 @@ function ligneEtape(e, conseil) {
 }
 function accueil() {
   if (synth) synth.cancel();
+  if (Mission.rentrer()) return;
   const qui = prenom(), faites = Object.keys(etat.etapes), suivante = ETAPES.find(e => !etat.etapes[e.id]), s = etat.series[etat.derniere];
   const nf = Math.min(TOURNEE, dus(etat.faits).length), ne = Math.min(3, etapesDues().length), n = nf + ne, blocs = [];
   if (!sauvegardeOk) blocs.push(h('p', { class: 'carte' }, 'Attention : ce navigateur n\'enregistre pas la partie. Essaie sans la navigation privée.'));
@@ -142,8 +143,8 @@ function accueil() {
       h('button', { class: 'principal', clic: () => ouvrir(suivante.id) }, faites.length ? 'Continuer le chemin' : 'Commencer')));
   }
   afficher('accueil',
-    h('div', { class: 'barre' }, h('a', { class: 'bouton discret', href: 'index.html' }, '← Tous les jeux')),
-    h('h1', {}, 'Le refuge des grands nombres'),
+    h('div', { class: 'barre' }, h('a', { class: 'bouton discret', href: 'index.html' }, '← Revenir au refuge')),
+    h('h1', {}, 'L\'infirmerie'),
     h('p', { class: 'note' }, `Bonjour docteure${qui ? ' ' + qui : ''} ! ${faites.length === ETAPES.length ? 'Tous les animaux sont dans le pré.' : 'Chaque étape réussie amène un animal guéri dans le pré.'}`),
     dessin(pre(faites)).firstChild, blocs,
     PARTIES.flatMap(p => [h('h2', {}, p.titre), h('p', { class: 'note' }, p.note), h('div', { class: 'liste cartes2' }, ETAPES.filter(e => e.partie === p.id).map(e => ligneEtape(e, e === suivante)))]),
@@ -182,7 +183,7 @@ function preparerDossier(d) {
 function ouvrir(id) {
   const e = etapeDe(id), encours = etat.series[id], fait = etat.etapes[id];
   if (!encours && !fait) { preparerEtape(e); jouer(id); return; }
-  afficher('', h('div', { class: 'barre' }, h('button', { clic: accueil }, '← Refuge')),
+  afficher('', h('div', { class: 'barre' }, h('button', { clic: accueil }, '← Retour')),
     h('div', { class: 'fiche' }, dessin(vignetteAnimal(e.animal)).firstChild, h('div', {}, h('b', {}, e.nom), h('p', { class: 'note' }, e.sous))),
     h('div', { class: 'actions' },
       encours && h('button', { class: 'principal', clic: () => jouer(id) }, 'Reprendre ma partie'),
@@ -258,6 +259,8 @@ function enonce(k) {
 /* note : 3 du premier coup, 2 avec de l'aide ou un second essai, 1 solution donnée. */
 function finir(q, k, note) {
   const s = etat.series[cle], premier = s.file.findIndex(x => memeQuestion(x, q)) === s.i;
+  // Une opération posée éclaire bien plus la perle qu'un petit calcul.
+  Mission.eclat((k.feuille ? 2.4 : q.t === 'dossier' ? 1.6 : q.t === 'fait' ? .35 : .7) * [0, 0, .6, 1][note]);
   if (premier) {
     s.notes.push(note);
     if (q.t === 'fait') noter(etat.faits, `${q.a}:${q.b}`, note);
@@ -625,7 +628,7 @@ function parents() {
       retour.replaceChildren('Copiez ce lien et ouvrez-le sur l\'autre appareil :', champ); champ.select();
     }
   };
-  afficher('', h('div', { class: 'barre' }, h('button', { clic: accueil }, '← Refuge')), h('h1', {}, 'Pour les parents'),
+  afficher('', h('div', { class: 'barre' }, h('button', { clic: accueil }, '← Retour')), h('h1', {}, 'Pour les parents'),
     h('p', {}, `Étapes finies : ${Object.keys(etat.etapes).length} sur ${ETAPES.length}. Dossiers résolus : ${Object.keys(etat.dossiers).length} sur ${DOSSIERS.length}.`),
     h('p', {}, 'Les opérations se posent comme sur le cahier : votre enfant écrit chaque ligne, le zéro du décalage, les soustractions et le résultat. Le jeu ne corrige qu\'à la fin, et laisse d\'abord chercher l\'erreur. Une étape n\'est finie que si la série est réussie à 70 % environ. Les étapes se suivent, mais aucune n\'est fermée : si votre enfant maîtrise déjà le début, touchez directement une étape plus loin. Les niveaux affichés suivent les programmes. Les étapes CM1, CM2 et « défi » sont donc très en avance.'),
     h('h2', {}, 'Les divisions des tables'),
@@ -634,15 +637,25 @@ function parents() {
       dix.map(r => h('tr', {}, h('th', {}, String(r)), dix.map(b => { const m = etat.faits[`${r * b}:${b}`]; return h('td', { class: !m ? '' : m.s >= ANCRE ? 'solide' : 'fragile' }, String(r * b)); })))),
     h('h2', {}, 'Sans écran'),
     h('p', {}, 'Un paquet de lentilles et quelques bols suffisent pour partager « pour de vrai » et voir le reste. Couper une tarte ou une pizza en sixièmes, puis demander quelle fraction il manque, prolonge la deuxième partie. Les grandes opérations se posent aussi très bien sur un cahier, le jeu servant à vérifier.'),
-    h('h2', {}, 'Changer d\'appareil'), h('p', {}, 'La partie reste sur cet appareil. Envoyez-vous un lien pour la continuer sur un autre.'),
-    h('button', { clic: partager }, 'Envoyer la partie'), retour);
+    ...(Mission.actif ? [] : [h('h2', {}, 'Changer d\'appareil'), h('p', {}, 'La partie reste sur cet appareil. Envoyez-vous un lien pour la continuer sur un autre.'),
+    h('button', { clic: partager }, 'Envoyer la partie'), retour]));
 }
 
+/* Depuis le refuge : reprendre la série, revoir ce qui s'oublie, puis alterner l'étape suivante et un dossier de la clinique. */
+function missionSuite() {
+  const s = etat.derniere && etat.series[etat.derniere], n = Object.keys(etat.etapes).length, d = Object.keys(etat.dossiers).length;
+  const etape = ETAPES.find(e => !etat.etapes[e.id]), dossier = DOSSIERS.find(x => !etat.dossiers[x.id]);
+  if (s) { jouer(etat.derniere); return; }
+  if (etat.series.tournee || dus(etat.faits).length + etapesDues().length >= 6) { if (!etat.series.tournee) preparerTournee(); jouer('tournee'); return; }
+  if (dossier && n > 6 && (!etape || d < Math.floor((n - 4) / 3))) { preparerDossier(dossier); jouer(`dossier-${dossier.id}`); return; }
+  if (etape) { ouvrir(etape.id); return; }
+  const e = choisir(ETAPES); preparerEtape(e); etat.series[e.id].lecon = false; jouer(e.id);
+}
 async function demarrer() {
   charger();
   const autre = await depuisLien();
   if (location.hash) history.replaceState(null, '', location.pathname + location.search);
-  if (autre) proposerImport(autre); else accueil();
+  if (autre) proposerImport(autre); else Mission.lancer({ suite: missionSuite, parents, accueil });
 }
 window.addEventListener('hashchange', demarrer);
 demarrer();

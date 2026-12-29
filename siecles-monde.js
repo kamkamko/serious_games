@@ -2,6 +2,7 @@
  * On touche le sol pour avancer, une personne ou une chose pour aller la voir. Les lieux sont décrits dans siecles-lieux.js.
  *
  * Unités : le monde fait H de haut ; on marche entre SOL0 et SOL1. Chaque acteur est posé sur ses pieds en (x, y).
+ * Le refuge (siecles-refuge.js) est un monde sans quêtes : ses crochets actives, but, agir, plus, quitter et carnet les remplacent.
  * L'état gardé dans la partie (s) : q (quêtes : 0 acceptée, 1 finie), sac, vus, pos, memos, reprises, notes, dire. */
 Object.values(MONDES).forEach(m => m.quetes.forEach(q => { if (q.ep === 1) q.ep = q.id; }));
 /* Les trésors cachés, un par lieu : on ne les annonce pas, on les trouve en se promenant. */
@@ -17,13 +18,14 @@ const Monde = (() => {
   /* ---------- Ce qui est fait, ce qui reste ---------- */
   const fait = id => m.s.q[id] === 1, accepte = id => id in m.s.q;
   const ouverte = q => !fait(q.id) && (!q.si || q.si.every(fait));
-  const quetes = () => m.def.quetes.filter(ouverte);
-  const toutFait = () => m.def.quetes.every(q => fait(q.id));
+  const quetes = () => m.def.actives ? m.def.actives() : m.def.quetes.filter(ouverte);
+  const toutFait = () => !m.def.actives && m.def.quetes.every(q => fait(q.id));
   const manque = q => (q.prendre || []).filter(i => !m.s.sac.includes(i)), aVoir = q => (q.voir || []).filter(i => !m.s.vus.includes(i));
-  const visible = a => a.id === 'perle' ? !!quetePour('perle') : a.fixe || (!a.item || (() => { const q = m.def.quetes.find(x => (x.prendre || []).includes(a.id)); return accepte(q.id) && !fait(q.id) && !m.s.sac.includes(a.id); })()) && (!a.si || a.si(fait));
+  const visible = a => a.id === 'perle' && !m.def.actives ? !!quetePour('perle') : a.fixe || (!a.item || (() => { const q = m.def.quetes.find(x => (x.prendre || []).includes(a.id)); return accepte(q.id) && !fait(q.id) && !m.s.sac.includes(a.id); })()) && (!a.si || a.si(fait));
   const quetePour = id => quetes().find(q => q.qui === id);
   const place = a => { const q = a.suit && quetePour(a.id); if (q && q.la) return q.la; const p = typeof a.pos === 'function' ? a.pos(fait) : a.pos; return p; };
   const but = () => {
+    if (m.def.but) return m.def.but();
     if (toutFait()) return m.def.motSoir || 'Le soir tombe. Va t\'asseoir près du feu.';
     const q = quetes()[0]; if (!q) return '';
     if (q.voir) return `${q.but} (${q.voir.length - aVoir(q).length} sur ${q.voir.length})`;
@@ -45,10 +47,10 @@ const Monde = (() => {
 
   /* ---------- Entrer dans un lieu ---------- */
   function entrer(id) {
-    const c = chapitre(id), s = etat.chap[id], def = MONDES[id];
+    const chezSoi = id === 'refuge', c = chapitre(id), s = chezSoi ? etat.refuge : etat.chap[id], def = MONDES[id], partir = def.quitter || (() => quitter(id));
     if (!s) { accueil(); return; }
     if (etat.perles.length < niveau() - 1) { choisirPerle(() => entrer(id)); return; }
-    if (!s.q.debut) { epreuve({ c, x: { n: 'debut' }, memo: {}, quitter: () => quitter(id), suite: () => { s.q.debut = 1; sauver(); entrer(id); } }); return; }
+    if (!s.q.debut) { epreuve({ c, x: { n: 'debut' }, memo: {}, quitter: partir, suite: () => { s.q.debut = 1; sauver(); entrer(id); } }); return; }
     const racine = h('div', { class: 'scene-monde' }), ciel = h('div', { class: 'ciel', style: `background:linear-gradient(${def.ciel[0]},${def.ciel[1]} 72%)` }), camera = h('div', { class: 'camera' });
     const texteBut = h('button', { type: 'button', class: 'but', clic: flairer }), panneau = h('div', { class: 'panneau', hidden: '' }), objets = h('div', { class: 'acteurs' }), avis = h('p', { class: 'avis', role: 'status' });
     const bChien = h('button', { type: 'button', class: 'nez', hidden: '', 'aria-label': `${etat.chien.nom}, cherche !`, clic: flairer }, dessin(vignette('chienDebout', { c: ROBES[etat.chien.robe] })), h('span', {}, 'Cherche !'));
@@ -56,13 +58,15 @@ const Monde = (() => {
     const majSon = () => { bSon.textContent = etat.muet ? 'Son : non' : 'Son : oui'; };
     m = { id, c, s, def, racine, ciel, camera, objets, texteBut, panneau, avis, bChien, acteurs: [], couches: [], moi: { x: s.pos[0], y: s.pos[1] }, chien: { x: s.pos[0] - 60, y: s.pos[1] - 8 }, cam: null, cible: null, arrive: null, anime: false, e: 1 };
     racine.append(ciel, camera);
-    afficher('monde', racine, avis, h('div', { class: 'hud' }, h('button', { type: 'button', clic: () => quitter(id) }, 'Quitter'), h('span', { class: 'ecart' }), bSon, h('button', { type: 'button', clic: carnet }, 'Carnet')), texteBut, bChien, panneau);
+    afficher('monde', racine, avis, h('div', { class: 'hud' }, h('button', { type: 'button', clic: partir }, chezSoi ? 'Menu' : 'Quitter'), h('span', { class: 'ecart' }), bSon, h('button', { type: 'button', clic: def.carnet || carnet }, 'Carnet')), texteBut, def.plus && def.plus(), bChien, panneau);
+    if (etat.refuge.lieu !== id) { etat.refuge.lieu = id; sauver(); }
     majSon(); dessiner();
     racine.addEventListener('click', ev => { if (ev.target.closest('.acteur') || !m.panneau.hidden) return; const r = racine.getBoundingClientRect(); marcher((ev.clientX - r.left) / m.e + m.cam, (ev.clientY - r.top) / m.e); });
     racine.addEventListener('pointerdown', () => Son.reveiller(), { once: true });
     touche = clavier;
     Son.regler(!etat.muet); Son.ambiance(toutFait() ? def.sonSoir || def.son : def.son);
     if (s.dire) { const q = def.quetes.find(x => x.id === s.dire); s.dire = null; sauver(); if (q && q.apres) parler(q.apres, apresQuete); else apresQuete(); }
+    if (chezSoi) Refuge.entree();
   }
   const surTaille = () => { if (m && m.racine.isConnected) dessiner(); };
   window.addEventListener('resize', surTaille);
@@ -152,8 +156,8 @@ const Monde = (() => {
 
   /* ---------- Parler ---------- */
   const visage = qui => qui === 'moi' ? monPortrait() : qui === 'chien' ? dessin(vignette('chienDebout', { c: ROBES[etat.chien.robe], langue: 1 }, 'portrait')) : qui === 'perle' ? dessin(vignette('lueur', {}, 'portrait')) : GENS[qui] ? dessin(portrait(qui)) : null;
-  const NOMS = { ...NOMS_GAULE, ...NOMS_ROYAUME, ...NOMS_MOYENAGE, oumi: 'Oumi', sira: 'Sira', tao: 'Tao', ines: 'Inès', maya: 'Maya', davo: 'Davo', perle: 'La perle' };
-  /* lignes : [qui, texte] ou { choix: [[réponse, [lignes], souvenir]] }. */
+  const NOMS = { ...NOMS_GAULE, ...NOMS_ROYAUME, ...NOMS_MOYENAGE, ...NOMS_REFUGE, oumi: 'Oumi', sira: 'Sira', tao: 'Tao', ines: 'Inès', maya: 'Maya', davo: 'Davo', perle: 'La perle' };
+  /* lignes : [qui, texte] ou { choix: [[réponse, [lignes], souvenir, action]] }. Une action ferme le dialogue. */
   function parler(lignes, fin) {
     const p = m.panneau, mm = m; let i = 0;
     p.hidden = false; m.racine.classList.add('parle');
@@ -164,7 +168,7 @@ const Monde = (() => {
       const l = lignes[i++];
       if (l.choix) {
         m.suite = null;
-        p.replaceChildren(h('div', { class: 'choix-replique' }, l.choix.map(([rep, puis, souvenir]) => h('button', { type: 'button', clic: () => { if (souvenir) { etat.souvenirs[l.id] = souvenir; sauver(); } lignes = [...lignes.slice(0, i), ...puis, ...lignes.slice(i)]; suite(); } }, noms(rep)))));
+        p.replaceChildren(h('div', { class: 'choix-replique' }, l.choix.map(([rep, puis, souvenir, action]) => h('button', { type: 'button', clic: () => { if (souvenir) { etat.souvenirs[l.id] = souvenir; sauver(); } if (action) { fermer(); action(); return; } lignes = [...lignes.slice(0, i), ...puis, ...lignes.slice(i)]; suite(); } }, noms(rep)))));
         return;
       }
       const [qui, texte] = typeof l === 'string' ? ['', l] : l, v = visage(qui);
@@ -176,6 +180,7 @@ const Monde = (() => {
 
   /* ---------- Agir ---------- */
   function interagir(a) {
+    if (m.def.agir && m.def.agir(a)) return;
     if (a.id === 'feuSoir') { veiller(); return; }
     if (a.item) { m.s.sac.push(a.id); Son.ramasse(); const q = m.def.quetes.find(x => (x.prendre || []).includes(a.id)), n = manque(q).length; sauver(); dessiner(); noter1(a.pris || `${a.nom}. ${n ? `Encore ${n}.` : q.retour}`); return; }
     const q = quetePour(a.id);
@@ -214,5 +219,5 @@ const Monde = (() => {
       sac.length > 0 && [h('h2', {}, 'Dans ton sac'), h('ul', { class: 'a-faire' }, sac.map(i => h('li', {}, m.def.acteurs.find(a => a.id === i).nom)))],
       ...pagesPatients(), ...pagesTresors());
   }
-  return { entrer, get m() { return m; }, set vite(v) { vite = v; }, versActeur, marcher, quetes, piste, interagir };
+  return { entrer, parler: (l, fin) => parler(l, fin), get m() { return m; }, set vite(v) { vite = v; }, versActeur, marcher, quetes, piste, interagir };
 })();
