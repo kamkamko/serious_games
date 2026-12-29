@@ -152,7 +152,7 @@ const Monde = (() => {
 
   /* ---------- Parler ---------- */
   const visage = qui => qui === 'moi' ? monPortrait() : qui === 'chien' ? dessin(vignette('chienDebout', { c: ROBES[etat.chien.robe], langue: 1 }, 'portrait')) : qui === 'perle' ? dessin(vignette('lueur', {}, 'portrait')) : GENS[qui] ? dessin(portrait(qui)) : null;
-  const NOMS = { ...NOMS_GAULE, oumi: 'Oumi', sira: 'Sira', tao: 'Tao', ines: 'Inès', maya: 'Maya', davo: 'Davo', perle: 'La perle' };
+  const NOMS = { ...NOMS_GAULE, ...NOMS_ROYAUME, oumi: 'Oumi', sira: 'Sira', tao: 'Tao', ines: 'Inès', maya: 'Maya', davo: 'Davo', perle: 'La perle' };
   /* lignes : [qui, texte] ou { choix: [[réponse, [lignes], souvenir]] }. */
   function parler(lignes, fin) {
     const p = m.panneau, mm = m; let i = 0;
