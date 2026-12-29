@@ -177,7 +177,7 @@ const Refuge = (() => {
     if (typeof b.cours === 'string' && Object.hasOwn(HABITANTS, b.cours)) r.cours = b.cours;
     if (typeof b.retour === 'string' && chapitre(b.retour)) r.retour = b.retour;
     if (typeof b.lieu === 'string' && (b.lieu === 'veillee' || chapitre(b.lieu))) r.lieu = b.lieu;
-    if (Array.isArray(b.dit)) r.dit = ['intro'].filter(x => b.dit.includes(x));
+    if (Array.isArray(b.dit)) r.dit = ['intro', 'marche'].filter(x => b.dit.includes(x));
     if (Array.isArray(b.vus)) r.vus = MONDES.refuge.acteurs.map(a => a.id).filter(i => b.vus.includes(i));
     if (Array.isArray(b.pos) && ent(b.pos[0], 0, LONG_REFUGE) && ent(b.pos[1], 0, 620)) r.pos = [b.pos[0], b.pos[1]];
     return r;
