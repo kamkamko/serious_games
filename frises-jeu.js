@@ -9,7 +9,30 @@
   /* ---------- Sauvegarde ---------- */
   const vide = () => ({ v: 1, la: { france: -52, monde: -3000 }, vues: { france: [], monde: [] }, su: { france: {}, monde: {} }, defis: {} });
   let etat = vide();
-  try { const l = JSON.parse(localStorage.getItem(CLE)); if (l && l.v === 1) etat = { ...vide(), ...l }; } catch (e) { /* on repart de zéro */ }
+  try { const l = JSON.parse(localStorage.getItem(CLE)); if (l && l.v === 1) {
+    const objet = o => o && typeof o === 'object' && !Array.isArray(o) ? o : {}, connu = (n, an) => FRISES[n].etapes.some(e => e.an === +an);
+    Object.keys(FRISES).forEach(n => {
+      if (connu(n, objet(l.la)[n])) etat.la[n] = l.la[n];
+      if (Array.isArray(objet(l.vues)[n])) etat.vues[n] = l.vues[n].filter(an => connu(n, an));
+      const su = objet(objet(l.su)[n]); Object.keys(su).forEach(an => { if (connu(n, an) && su[an] && su[an].s > 0 && su[an].d > 0) etat.su[n][an] = su[an]; });
+      const d = objet(l.defis)[n]; if (d && Array.isArray(d.l) && d.l.length && d.l.every(q => q && connu(n, q.an)) && d.i >= 0 && d.notes) etat.defis[n] = d;
+    });
+  } } catch (e) { /* on repart de zéro */ }
+  /* Ouverte depuis « La soigneuse des siècles » (siecles-frises.js) : la flèche y ramène, et la frise peut s'ouvrir à une date. */
+  const appel = /^#aventure-(france|monde)(?:-(-?\d{1,4}))?$/.exec(location.hash), dansJeu = !!appel && window.parent !== window;
+  const sortir = () => { if (dansJeu) window.parent.postMessage('frises:fermer', '*'); else accueil(); };
+  /* Le personnage de l'aventure, s'il existe : on lit sa partie sans jamais l'écrire. */
+  const aventure = (() => { try { const a = JSON.parse(localStorage.getItem(Parties.cle('soigneuse-siecles-v1'))); return a && a.moi && PEAUX[a.moi.peau] && CHEVEUX[a.moi.cheveux] ? a : null; } catch (e) { return null; } })();
+  const SOUVENIRS = {
+    france: { 150: [['relaisroute', 'oppidum', 'voie', 'domaine', 'aqueduc', 'ville'], 'C\'est le temps de ton aventure en Gaule romaine, au relais d\'Ambrussum et à Nîmes.'], 1180: [['jardinabbaye', 'copistes', 'moisson', 'chateaubois', 'foire', 'cluny'], 'Trente ans plus tôt, en 1150, tu vivais ton aventure dans une abbaye de Bourgogne.'], 1223: [['ecuries', 'muraille', 'cathedrale', 'halles', 'bailli', 'sacre'], 'C\'est le temps de ton aventure aux écuries du roi, à Paris.'] },
+    monde: { '-3000': [['village'], 'Deux cents ans plus tôt, tu vivais ton aventure dans un village de Vendée, avec ses vaches.'] }
+  };
+  function souvenir(nom, an) {
+    const s = aventure && SOUVENIRS[nom][an], fait = o => o && typeof o === 'object' && s[0].some(id => o[id]);
+    if (!s || !(fait(aventure.finis) || fait(aventure.chap))) return '';
+    const m = aventure.moi, perles = (Array.isArray(aventure.perles) ? aventure.perles : []).filter(p => Object.hasOwn(PERLES, p));
+    return h('div', { class: 'bete souvenir' }, dessin(portrait({ peau: PEAUX[m.peau], cheveux: CHEVEUX[m.cheveux], coiffe: m.coiffe, perles }, 'bete-dessin')), h('p', {}, s[1]));
+  }
   const sauver = () => { try { localStorage.setItem(CLE, JSON.stringify(etat)); } catch (e) { /* la frise marche aussi sans mémoire */ } };
 
   /* ---------- Outils ---------- */
@@ -117,6 +140,7 @@
         h('p', { class: 'quand' }, h('b', {}, dateDe(e)), h('span', { class: 'periode-nom', style: `background:${p.c}` }, p.nom)),
         h('h2', {}, e.titre), e.p.map(t => h('p', {}, t)),
         !e.carte && (z['+'] || z['-']) ? h('p', { class: 'cle' }, h('i', { class: z['+'] ? 'rayures-plus' : 'rayures-moins' }), z['+'] ? 'Rayures : les terres gagnées.' : 'Rayures : les terres perdues.') : '',
+        souvenir(nom, e.an),
         Object.keys(e.zones).length ? h('div', { class: 'puces' }, Object.keys(e.zones).map(k => h('button', { class: 'puce', 'data-zone': k, 'aria-pressed': 'false', clic: ev => choisir(ev.currentTarget.getAttribute('aria-pressed') === 'true' ? null : k, app.classList.contains('planisphere')) }, h('i', { style: `background:${COULEURS[e.zones[k][1]]}` }), e.zones[k][0]))) : '',
         e.bete ? h('div', { class: 'bete' }, bete(e.bete[0]), h('p', {}, e.bete[1])) : ''].flat().filter(Boolean));
       texte.scrollTop = 0;
@@ -127,7 +151,7 @@
     function stop() { clearInterval(auto); auto = 0; icone(); }
     function lancer() { if (i === n - 1) { i = 0; montrer(); r.aller(f.etapes[0].an, true); } auto = setInterval(() => { if (i >= n - 1) stop(); else pas(1, true); }, 2600); icone(); if (i < n - 1) pas(1, true); }
     ecran('frise-ecran',
-      h('header', { class: 'haut-frise' }, h('button', { clic: accueil, 'aria-label': 'Retour' }, '←'), h('h1', {}, f.titre), defis),
+      h('header', { class: 'haut-frise' }, h('button', { clic: sortir, 'aria-label': dansJeu ? 'Retour à l\'aventure' : 'Retour' }, '←'), h('h1', {}, f.titre), defis),
       h('div', { class: 'cadre' }, place, legende, h('div', { class: 'loupes' }, h('button', { 'aria-label': 'Agrandir', clic: () => carte.zoom(1.6) }, '+'), h('button', { 'aria-label': 'Réduire', clic: () => carte.zoom(1 / 1.6) }, '−'), h('button', { 'aria-label': 'Recentrer la carte', clic: () => { choisir(null); carte.recadrer(); } }, '⌖'))),
       texte,
       h('footer', { class: 'bas-frise' }, r.el, h('div', { class: 'commande' }, avant, lecture, compte, apres)));
@@ -150,14 +174,14 @@
     su[an] = { s: +r.s.toFixed(3), d: +r.d.toFixed(2), t: Date.now(), n: (s ? s.n || 0 : 0) + 1, ok: note >= 3 };
   }
   function finir(nom) {
-    const d = etat.defis[nom]; Object.keys(d.notes).forEach(an => noter(nom, an, d.notes[an])); delete etat.defis[nom]; sauver();
+    const d = etat.defis[nom], neuves = Object.keys(d.notes).filter(an => !etat.su[nom][an]).length; Object.keys(d.notes).forEach(an => noter(nom, an, d.notes[an])); delete etat.defis[nom]; sauver();
     const f = FRISES[nom], rates = Object.keys(d.notes).filter(an => d.notes[an] < 3).map(an => f.etapes.find(e => e.an === +an)).sort((a, b) => a.an - b.an);
-    ecran('message-seul', h('h1', {}, 'Défi terminé'), h('p', {}, `${d.bien} réponses justes du premier coup sur ${d.total || d.l.length}.`),
+    ecran('message-seul', h('h1', {}, 'Défi terminé'), h('p', {}, `${pluriel(d.bien, 'réponse juste', 'réponses justes')} du premier coup sur ${d.total || d.l.length}.`), aventure && neuves ? h('p', {}, `${pluriel(neuves, 'nouvelle date', 'nouvelles dates')} : ${pluriel(neuves, 'point', 'points')} de plus dans « La soigneuse des siècles ».`) : '',
       rates.length ? [h('h2', {}, 'À relire sur la frise'), h('ul', { class: 'a-relire' }, rates.map(e => h('li', {}, h('button', { clic: () => { etat.la[nom] = e.an; frise(nom); } }, h('b', {}, dateDe(e)), ` ${e.titre}`))))] : h('p', {}, 'Tu connais bien ces dates. Elles reviendront dans quelques jours.'),
       h('button', { class: 'principal', clic: () => frise(nom) }, 'Retour à la frise'));
   }
   function defi(nom) {
-    const d = etat.defis[nom]; if (!d) { accueil(); return; } if (d.i >= d.l.length) { finir(nom); return; }
+    const d = etat.defis[nom]; if (!d) { sortir(); return; } if (d.i >= d.l.length) { finir(nom); return; }
     const f = FRISES[nom], q = d.l[d.i], e = f.etapes.find(x => x.an === q.an), brut = q.i !== undefined ? e.q[q.i] : null; let fini = false;
     const zoneQ = h('div', { class: 'question' }), message = h('p', { class: 'message', role: 'status' }), bas = h('div', { class: 'reponse' });
     const quitter = h('button', { 'aria-label': 'Arrêter le défi', clic: () => frise(nom) }, '←');
@@ -237,5 +261,5 @@
         h('div', {}, touche('espace', () => taper(' '), { class: 'espace' }), touche('Valider', valider, { class: 'large ok' }))); };
     rendre(); return boite;
   }
-  accueil();
+  if (dansJeu) { if (appel[2] && FRISES[appel[1]].etapes.some(e => e.an === +appel[2])) etat.la[appel[1]] = +appel[2]; frise(appel[1]); } else accueil();
 })();

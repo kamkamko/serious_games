@@ -7,7 +7,7 @@ const VEILLEE = 6; // savoirs revus par veillée, au plus
 const app = document.getElementById('app');
 
 /* ---------- Sauvegarde ---------- */
-const vide = () => ({ moi: null, chien: { nom: 'Brume', robe: 'sable' }, pts: 0, perles: [], chap: {}, finis: {}, savoirs: {}, veillee: null, fresque: [], ouvert: false, soins: {}, tresors: {}, souvenirs: {}, muet: false });
+const vide = () => ({ moi: null, chien: { nom: 'Brume', robe: 'sable' }, pts: 0, perles: [], chap: {}, finis: {}, savoirs: {}, veillee: null, fresque: [], ouvert: false, soins: {}, tresors: {}, souvenirs: {}, frises: 0, muet: false });
 let etat = vide(), sauvegardeOk = true;
 const ent = (n, a, b) => Number.isInteger(n) && n >= a && n <= b;
 const NOM_VALIDE = /^[\p{L}][\p{L}' -]{0,13}$/u;
@@ -22,6 +22,7 @@ function nettoyer(b) {
   if (b.moi && NOM_VALIDE.test(b.moi.nom)) e.moi = { nom: b.moi.nom, peau: ent(b.moi.peau, 0, 3) ? b.moi.peau : 0, cheveux: ent(b.moi.cheveux, 0, 3) ? b.moi.cheveux : 1, coiffe: ent(b.moi.coiffe, 0, 3) ? b.moi.coiffe : 0 };
   if (b.chien && NOM_VALIDE.test(b.chien.nom) && Object.hasOwn(ROBES, b.chien.robe)) e.chien = { nom: b.chien.nom, robe: b.chien.robe };
   if (ent(b.pts, 0, 1e6)) e.pts = b.pts;
+  if (ent(b.frises, 0, 60)) e.frises = b.frises;
   if (Array.isArray(b.perles)) e.perles = b.perles.filter(p => typeof p === 'string' && Object.hasOwn(PERLES, p)).slice(0, 200);
   CHAPITRES.forEach(c => {
     if (b.finis && ent(b.finis[c.id], 1, 1e4)) e.finis[c.id] = b.finis[c.id];
@@ -160,6 +161,7 @@ const ouvertChap = i => etat.ouvert || i === 0 || !!etat.finis[CHAPITRES[i - 1].
 let epoqueVue = null; // l'époque que l'on regarde sur la carte, si ce n'est pas celle du chapitre en cours
 function accueil() {
   if (!etat.moi) { prologue(); return; }
+  Frises.recolter();
   if (etat.perles.length < niveau() - 1) { choisirPerle(accueil); return; }
   const n = niveau(), dansNiveau = etat.pts % PAS_NIVEAU, suivant = CHAPITRES.find(c => etat.chap[c.id]) || CHAPITRES.find(c => !etat.finis[c.id]), E = epoqueVue || epoqueDe(suivant || CHAPITRES[CHAPITRES.length - 1]), places = E.places, chaps = E.chapitres.map(chapitre), i = suivant ? rangDe(suivant) : 0, ici = suivant && epoqueDe(suivant) === E, s = suivant && etat.chap[suivant.id], d = dus().length;
   const collier = etat.perles.length ? h('div', { class: 'collier', role: 'img', 'aria-label': `Collier de ${pluriel(etat.perles.length, 'perle', 'perles')}` }, etat.perles.slice(-12).map(p => dessin(perle(p)))) : null;
@@ -173,12 +175,15 @@ function accueil() {
   afficher('accueil', h('div', { class: 'barre' }, h('a', { class: 'bouton discret', href: 'index.html' }, '← Tous les jeux'), h('button', { class: 'discret', clic: parents }, 'Pour les parents')),
     !sauvegardeOk && h('p', { class: 'carte' }, 'Attention : ce navigateur n\'enregistre pas la partie. Essaie sans la navigation privée.'),
     h('div', { class: 'heros' }, h('button', { class: 'moi', 'aria-label': 'Changer ton personnage', clic: () => creer(accueil) }, monPortrait()), h('div', {}, h('h1', {}, etat.moi.nom), h('p', {}, h('b', {}, `Niveau ${n}`), ` · ${titre(n)}`), h('div', { class: 'fil', role: 'img', 'aria-label': `${dansNiveau} points sur ${PAS_NIVEAU} vers le niveau suivant` }, h('i', { style: `width:${100 * dansNiveau / PAS_NIVEAU}%` })), collier)),
+    Frises.merci(),
     h('div', { class: 'actions' }, actions, !suivant && h('p', { class: 'carte' }, 'Tu as terminé tous les voyages. Les veillées continuent, et chaque chapitre peut se rejouer avec d\'autres nombres.')),
-    h('div', { class: 'epoques' }, EPOQUES.filter(e => e.chapitres).map(e => h('button', { class: e === E ? 'pris' : '', 'aria-pressed': String(e === E), clic: () => { const y = window.scrollY; epoqueVue = e; accueil(); window.scrollTo(0, y); } }, e.titre))), carte,
+    h('div', { class: 'epoques' }, EPOQUES.filter(e => e.chapitres).map(e => h('button', { class: e === E ? 'pris' : '', 'aria-pressed': String(e === E), clic: () => { const y = window.scrollY; epoqueVue = e; accueil(); window.scrollTo(0, y); } }, e.titre))), carte, Frises.bouton(E, revenir),
     h('h2', {}, E.memoire.titre), h('p', { class: 'note' }, chaps.some(c => c.savoirs.some(x => etat.savoirs[x])) ? `${E.memoire.texte} Touche une image, et essaie de te souvenir avant de lire.` : 'Chaque savoir que tu gagnes viendra se poser ici.'), murDeMemoire(E),
     Object.keys(etat.soins).length > 0 && pagesPatients(),
-    h('h2', {}, 'Le voyage dans le temps'), h('ol', { class: 'frise' }, EPOQUES.map(e => h('li', { class: e.chapitres ? 'la' : '' }, h('b', {}, e.nom), h('span', { class: 'classe' }, e.classe), h('p', {}, e.chapitres ? e.sous : `${e.sous}. Bientôt.`)))));
+    h('h2', {}, 'Le voyage dans le temps'), h('p', { class: 'note' }, 'Fais glisser les siècles, et regarde la carte changer.'), Frises.deux(revenir), h('ol', { class: 'frise' }, EPOQUES.map(e => h('li', { class: e.chapitres ? 'la' : '' }, h('b', {}, e.nom), h('span', { class: 'classe' }, e.classe), h('p', {}, e.chapitres ? e.sous : `${e.sous}. Bientôt.`)))));
 }
+/* Après une frise : la même époque, avec les points gagnés. */
+const revenir = () => accueil();
 /* Le palais mental du jeu : une place fixe pour chaque savoir. */
 function murDeMemoire(E) {
   const fiche = h('div', { class: 'decouverte', hidden: '' }), sus = E.chapitres.flatMap(id => chapitre(id).savoirs);
@@ -278,7 +283,7 @@ function halte(c, notes) {
   afficher('halte', h('p', { class: 'note' }, `Chapitre ${i + 1} terminé`), h('h1', {}, dernier ? E.fin : 'La halte'), h('p', {}, bilanNotes(notes)),
     h('div', { class: `gagnes ${E.memoire.classe}` }, c.savoirs.map(s => dessin(vignette(SAVOIRS[s][3])))), h('p', { class: 'note' }, `${pluriel(c.savoirs.length, E.memoire.une, E.memoire.des)} ${E.memoire.ou}.`),
     savants(c), h('div', { class: 'carte dehors' }, h('p', {}, h('b', {}, 'Et sans écran ? '), c.dehors)),
-    h('button', { class: 'principal', clic: accueil }, 'Revenir à la carte'), h('p', { class: 'note' }, dernier ? E.apres : 'C\'est un bon moment pour s\'arrêter. Tout est gardé.'));
+    dernier && Frises.bouton(E), h('button', { class: 'principal', clic: accueil }, 'Revenir à la carte'), h('p', { class: 'note' }, dernier ? E.apres : 'C\'est un bon moment pour s\'arrêter. Tout est gardé.'));
 }
 function finVeillee(notes) {
   if (etat.perles.length < niveau() - 1) { choisirPerle(() => finVeillee(notes)); return; }
@@ -315,7 +320,7 @@ function fusionner(a) {
   for (const id in a.chap) if (!etat.chap[id] || avance(a.chap[id]) > avance(etat.chap[id])) etat.chap[id] = a.chap[id];
   Object.assign(etat.soins, a.soins); Object.assign(etat.tresors, a.tresors); etat.souvenirs = { ...a.souvenirs, ...etat.souvenirs };
   CHAPITRES.forEach(c => { if (etat.finis[c.id] && !a.chap[c.id] && a.finis[c.id]) delete etat.chap[c.id]; });
-  etat.ouvert = etat.ouvert || a.ouvert; sauver();
+  etat.ouvert = etat.ouvert || a.ouvert; etat.frises = Math.max(etat.frises, a.frises); sauver();
 }
 function proposerImport(a) {
   afficher('', h('div', { class: 'carte' }, h('h1', {}, 'Une partie vient d\'un autre appareil'), h('p', {}, `C'est celle de ${a.moi.nom}, niveau ${1 + Math.floor(a.pts / PAS_NIVEAU)}, avec ${pluriel(Object.keys(a.finis).length, 'chapitre terminé', 'chapitres terminés')}.`),
@@ -340,6 +345,7 @@ function parents() {
     h('p', {}, `Dans chaque lieu, votre enfant se promène, parle aux gens et choisit dans quel ordre les aider. Les ${Object.keys(PATIENTS).length} patients se soignent en vrai raisonnement : examiner, compter le cœur, trouver la cause, choisir les gestes. Le chien aide à retrouver son chemin.`),
     h('p', {}, 'La Gaule romaine laisse de côté deux sujets difficiles : l\'esclavage et les combats des amphithéâtres. À vous de choisir quand en parler. Au royaume de France, la bataille de Bouvines est racontée sans violence, et le jeune Louis vient de perdre son grand-père, le roi. Au Moyen Âge, on parle de la religion comme d\'un fait d\'histoire, des impôts des paysans et d\'un très vieux cheval que l\'on ne peut pas guérir. Il ne meurt pas. Le servage et les croisades sont laissés de côté.'),
     h('p', {}, 'Un chapitre dure plus longtemps qu\'une séance : on peut s\'arrêter à tout moment, la partie reprend au même endroit. Les savoirs reviennent ensuite « à la veillée », de plus en plus espacés, avec l\'algorithme d\'Anki.'),
+    h('p', {}, 'Les frises du temps s\'ouvrent depuis la carte. Elles parlent aussi de sujets difficiles, en une ou deux phrases sobres : les guerres, l\'Occupation, les colonies, la mort des peuples d\'Amérique. Chaque nouvelle date trouvée dans leurs défis donne un point dans l\'aventure.'),
     h('h2', {}, 'Le vrai et l\'inventé'), h('p', {}, 'Les personnages, leurs paroles, les quantités et les distances des problèmes sont inventés. Les objets, les lieux, les dates et les découvertes sont réels. Les soins montrés sont simplifiés : pour un vrai animal, on appelle un vétérinaire. Chaque chapitre se termine par ce que l\'on sait et ce qui reste incertain. Quelques sources :'),
     h('ul', {}, l('Le programme d\'histoire-géographie du CE2', 'https://www.education.gouv.fr/sites/default/files/document/annexe-3-programme-d-histoire-geographie-cycle-2-516776.pdf'), l('Le chien malade de Bonn-Oberkassel', 'https://www.ucl.ac.uk/human-evolution/news/bonn-oberkassel-dog-death-disease-feb-2018'), l('Les chiens préhistoriques de France', 'https://hominides.com/des-chiens-en-france-il-y-a-11-500-a-15-000-ans'), l('Les animaux du Magdalénien', 'https://archeologie.culture.gouv.fr/sculpture-prehistoire/en/fauna-1'), l('La grotte de Rouffignac', 'https://www.dordogne-perigord-tourisme.fr/offres/grotte-de-rouffignac-rouffignac-saint-cernin-de-reilhac-fr-2940755/'), l('Le crâne de vache de Champ-Durand', 'https://pmc.ncbi.nlm.nih.gov/articles/PMC5908843/'),
       l('Le cœur des chauves-souris en hiver', 'https://www.futura-sciences.com/planete/questions-reponses/chauve-souris-hibernation-chauves-souris-ralentissent-leur-coeur-tenir-6-mois-23438/'), l('Un phoque sur la plage : que faire ?', 'https://sousateuszii.org/wp-content/uploads/2020/12/Fiche-3-RNE-HD-Phoque-vivant.pdf'), l('Un oiseau blessé : que faire ?', 'https://sarthe.lpo.fr/wp-content/uploads/2018/11/Fiche-conseil-LPO72_Oiseaux-blessés-que-faire.pdf'), l('Une vache gonflée : que faire ?', 'https://www.reussir.fr/lait/que-faire-si-une-vache-est-gonflee-des-deux-cotes')),
