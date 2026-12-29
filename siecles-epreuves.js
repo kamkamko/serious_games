@@ -373,15 +373,17 @@ const EPREUVES = {
   carte(q, ctx) {
     const m = ctx.memo, message = zoneMessage(), consigne = h('p', { class: 'invite' }), zone = h('div', { class: 'scene' }), { l: CL, h: CH, lieux: L, dessin: fond } = CARTES[q.carte || 'prehistoire'];
     m.i = m.i || 0; m.rate = m.rate || 0; m.e2 = m.e2 || 0;
+    /* Un fleuve se touche à plusieurs endroits : on garde le plus proche du doigt. */
+    const cible = (id, x, y) => Array.isArray(L[id][0]) ? [...L[id]].sort((a, b) => Math.hypot(x - a[0], y - a[1]) - Math.hypot(x - b[0], y - b[1]))[0] : L[id];
     const maj = () => {
-      const poses = q.lieux.slice(0, m.i).map(([id]) => { const [x, y] = L[id]; return `<g transform="translate(${x} ${y})"><circle r="7" fill="#2f6f7e" stroke="#fff" stroke-width="2"/><path d="M-3 0L-1 3L4-3" fill="none" stroke="#fff" stroke-width="2"/></g>`; }).join('');
+      const poses = q.lieux.slice(0, m.i).map(([id]) => { const [x, y] = cible(id, CL, 0); return `<g transform="translate(${x} ${y})"><circle r="7" fill="#2f6f7e" stroke="#fff" stroke-width="2"/><path d="M-3 0L-1 3L4-3" fill="none" stroke="#fff" stroke-width="2"/></g>`; }).join('');
       zone.replaceChildren(dessin(fond(poses)));
       if (m.i < q.lieux.length) { const [, nom] = q.lieux[m.i]; consigne.replaceChildren('Touche ', h('b', {}, nom), '.'); }
     };
     zone.addEventListener('click', ev => {
       if (m.i >= q.lieux.length) return;
       const r = zone.firstChild.getBoundingClientRect(), x = (ev.clientX - r.left) / r.width * CL, y = (ev.clientY - r.top) / r.height * CH;
-      const [id, nom, info] = q.lieux[m.i], [lx, ly, rayon] = L[id], d = Math.hypot(x - lx, y - ly);
+      const [id, nom, info] = q.lieux[m.i], [lx, ly, rayon] = cible(id, x, y), d = Math.hypot(x - lx, y - ly);
       if (d <= rayon + 6 || m.e2 >= 2) {
         const donne = d > rayon + 6;
         m.i++; m.e2 = 0; ctx.sauver(); annoncer(message, `${donne ? `C'était ici. ` : ''}${nom[0].toUpperCase() + nom.slice(1)}. ${info}`); maj();

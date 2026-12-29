@@ -86,7 +86,7 @@ input:focus-visible { outline:3px solid var(--ambre); outline-offset:1px; }
 .grand-mot { font-size:1.7rem; font-weight:bold; margin:4px 0; }
 .tris { display:grid; gap:7px; } .tri { display:grid; grid-template-columns:1fr auto; gap:10px; align-items:center; background:var(--carte); border:2px solid transparent; border-radius:14px; padding:6px 8px 6px 12px; line-height:1.25; }
 .tri.trois { grid-template-columns:1fr; gap:5px; } .tri-texte { display:flex; align-items:center; gap:10px; } .tri-texte .vignette { width:46px; height:46px; flex:none; }
-.tri-bacs { display:flex; gap:5px; } .tri-bacs button { min-height:46px; padding:4px 9px; font-size:.98rem; line-height:1.1; width:92px; border-radius:11px; } .trois .tri-bacs button { flex:1; width:auto; min-height:44px; }
+.tri-bacs { display:flex; gap:5px; } .tri-bacs button { min-height:46px; padding:4px 5px; font-size:.98rem; line-height:1.1; width:96px; border-radius:11px; } .trois .tri-bacs button { flex:1; width:auto; min-height:44px; }
 .tri-bacs .pris { background:var(--vert); border-color:var(--vert); color:#fff; } .tri.faux { border-color:var(--brique); }
 .reponses, .suite { display:grid; gap:7px; } .reponse { text-align:left; line-height:1.3; } .reponse.pris { background:var(--vert-clair); border-color:var(--vert); box-shadow:inset 0 0 0 1px var(--vert); }
 .document { background:var(--carte); border-radius:14px; padding:10px 14px; margin-bottom:10px; display:flow-root; } .document .vignette { float:right; width:92px; height:92px; margin:0 0 4px 10px; } .document p { margin:0; }
@@ -194,3 +194,13 @@ input:focus-visible { outline:3px solid var(--ambre); outline-offset:1px; }
 
 /* La pente du canal */
 .hauteurs { display:grid; grid-template-columns:repeat(7,1fr); gap:4px; margin:8px -8px 4px; } .hauteurs .case { min-width:0; width:100%; min-height:48px; padding:0; display:grid; place-items:center; font-size:1.12rem; font-variant-numeric:tabular-nums; } .hauteurs .fixe { border:2px solid transparent; background:#e4dfd2; border-radius:10px; font-weight:bold; }
+
+/* Le royaume de France : la balance, le vitrail, l'itinéraire */
+.epoques { grid-template-columns:repeat(auto-fit,minmax(108px,1fr)); }
+.les-poids { display:grid; grid-template-columns:repeat(4,1fr); gap:8px; max-width:460px; margin:8px auto; } .poids { display:flex; flex-direction:column; align-items:center; justify-content:center; gap:2px; min-height:66px; padding:4px 2px; } .poids b { font-size:1.5rem; line-height:1; } .poids small { font-size:.82rem; line-height:1.1; } .poids.droite { background:#2f6f7e; border-color:#2f6f7e; color:#fff; } .poids.gauche { background:#a5432c; border-color:#a5432c; color:#fff; }
+.scene.vitrail { max-width:min(100%,46vh); min-width:250px; margin:4px auto; background:none; border:0; box-shadow:none; } .vitrail [data-i] { cursor:pointer; } .couleurs.quatre { display:grid; grid-template-columns:repeat(4,1fr); gap:8px; max-width:460px; margin:8px auto; } .couleurs.quatre .couleur { justify-content:center; padding:6px 4px; }
+.commande { line-height:2.1; }
+.chemin [data-v] { cursor:pointer; } .total { display:flex; align-items:center; justify-content:center; gap:10px; margin:8px 0 2px; } .total .case { min-width:3.6em; display:grid; place-items:center; }
+.paroi.vitraux, .gagnes.vitraux { background:#4a4550; border:8px solid #b3a581; gap:10px; }
+.vitraux .peinture { border-radius:46px 46px 6px 6px; background:#dfeaf0; box-shadow:0 0 0 3px #2c2830; } .vitraux .peinture:nth-child(4n+2) { background:#f3dccb; } .vitraux .peinture:nth-child(4n+3) { background:#d9e8cf; } .vitraux .peinture:nth-child(4n) { background:#f6e8b8; } .vitraux .peinture .vignette, .gagnes.vitraux .vignette { filter:none; mix-blend-mode:normal; } .vitraux .peinture.vide { background:#6a6470; }
+@media (orientation:landscape) and (max-height:520px) { .scene.vitrail svg, .scene.balance svg { display:block; max-height:58vh; margin:0 auto; } }
