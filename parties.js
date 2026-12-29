@@ -9,7 +9,7 @@
  * La première partie garde la clé d'origine : ce qui était déjà enregistré reste là. Les suivantes ajoutent « @id ». */
 const Parties = (() => {
   const REGISTRE = 'parties-v1', MAX = 6;
-  const JEUX = { 'soigneuse-siecles-v1': 'La soigneuse des siècles', 'naturaliste-memoire-v1': 'L\'œil de la naturaliste', 'veterinaire-en-herbe-save': 'Vétérinaire en Herbe', 'refuge-nombres-v1': 'Le refuge des grands nombres', 'clinique-memoire-v1': 'La clinique de la mémoire', 'aventuriers-temps-v1': 'Les Aventuriers du Temps', 'expedition-temps-v1': 'L\'expédition du temps', 'gazette-refuge-v1': 'La gazette du refuge' };
+  const JEUX = { 'soigneuse-siecles-v1': 'La soigneuse des siècles', 'naturaliste-memoire-v1': 'L\'œil de la naturaliste', 'veterinaire-en-herbe-save': 'Vétérinaire en Herbe', 'refuge-nombres-v1': 'Le refuge des grands nombres', 'clinique-memoire-v1': 'La clinique de la mémoire', 'aventuriers-temps-v1': 'Les Aventuriers du Temps', 'expedition-temps-v1': 'L\'expédition du temps', 'gazette-refuge-v1': 'La gazette du refuge', 'frises-temps-v1': 'Les frises du temps' };
   const lire = k => { try { return localStorage.getItem(k); } catch (e) { return null; } };
   const ecrire = (k, v) => { try { localStorage.setItem(k, v); return true; } catch (e) { return false; } };
   const oter = k => { try { localStorage.removeItem(k); } catch (e) { /* rien à effacer */ } };
