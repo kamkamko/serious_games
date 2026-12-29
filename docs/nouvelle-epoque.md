@@ -11,7 +11,7 @@ Modèle à suivre : le royaume de France (`siecles-royaume-*.js`). Comptez 6 cha
 ## Un chapitre
 `{ id, titre, date, lieu, image, savoirs, etapes, sait: [sûr, prudent], dehors }`. Chaque étape a un nom `n`, un type `t` et une matière `m`. Il faut une étape `debut` et une étape `fin`, de type `recit`.
 
-Types d'épreuves : `recit`, `probleme`, `mot`, `copie`, `trous`, `trier`, `toucher`, `relier`, `ordre`, `carte`, `symetrie`, `parcours`, `melodie`, `peindre`, `explorer`, `lampe`, `patient`, `coudre`, `pister`, `romain`, `canal`, `balance`, `vitrail`, `chemin`, `enigme`, `jardin`, `abaque`.
+Types d'épreuves : `recit`, `probleme`, `mot`, `copie`, `trous`, `trier`, `toucher`, `relier`, `ordre`, `carte`, `symetrie`, `parcours`, `melodie`, `peindre`, `chien`, `patient`, `coudre`, `pister`, `romain`, `canal`, `balance`, `vitrail`, `chemin`, `enigme`, `jardin`, `abaque`.
 
 Un savoir : `id: [question, [réponses acceptées], explication, dessin]`. La première réponse s'écrit en lettres, car le clavier n'a pas de chiffres.
 
