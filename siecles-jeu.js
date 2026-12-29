@@ -12,6 +12,8 @@ let etat = vide(), sauvegardeOk = true;
 const ent = (n, a, b) => Number.isInteger(n) && n >= a && n <= b;
 const NOM_VALIDE = /^[\p{L}][\p{L}' -]{0,13}$/u;
 const chapitre = id => CHAPITRES.find(c => c.id === id);
+/* L'époque d'un chapitre, et sa place dans cette époque. */
+const epoqueDe = c => EPOQUES.find(e => e.chapitres && e.chapitres.includes(c.id)), rangDe = c => epoqueDe(c).chapitres.indexOf(c.id);
 
 /* Ne garde que ce qui a la bonne forme : la sauvegarde peut venir d'un lien. */
 function nettoyer(b) {
@@ -23,7 +25,7 @@ function nettoyer(b) {
   if (Array.isArray(b.perles)) e.perles = b.perles.filter(p => typeof p === 'string' && Object.hasOwn(PERLES, p)).slice(0, 200);
   CHAPITRES.forEach(c => {
     if (b.finis && ent(b.finis[c.id], 1, 1e4)) e.finis[c.id] = b.finis[c.id];
-    const s = b.chap && b.chap[c.id], n = s && typeof s === 'object' && (s.q ? chapitreSur(c, s) : migrer(c, s));
+    const s = b.chap && b.chap[c.id], n = s && typeof s === 'object' && (s.q ? chapitreSur(c, s) : ANCIENNES[c.id] && migrer(c, s));
     if (n) e.chap[c.id] = n;
   });
   Object.keys(SAVOIRS).forEach(id => { const m = b.savoirs && Object.hasOwn(b.savoirs, id) ? b.savoirs[id] : null; if (m && m.s > 0 && m.s <= 36500 && m.d >= 1 && m.d <= 10 && ent(m.vu, 0, 9e6)) e.savoirs[id] = { s: m.s, d: m.d, vu: m.vu }; });
@@ -145,9 +147,9 @@ EPREUVES.chien = (q, ctx) => {
 EPREUVES.recit = (q, ctx) => ({ haut: h('div', { class: 'pages' }, q.p.map(t => h('p', {}, noms(t)))), bas: h('button', { type: 'button', class: 'principal', clic: () => ctx.fini(null) }, 'Continuer'), touche: k => k === 'Enter' && (ctx.fini(null), true) });
 
 /* ---------- Le campement : la carte des chapitres ---------- */
-const PLACES = [[106, 540], [292, 484], [112, 418], [288, 350], [110, 288], [290, 226], [112, 158], [286, 92]];
+const cheminCarte = P => `M${P.map(([x, y], i) => i ? `C${P[i - 1][0] + (i % 2 ? 90 : -90)} ${P[i - 1][1] - 10} ${x + (i % 2 ? -90 : 90)} ${y + 10} ${x} ${y}` : `${x} ${y}`).join('')}`;
 function fondCarte() {
-  const chemin = `M${PLACES.map(([x, y], i) => i ? `C${PLACES[i - 1][0] + (i % 2 ? 90 : -90)} ${PLACES[i - 1][1] - 10} ${x + (i % 2 ? -90 : 90)} ${y + 10} ${x} ${y}` : `${x} ${y}`).join('')}`;
+  const chemin = cheminCarte(EPOQUES[0].places);
   return `<svg viewBox="0 0 400 640" aria-hidden="true" stroke="${ENCRE}" stroke-width="3" stroke-linejoin="round" stroke-linecap="round">
 <rect width="400" height="640" fill="#c9c79a" stroke="none"/><path d="M-5-5H405V128Q300 96 200 122Q90 150-5 116Z" fill="#a9c07c" stroke="none"/><path d="M-5 116Q90 150 200 122Q300 96 405 128V250Q300 222 190 250Q80 276-5 246Z" fill="#e6ecea" stroke="none"/><path d="M-5 246Q80 276 190 250Q300 222 405 250V390Q300 360 200 384Q90 410-5 380Z" fill="#d3bf92" stroke="none"/>
 <path d="M405 6Q350 40 372 90Q396 150 340 170Q240 200 214 260Q196 312 236 340Q250 372 200 392Q150 420 186 470Q220 540 190 645" fill="none" stroke="#6f9fb0" stroke-width="20"/><path d="M405 6Q350 40 372 90Q396 150 340 170Q240 200 214 260Q196 312 236 340Q250 372 200 392Q150 420 186 470Q220 540 190 645" fill="none" stroke="#a9cad4" stroke-width="3" stroke-dasharray="16 26"/>
@@ -155,31 +157,32 @@ function fondCarte() {
 ${placer(DESSINS.hutte(), 196, 62, .26)}${placer(DESSINS.arbre({ c: '#6c9a55' }), 48, 40, .24)}${placer(DESSINS.arbre({ c: '#7aa65c' }), 80, 56, .2)}${bouleau(36, 232, .42)}${bouleau(196, 216, .36)}${placer(DESSINS.renne({}), 34, 384, .22)}${placer(DESSINS.renne({}), 206, 446, .2)}${placer(DESSINS.mammouth({}), 368, 452, .22)}${placer(DESSINS.caillou({}), 26, 520, .3)}${bouleau(372, 588, .44)}${placer(DESSINS.lagopede(), 196, 176, .22)}</svg>`;
 }
 const ouvertChap = i => etat.ouvert || i === 0 || !!etat.finis[CHAPITRES[i - 1].id] || !!etat.finis[CHAPITRES[i].id];
+let epoqueVue = null; // l'époque que l'on regarde sur la carte, si ce n'est pas celle du chapitre en cours
 function accueil() {
   if (!etat.moi) { prologue(); return; }
   if (etat.perles.length < niveau() - 1) { choisirPerle(accueil); return; }
-  const n = niveau(), dansNiveau = etat.pts % PAS_NIVEAU, suivant = CHAPITRES.find(c => etat.chap[c.id]) || CHAPITRES.find(c => !etat.finis[c.id]), i = CHAPITRES.indexOf(suivant), s = suivant && etat.chap[suivant.id], d = dus().length;
+  const n = niveau(), dansNiveau = etat.pts % PAS_NIVEAU, suivant = CHAPITRES.find(c => etat.chap[c.id]) || CHAPITRES.find(c => !etat.finis[c.id]), E = epoqueVue || epoqueDe(suivant || CHAPITRES[CHAPITRES.length - 1]), places = E.places, chaps = E.chapitres.map(chapitre), i = suivant ? rangDe(suivant) : 0, ici = suivant && epoqueDe(suivant) === E, s = suivant && etat.chap[suivant.id], d = dus().length;
   const collier = etat.perles.length ? h('div', { class: 'collier', role: 'img', 'aria-label': `Collier de ${pluriel(etat.perles.length, 'perle', 'perles')}` }, etat.perles.slice(-12).map(p => dessin(perle(p)))) : null;
   const actions = [];
-  if (suivant) actions.push(h('button', { class: 'principal', clic: () => jouer(suivant.id) }, h('b', {}, s ? 'Reprendre l\'histoire' : i ? 'Chapitre suivant' : 'Commencer l\'histoire'), h('small', {}, `${i + 1}. ${suivant.titre}${s ? ` · ${ouEnEst(suivant.id)}` : ''}`)));
+  if (suivant) actions.push(h('button', { class: 'principal', clic: () => jouer(suivant.id) }, h('b', {}, s ? 'Reprendre l\'histoire' : i ? 'Chapitre suivant' : suivant === CHAPITRES[0] ? 'Commencer l\'histoire' : `Partir en voyage : ${epoqueDe(suivant).nom}`), h('small', {}, `${i + 1}. ${suivant.titre}${s ? ` · ${ouEnEst(suivant.id)}` : ''}`)));
   if (etat.veillee || d) actions.push(h('button', { class: suivant ? 'second' : 'principal', clic: veillee }, h('b', {}, etat.veillee ? 'Reprendre la veillée' : 'La veillée au coin du feu'), h('small', {}, etat.veillee ? 'Le feu t\'attend' : `${pluriel(Math.min(d, VEILLEE), 'savoir à raconter', 'savoirs à raconter')} avant de l'oublier`)));
-  const carte = h('div', { class: 'vallee' }, dessin(fondCarte()), CHAPITRES.map((c, k) => {
-    const [x, y] = PLACES[k], ouvert = ouvertChap(k), fait = !!etat.finis[c.id];
+  const carte = h('div', { class: 'vallee' }, dessin(E.fond()), chaps.map((c, k) => {
+    const [x, y] = places[k], ouvert = ouvertChap(CHAPITRES.indexOf(c)), fait = !!etat.finis[c.id];
     return h('button', { class: `lieu${ouvert ? '' : ' ferme'}${fait ? ' fait' : ''}${c === suivant ? ' ici' : ''}`, style: `left:${x / 4}%;top:${y / 6.4}%`, 'aria-label': `Chapitre ${k + 1}, ${c.titre}${fait ? ', terminé' : ouvert ? '' : ', pas encore ouvert'}`, 'aria-disabled': ouvert ? null : 'true', clic: () => { if (ouvert) ouvrir(c); } }, h('span', { class: 'rond' }, dessin(vignette(c.image, c.image === 'chiotCouche' ? { c: ROBES[etat.chien.robe] } : {}))), h('span', { class: 'nom' }, `${k + 1}. ${c.titre}`));
-  }), suivant && h('div', { class: 'pion', style: `left:${(PLACES[i][0] + (i % 2 ? -62 : 62)) / 4}%;top:${(PLACES[i][1] - 12) / 6.4}%` }, monPortrait()));
+  }), ici && h('div', { class: 'pion', style: `left:${(places[i][0] + (places[i][0] > 200 ? -62 : 62)) / 4}%;top:${(places[i][1] - 12) / 6.4}%` }, monPortrait()));
   afficher('accueil', h('div', { class: 'barre' }, h('a', { class: 'bouton discret', href: 'index.html' }, '← Tous les jeux'), h('button', { class: 'discret', clic: parents }, 'Pour les parents')),
     !sauvegardeOk && h('p', { class: 'carte' }, 'Attention : ce navigateur n\'enregistre pas la partie. Essaie sans la navigation privée.'),
     h('div', { class: 'heros' }, h('button', { class: 'moi', 'aria-label': 'Changer ton personnage', clic: () => creer(accueil) }, monPortrait()), h('div', {}, h('h1', {}, etat.moi.nom), h('p', {}, h('b', {}, `Niveau ${n}`), ` · ${titre(n)}`), h('div', { class: 'fil', role: 'img', 'aria-label': `${dansNiveau} points sur ${PAS_NIVEAU} vers le niveau suivant` }, h('i', { style: `width:${100 * dansNiveau / PAS_NIVEAU}%` })), collier)),
-    h('div', { class: 'actions' }, actions, !suivant && h('p', { class: 'carte' }, 'Tu as terminé la Préhistoire. Les veillées continuent, et chaque chapitre peut se rejouer avec d\'autres nombres.')),
-    h('h2', {}, 'La Préhistoire'), carte,
-    h('h2', {}, 'Ta grotte de mémoire'), h('p', { class: 'note' }, Object.keys(etat.savoirs).length ? 'Chaque savoir a sa peinture. Touche-la, et essaie de te souvenir avant de lire.' : 'Chaque savoir que tu gagnes se peindra ici.'), grotte(),
+    h('div', { class: 'actions' }, actions, !suivant && h('p', { class: 'carte' }, 'Tu as terminé tous les voyages. Les veillées continuent, et chaque chapitre peut se rejouer avec d\'autres nombres.')),
+    h('div', { class: 'epoques' }, EPOQUES.filter(e => e.chapitres).map(e => h('button', { class: e === E ? 'pris' : '', 'aria-pressed': String(e === E), clic: () => { const y = window.scrollY; epoqueVue = e; accueil(); window.scrollTo(0, y); } }, e.titre))), carte,
+    h('h2', {}, E.memoire.titre), h('p', { class: 'note' }, chaps.some(c => c.savoirs.some(x => etat.savoirs[x])) ? `${E.memoire.texte} Touche une image, et essaie de te souvenir avant de lire.` : 'Chaque savoir que tu gagnes viendra se poser ici.'), murDeMemoire(E),
     Object.keys(etat.soins).length > 0 && pagesPatients(),
-    h('h2', {}, 'Le voyage dans le temps'), h('ol', { class: 'frise' }, EPOQUES.map(([nom, sous, cl, la]) => h('li', { class: la ? 'la' : '' }, h('b', {}, nom), h('span', { class: 'classe' }, cl), h('p', {}, la ? sous : `${sous}. Bientôt.`)))));
+    h('h2', {}, 'Le voyage dans le temps'), h('ol', { class: 'frise' }, EPOQUES.map(e => h('li', { class: e.chapitres ? 'la' : '' }, h('b', {}, e.nom), h('span', { class: 'classe' }, e.classe), h('p', {}, e.chapitres ? e.sous : `${e.sous}. Bientôt.`)))));
 }
 /* Le palais mental du jeu : une place fixe pour chaque savoir. */
-function grotte() {
-  const fiche = h('div', { class: 'decouverte', hidden: '' }), sus = Object.keys(SAVOIRS);
-  return h('div', {}, h('div', { class: 'paroi' }, sus.map(id => {
+function murDeMemoire(E) {
+  const fiche = h('div', { class: 'decouverte', hidden: '' }), sus = E.chapitres.flatMap(id => chapitre(id).savoirs);
+  return h('div', {}, h('div', { class: `paroi ${E.memoire.classe}` }, sus.map(id => {
     const su = etat.savoirs[id], ch = CHAPITRES.find(c => c.savoirs.includes(id));
     if (!su) return h('span', { class: 'peinture vide' });
     return h('button', { class: `peinture${echeance(su) <= aujourdhui() ? ' palit' : ''}`, 'aria-label': `Peinture du chapitre ${ch.titre}`, clic: () => { fiche.hidden = false; fiche.replaceChildren(h('p', {}, SAVOIRS[id][0]), h('button', { clic: ev => ev.currentTarget.replaceWith(h('p', {}, h('b', { class: 'juste' }, SAVOIRS[id][1][0]), `. ${SAVOIRS[id][2]}`)) }, 'Voir la réponse')); fiche.scrollIntoView({ block: 'nearest' }); } }, dessin(vignette(SAVOIRS[id][3])));
@@ -227,7 +230,7 @@ function epreuve({ c, x, memo, part, retour = 'Quitter', quitter: sortir, serie,
   const vue = EPREUVES[q.t](q, ctx), haut = h('div', { class: 'haut' }, vue.haut), bas1 = h('div', { class: 'bas' }, vue.bas);
   const matiere = x.s ? 'La veillée' : MATIERES[q.m];
   afficher(`etape t-${q.t}${recit ? ' recit' : ''}`,
-    recit && dessin(decor(q.d, SUR[q.sur] ? SUR[q.sur]() : '')),
+    recit && dessin(decor(q.d, typeof q.sur === 'function' ? q.sur() : SUR[q.sur] ? SUR[q.sur]() : '')),
     h('div', { class: 'barre' }, h('button', { clic: sortir }, retour), h('span', { class: 'titre-chap' }, c ? c.titre : 'La veillée')),
     part && h('div', { class: 'fil', role: 'img', 'aria-label': `Étape ${part[0] + 1} sur ${part[1]}` }, h('i', { style: `width:${100 * part[0] / part[1]}%` })),
     matiere && h('p', { class: `matiere m-${q.m || 'veillee'}` }, matiere, x.r ? ' · deuxième essai' : ''), q.c && typeof q.c === 'string' && q.t !== 'patient' && h('p', { class: 'consigne' }, noms(q.c)),
@@ -265,21 +268,21 @@ function quitter(id) {
 /* Chaque niveau offre une perle, au choix. */
 function choisirPerle(suite) {
   const n = etat.perles.length + 2, cles = Object.keys(PERLES), trois = [0, 1, 2].map(i => cles[(n * 2 + i * (n % 2 ? 1 : 2)) % cles.length]), offre = [...new Set(trois)];
-  afficher('perles', monPortrait(), h('h1', {}, `Niveau ${n}`), h('p', { class: 'consigne' }, `Le clan t'appelle maintenant : ${titre(n)}.`), h('p', {}, 'Choisis la perle de ce niveau pour ton collier.'),
+  afficher('perles', monPortrait(), h('h1', {}, `Niveau ${n}`), h('p', { class: 'consigne' }, `On t'appelle maintenant : ${titre(n)}.`), h('p', {}, 'Choisis la perle de ce niveau pour ton collier.'),
     h('div', { class: 'offre' }, offre.map(p => h('button', { clic: () => { etat.perles.push(p); sauver(); suite(); } }, dessin(perle(p)), PERLES[p][0]))));
 }
 const bilanNotes = notes => { const t = notes.length, p = notes.filter(n => n === 3).length; return !t ? '' : p === t ? 'Tout était juste du premier coup.' : p ? `${p} réponse${p > 1 ? 's' : ''} sur ${t} du premier coup. Les autres, tu les as cherchées.` : 'C\'était difficile, et tu es allée jusqu\'au bout.'; };
 function halte(c, notes) {
   if (etat.perles.length < niveau() - 1) { choisirPerle(() => halte(c, notes)); return; }
-  const i = CHAPITRES.indexOf(c), dernier = i === CHAPITRES.length - 1;
-  afficher('halte', h('p', { class: 'note' }, `Chapitre ${i + 1} terminé`), h('h1', {}, dernier ? 'La fin de la Préhistoire' : 'La halte'), h('p', {}, bilanNotes(notes)),
-    h('div', { class: 'gagnes' }, c.savoirs.map(s => dessin(vignette(SAVOIRS[s][3])))), h('p', { class: 'note' }, `${pluriel(c.savoirs.length, 'nouvelle peinture', 'nouvelles peintures')} dans ta grotte de mémoire.`),
+  const i = rangDe(c), E = epoqueDe(c), dernier = i === E.chapitres.length - 1; epoqueVue = null;
+  afficher('halte', h('p', { class: 'note' }, `Chapitre ${i + 1} terminé`), h('h1', {}, dernier ? E.fin : 'La halte'), h('p', {}, bilanNotes(notes)),
+    h('div', { class: `gagnes ${E.memoire.classe}` }, c.savoirs.map(s => dessin(vignette(SAVOIRS[s][3])))), h('p', { class: 'note' }, `${pluriel(c.savoirs.length, E.memoire.une, E.memoire.des)} ${E.memoire.ou}.`),
     savants(c), h('div', { class: 'carte dehors' }, h('p', {}, h('b', {}, 'Et sans écran ? '), c.dehors)),
-    h('button', { class: 'principal', clic: accueil }, 'Revenir au camp'), h('p', { class: 'note' }, dernier ? 'Le voyage continuera à Rome et en Gaule. En attendant, tu peux raconter cette histoire à quelqu\'un.' : 'C\'est un bon moment pour s\'arrêter. Tout est gardé.'));
+    h('button', { class: 'principal', clic: accueil }, 'Revenir à la carte'), h('p', { class: 'note' }, dernier ? E.apres : 'C\'est un bon moment pour s\'arrêter. Tout est gardé.'));
 }
 function finVeillee(notes) {
   if (etat.perles.length < niveau() - 1) { choisirPerle(() => finVeillee(notes)); return; }
-  afficher('halte', h('h1', {}, 'Le feu baisse'), dessin(vignette('feu')), h('p', {}, bilanNotes(notes)), h('p', { class: 'note' }, 'Ce que tu sais bien reviendra dans longtemps. Ce que tu as oublié reviendra très bientôt.'), h('button', { class: 'principal', clic: accueil }, 'Revenir au camp'));
+  afficher('halte', h('h1', {}, 'Le feu baisse'), dessin(vignette('feu')), h('p', {}, bilanNotes(notes)), h('p', { class: 'note' }, 'Ce que tu sais bien reviendra dans longtemps. Ce que tu as oublié reviendra très bientôt.'), h('button', { class: 'principal', clic: accueil }, 'Revenir à la carte'));
 }
 
 /* ---------- Changer d'appareil : la partie voyage dans l'adresse, après le « # », jamais vers un serveur ---------- */
@@ -331,14 +334,17 @@ function parents() {
   const l = (t, u) => h('li', {}, h('a', { href: u, target: '_blank', rel: 'noopener' }, t));
   afficher('parents', h('div', { class: 'barre' }, h('button', { clic: accueil }, '← Retour')), h('h1', {}, 'Pour les parents'),
     h('p', {}, `Chapitres terminés : ${Object.keys(etat.finis).length} sur ${CHAPITRES.length}. Savoirs peints : ${Object.keys(etat.savoirs).length} sur ${Object.keys(SAVOIRS).length}, dont ${Object.values(etat.savoirs).filter(m => m.s >= 21).length} bien ancrés.`),
-    h('h2', {}, 'Ce qu\'on y travaille'), h('p', {}, 'La Préhistoire est le premier thème d\'histoire du CE2. Les autres matières suivent les programmes du CE2 et du CM1. Les changements d\'état de la matière et le climat relèvent du CM2.'),
+    h('h2', {}, 'Ce qu\'on y travaille'), h('p', {}, 'La Préhistoire et la Gaule romaine sont au programme d\'histoire du CE2. Les autres matières suivent les programmes du CE2 et du CM1. Quelques notions vont jusqu\'au CM2, comme le climat, les changements d\'état de la matière ou la division par un nombre à deux chiffres.'),
     h('table', {}, Object.keys(MATIERES).filter(compte).map(m => h('tr', {}, h('th', {}, MATIERES[m]), h('td', {}, pluriel(compte(m), 'épreuve ou découverte', 'épreuves ou découvertes'))))),
     h('h2', {}, 'Comment le jeu corrige'), h('p', {}, 'Dans un problème, rien n\'indique l\'opération à faire. Votre enfant la choisit, puis la pose avec ses retenues. À la première erreur, le jeu dit seulement qu\'il y en a une. Il aide à la deuxième et montre la solution à la troisième. L\'épreuve ratée revient alors à la veillée du chapitre, avec d\'autres nombres s\'il s\'agit d\'un calcul.'),
-    h('p', {}, 'Dans chaque lieu, votre enfant se promène, parle aux gens et choisit dans quel ordre les aider. Huit patients se soignent en vrai raisonnement : examiner, compter le cœur, trouver la cause, choisir les gestes. Le chien aide à retrouver son chemin.'),
+    h('p', {}, `Dans chaque lieu, votre enfant se promène, parle aux gens et choisit dans quel ordre les aider. Les ${Object.keys(PATIENTS).length} patients se soignent en vrai raisonnement : examiner, compter le cœur, trouver la cause, choisir les gestes. Le chien aide à retrouver son chemin.`),
+    h('p', {}, 'La Gaule romaine laisse de côté deux sujets difficiles : l\'esclavage et les combats des amphithéâtres. À vous de choisir quand en parler.'),
     h('p', {}, 'Un chapitre dure plus longtemps qu\'une séance : on peut s\'arrêter à tout moment, la partie reprend au même endroit. Les savoirs reviennent ensuite « à la veillée », de plus en plus espacés, avec l\'algorithme d\'Anki.'),
     h('h2', {}, 'Le vrai et l\'inventé'), h('p', {}, 'Les personnages, leurs paroles, les quantités et les distances des problèmes sont inventés. Les objets, les lieux, les dates et les découvertes sont réels. Les soins montrés sont simplifiés : pour un vrai animal, on appelle un vétérinaire. Chaque chapitre se termine par ce que l\'on sait et ce qui reste incertain. Quelques sources :'),
     h('ul', {}, l('Le programme d\'histoire-géographie du CE2', 'https://www.education.gouv.fr/sites/default/files/document/annexe-3-programme-d-histoire-geographie-cycle-2-516776.pdf'), l('Le chien malade de Bonn-Oberkassel', 'https://www.ucl.ac.uk/human-evolution/news/bonn-oberkassel-dog-death-disease-feb-2018'), l('Les chiens préhistoriques de France', 'https://hominides.com/des-chiens-en-france-il-y-a-11-500-a-15-000-ans'), l('Les animaux du Magdalénien', 'https://archeologie.culture.gouv.fr/sculpture-prehistoire/en/fauna-1'), l('La grotte de Rouffignac', 'https://www.dordogne-perigord-tourisme.fr/offres/grotte-de-rouffignac-rouffignac-saint-cernin-de-reilhac-fr-2940755/'), l('Le crâne de vache de Champ-Durand', 'https://pmc.ncbi.nlm.nih.gov/articles/PMC5908843/'),
       l('Le cœur des chauves-souris en hiver', 'https://www.futura-sciences.com/planete/questions-reponses/chauve-souris-hibernation-chauves-souris-ralentissent-leur-coeur-tenir-6-mois-23438/'), l('Un phoque sur la plage : que faire ?', 'https://sousateuszii.org/wp-content/uploads/2020/12/Fiche-3-RNE-HD-Phoque-vivant.pdf'), l('Un oiseau blessé : que faire ?', 'https://sarthe.lpo.fr/wp-content/uploads/2018/11/Fiche-conseil-LPO72_Oiseaux-blessés-que-faire.pdf'), l('Une vache gonflée : que faire ?', 'https://www.reussir.fr/lait/que-faire-si-une-vache-est-gonflee-des-deux-cotes')),
+    h('p', {}, 'Pour la Gaule romaine :'),
+    h('ul', {}, l('Le pont du Gard et l\'aqueduc de Nîmes', 'https://pontdugard.fr/'), l('Les villas romaines', 'https://archeologie.culture.gouv.fr/villa/fr'), l('Les fers et les hipposandales', 'https://www.universalis.fr/encyclopedie/ferrure-de-cheval/'), l('Une femme médecin à Nîmes', 'https://dossierstorique.over-blog.com/article-35639563.html'), l('Le cœur au repos des animaux', 'https://www.msdvetmanual.com/multimedia/table/resting-heart-rates'), l('La naissance des chatons', 'https://www.santevet.com/articles/la-gestation-chez-le-chat'), l('L\'arrivée des chats en Europe', 'https://www.lmu.de/en/newsroom/news-overview/news/later-than-expected-domestic-cats-arrived-in-europe-only-2000-years-ago.html'), l('Les coliques du cheval', 'https://extension.umn.edu/horse-health/colic-your-horse')),
     h('h2', {}, 'Réglages'), h('p', {}, 'Les chapitres s\'ouvrent l\'un après l\'autre. Vous pouvez aussi tous les ouvrir.'), ouvre,
     h('h2', {}, 'Changer d\'appareil'), h('p', {}, 'La partie reste sur cet appareil. Envoyez-vous un lien pour la continuer sur un autre. La peinture libre du chapitre 6 ne voyage pas.'), h('button', { clic: partager }, 'Envoyer la partie'), retour);
 }

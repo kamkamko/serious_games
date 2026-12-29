@@ -231,9 +231,13 @@ const CHAPITRES = [
 ];
 
 /* La suite du voyage, dans l'ordre des programmes du CE2, puis du CM1. */
+/* Une époque jouable a ses chapitres, sa carte (fond, places), et un mur où ses savoirs se peignent (memoire).
+ * Les autres sont annoncées dans la frise. Une nouvelle époque se branche ici : voir siecles-gaule-chapitres.js. */
 const EPOQUES = [
-  ['Préhistoire', 'Le clan de la Rivière', 'CE2', true], ['Gaule romaine', 'Soigner les mules et les chevaux des routes romaines', 'CE2'], ['Royaume de France', 'Aux écuries du roi Philippe Auguste', 'CE2'],
-  ['Moyen Âge', 'Le jardin de l\'abbaye et les bêtes du village', 'CM1'], ['Temps des rois', 'De François Ier à la ménagerie de Versailles', 'CM1'], ['Grandes explorations', 'À bord d\'une caravelle', 'CM1'], ['1789', 'Une élève de la toute première école vétérinaire', 'CM1']
+  { nom: 'Préhistoire', titre: 'La Préhistoire', sous: 'Le clan de la Rivière', classe: 'CE2', chapitres: CHAPITRES.map(c => c.id), fond: () => fondCarte(), places: [[106, 540], [292, 484], [112, 418], [288, 350], [110, 288], [290, 226], [112, 158], [286, 92]],
+    memoire: { titre: 'Ta grotte de mémoire', une: 'nouvelle peinture', des: 'nouvelles peintures', ou: 'dans ta grotte de mémoire', texte: 'Chaque savoir a sa peinture.', classe: '' }, fin: 'La fin de la Préhistoire', apres: 'Le voyage continue en Gaule romaine : la perle est de nouveau tiède.' },
+  { nom: 'Gaule romaine', sous: 'Soigner les mules et les chevaux des routes romaines', classe: 'CE2' }, { nom: 'Royaume de France', sous: 'Aux écuries du roi Philippe Auguste', classe: 'CE2' },
+  { nom: 'Moyen Âge', sous: 'Le jardin de l\'abbaye et les bêtes du village', classe: 'CM1' }, { nom: 'Temps des rois', sous: 'De François Ier à la ménagerie de Versailles', classe: 'CM1' }, { nom: 'Grandes explorations', sous: 'À bord d\'une caravelle', classe: 'CM1' }, { nom: '1789', sous: 'Une élève de la toute première école vétérinaire', classe: 'CM1' }
 ];
 /* Un titre par niveau : ils suivent l'ordre des chapitres. */
 const TITRES = ['Apprentie', 'Observatrice', 'Veilleuse', 'Amie des chiens', 'Soigneuse', 'Pisteuse', 'Amie des rennes', 'Voyageuse', 'Fille de la mer', 'Couturière', 'Tailleuse de silex', 'Porteuse de lampe', 'Peintre des parois', 'Musicienne', 'Gardienne du feu', 'Conteuse', 'Guide du clan', 'Semeuse', 'Bâtisseuse', 'Sage de la Rivière', 'Voyageuse des siècles'];

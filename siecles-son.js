@@ -1,7 +1,7 @@
 /* « La soigneuse des siècles » : l'ambiance sonore, fabriquée par le navigateur (aucun fichier).
  * Discrète, coupée d'un geste, et silencieuse tant que l'enfant n'a rien touché (règle des navigateurs). */
 const Son = (() => {
-  let ctx = null, sortie = null, fond = [], actif = true, voulu = null, crepite = 0;
+  let ctx = null, sortie = null, fond = [], actif = true, voulu = null, crepite = 0, anime = 0;
   const pret = () => {
     if (!actif) return false;
     try {
@@ -20,9 +20,13 @@ const Son = (() => {
   };
   const AMBIANCES = {
     vent: () => souffle(420, .8, .10, .11, .6), tempete: () => { souffle(520, .9, .2, .17, .6); souffle(900, 2, .06, .29, .8); },
-    eau: () => { souffle(900, .7, .05, .23, .3); souffle(420, .8, .05, .11, .5); }, mer: () => souffle(600, .5, .16, .12, .85), grotte: () => souffle(170, 1.2, .08, .07, .4), village: () => souffle(700, .6, .04, .13, .5)
+    eau: () => { souffle(900, .7, .05, .23, .3); souffle(420, .8, .05, .11, .5); }, mer: () => souffle(600, .5, .16, .12, .85), grotte: () => souffle(170, 1.2, .08, .07, .4), village: () => souffle(700, .6, .04, .13, .5),
+    /* Un souffle léger, et de loin en loin deux ou trois notes d'oiseau, ou le frottement des grillons. */
+    oiseaux: () => { souffle(560, .7, .04, .12, .5); parfois(6500, () => { const f = 1900 + Math.random() * 900; [0, .16, .3].forEach((d, i) => note(f + i % 2 * 260, d, .13, .018)); }); },
+    grillons: () => { souffle(480, .7, .04, .1, .5); parfois(2600, () => fois(5, i => { note(4300, i * .07, .05, .008, 'triangle'); return ''; })); }
   };
-  const arreter = () => { fond.forEach(f => f()); fond = []; clearInterval(crepite); };
+  const parfois = (duree, f) => { clearInterval(anime); anime = setInterval(() => { if (!document.hidden) f(); }, duree); };
+  const arreter = () => { fond.forEach(f => f()); fond = []; clearInterval(crepite); clearInterval(anime); };
   const note = (freq, quand = 0, duree = .5, vol = .12, type = 'sine') => { if (!pret()) return; const t = ctx.currentTime + quand, o = ctx.createOscillator(), g = ctx.createGain(); o.type = type; o.frequency.value = freq; g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol, t + .02); g.gain.exponentialRampToValueAtTime(.0008, t + duree); o.connect(g); g.connect(sortie); o.start(t); o.stop(t + duree + .05); };
   return {
     regler(v) { actif = v; if (!v) { arreter(); if (synth) synth.cancel(); } else if (voulu) this.ambiance(voulu); },

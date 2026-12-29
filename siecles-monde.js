@@ -3,6 +3,10 @@
  *
  * Unités : le monde fait H de haut ; on marche entre SOL0 et SOL1. Chaque acteur est posé sur ses pieds en (x, y).
  * L'état gardé dans la partie (s) : q (quêtes : 0 acceptée, 1 finie), sac, vus, pos, memos, reprises, notes, dire. */
+Object.values(MONDES).forEach(m => m.quetes.forEach(q => { if (q.ep === 1) q.ep = q.id; }));
+/* Les trésors cachés, un par lieu : on ne les annonce pas, on les trouve en se promenant. */
+const TRESORS = Object.values(MONDES).flatMap(m => m.acteurs.filter(a => a.tresor));
+
 const Monde = (() => {
   const H = 620, SOL0 = 430, SOL1 = 548, VITESSE = 210;
   let m = null, vite = 1;
@@ -148,7 +152,7 @@ const Monde = (() => {
 
   /* ---------- Parler ---------- */
   const visage = qui => qui === 'moi' ? monPortrait() : qui === 'chien' ? dessin(vignette('chienDebout', { c: ROBES[etat.chien.robe], langue: 1 }, 'portrait')) : qui === 'perle' ? dessin(vignette('lueur', {}, 'portrait')) : GENS[qui] ? dessin(portrait(qui)) : null;
-  const NOMS = { oumi: 'Oumi', sira: 'Sira', tao: 'Tao', ines: 'Inès', maya: 'Maya', davo: 'Davo', perle: 'La perle' };
+  const NOMS = { ...NOMS_GAULE, oumi: 'Oumi', sira: 'Sira', tao: 'Tao', ines: 'Inès', maya: 'Maya', davo: 'Davo', perle: 'La perle' };
   /* lignes : [qui, texte] ou { choix: [[réponse, [lignes], souvenir]] }. */
   function parler(lignes, fin) {
     const p = m.panneau, mm = m; let i = 0;

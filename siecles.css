@@ -89,7 +89,7 @@ input:focus-visible { outline:3px solid var(--ambre); outline-offset:1px; }
 .tri-bacs { display:flex; gap:5px; } .tri-bacs button { min-height:46px; padding:4px 9px; font-size:.98rem; line-height:1.1; width:92px; border-radius:11px; } .trois .tri-bacs button { flex:1; width:auto; min-height:44px; }
 .tri-bacs .pris { background:var(--vert); border-color:var(--vert); color:#fff; } .tri.faux { border-color:var(--brique); }
 .reponses, .suite { display:grid; gap:7px; } .reponse { text-align:left; line-height:1.3; } .reponse.pris { background:var(--vert-clair); border-color:var(--vert); box-shadow:inset 0 0 0 1px var(--vert); }
-.document { background:var(--carte); border-radius:14px; padding:10px 14px; margin-bottom:10px; } .document .vignette { float:right; width:92px; height:92px; margin:0 0 4px 10px; } .document p { margin:0; }
+.document { background:var(--carte); border-radius:14px; padding:10px 14px; margin-bottom:10px; display:flow-root; } .document .vignette { float:right; width:92px; height:92px; margin:0 0 4px 10px; } .document p { margin:0; }
 .paires { display:grid; grid-template-columns:1fr 1.25fr; gap:10px; } .paires > div { display:grid; gap:7px; grid-auto-rows:1fr; }
 .lien { display:grid; grid-template-columns:28px 1fr; gap:8px; align-items:center; text-align:left; padding:6px 9px; line-height:1.2; font-size:1rem; } .lien .vignette { width:52px; height:52px; margin:auto; }
 .lien i { font-style:normal; font-weight:bold; width:28px; height:28px; border-radius:50%; display:grid; place-items:center; background:#e7e1d3; } .lien.pris i { background:var(--vert); color:#fff; } .lien.actif { border-color:var(--ambre); box-shadow:0 0 0 2px var(--ambre); } .lien.faux { border-color:var(--brique); background:#f9e6df; }
@@ -180,3 +180,17 @@ input:focus-visible { outline:3px solid var(--ambre); outline-offset:1px; }
 .cousu { position:relative; width:min(100%,max(310px,50vh),540px); aspect-ratio:250/290; margin:4px auto; } .cousu > svg { width:100%; height:100%; display:block; }
 .oeillet { position:absolute; width:46px; height:46px; min-height:0; padding:0; transform:translate(-50%,-50%); border-radius:50%; border:3px solid var(--encre); background:#fff6e2; font-weight:bold; font-size:1.05rem; } .oeillet:active { transform:translate(-50%,-50%) scale(.94); } .oeillet.passe { background:var(--vert); color:#fff; border-color:#fff3da; } .oeillet.faux { background:#f2c3b4; }
 .pistes { display:grid; grid-template-columns:repeat(3,1fr); gap:8px; } .pistes button { padding:4px; background:#eef2ee; border-color:#b9c6c8; } .pistes svg { display:block; width:100%; max-height:44vh; } .pistes .faux { opacity:.45; border-color:var(--brique); }
+
+/* Les époques, sur la carte et dans la mémoire */
+.epoques { display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-top:14px; } .epoques button { min-height:48px; padding:4px 8px; } .epoques .pris { background:var(--vert); border-color:var(--vert); color:#fff; font-weight:bold; }
+.paroi.mosaique, .gagnes.mosaique { background:#e9dcbf; border:8px solid #a5432c; outline:3px solid #e6bf57; outline-offset:-14px; gap:8px; }
+.mosaique .peinture { background:#f7efdc; border-radius:4px; box-shadow:0 0 0 1.5px #b9a27c; } .mosaique .peinture .vignette, .gagnes.mosaique .vignette { filter:none; mix-blend-mode:normal; }
+.mosaique .peinture.vide { background:#dccba4; }
+
+/* Les bornes en chiffres romains */
+.pierre { display:grid; place-items:center; width:190px; min-height:132px; margin:4px auto 10px; border:3px solid var(--encre); border-radius:70px 70px 8px 8px; background:#d9cfb4; box-shadow:inset 0 -14px 0 #c3b793; }
+.pierre b { font-size:2.5rem; letter-spacing:.06em; color:#7a3f2a; font-family:Georgia,"Times New Roman",serif; }
+.clavier.romains { display:grid; grid-template-columns:repeat(5,1fr); gap:8px; max-width:400px; margin:8px auto 0; } .clavier.romains button { min-height:64px; font-size:1.6rem; padding:0; font-family:Georgia,"Times New Roman",serif; } .clavier.romains button:nth-child(6) { grid-column:span 2; font-family:inherit; } .clavier.romains .ok { grid-column:span 3; font-size:1.15rem; font-family:inherit; }
+
+/* La pente du canal */
+.hauteurs { display:grid; grid-template-columns:repeat(7,1fr); gap:4px; margin:8px -8px 4px; } .hauteurs .case { min-width:0; width:100%; min-height:48px; padding:0; display:grid; place-items:center; font-size:1.12rem; font-variant-numeric:tabular-nums; } .hauteurs .fixe { border:2px solid transparent; background:#e4dfd2; border-radius:10px; font-weight:bold; }
