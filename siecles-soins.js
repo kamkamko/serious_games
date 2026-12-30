@@ -110,24 +110,26 @@ EPREUVES.patient = (q, ctx) => {
 
   /* 2. Le cœur : 15 secondes de sablier, elle compte, puis elle multiplie par 4. */
   const compter = () => {
-    const B = p.coeur.bpm, attendu = B / 4; let bat = null, fin = null, compteurs = m.compte ? 2 : 0, txt = '';
+    const B = p.coeur.bpm, attendu = B / 4; let bat = null, fin = null, compteurs = m.compte ? 2 : 0, txt = '', refus = '';
     const coeur = h('div', { class: 'coeur' }, dessin(`<svg viewBox="-50 -46 100 92" aria-hidden="true" stroke="${ENCRE}" stroke-width="4" stroke-linejoin="round"><path d="M0 38Q-46 4-38-22Q-30-44-8-32Q0-26 0-18Q0-26 8-32Q30-44 38-22Q46 4 0 38Z" fill="#c4553f"/></svg>`)), sable = h('div', { class: 'sable' }, h('i', {})), champ = h('div', { class: 'saisie' });
-    const maj = () => { champ.textContent = txt; };
-    const question = () => { haut.replaceChildren(...titre('Compter', compteurs === 2 ? `Tu as compté ${attendu} battements en 15 secondes. Combien cela fait-il en une minute ?` : 'Combien de battements as-tu comptés en 15 secondes ?'), champ, message, compteurs === 2 ? '' : h('button', { type: 'button', class: 'discret', clic: () => { compteurs = 0; ecoute(); } }, 'Écouter encore')); basZone.replaceChildren(pav); sortie.touche = pav.touche; maj(); };
+    const maj = () => ed.peindre(champ), ed = Curseur.creer({ lire: () => txt, ecrire: t => { txt = t; }, maj, max: 3, propre: Curseur.nombre });
+    ed.brancher(champ);
+    const question = () => { haut.replaceChildren(...titre('Compter', compteurs === 2 ? `Tu as compté ${attendu} battements en 15 secondes. Combien cela fait-il en une minute ?` : 'Combien de battements as-tu comptés en 15 secondes ?'), champ, message, compteurs === 2 ? '' : h('button', { type: 'button', class: 'discret', clic: () => { compteurs = 0; txt = refus = ''; ecoute(); } }, 'Écouter encore')); basZone.replaceChildren(pav); sortie.touche = pav.touche; maj(); };
     const valider = () => {
       if (!txt) { annoncer(message, 'Écris ton nombre.'); return; }
-      const v = Number(txt); txt = '';
+      if (txt === refus) { annoncer(message, 'Tu n\'as encore rien changé. Corrige, puis touche Valider.'); return; }
+      const v = Number(txt); refus = txt;
       if (compteurs !== 2) {
-        if (Math.abs(v - attendu) <= (attendu > 12 ? 1 : 0)) { m.compte = 1; compteurs = 2; ctx.sauver(); annoncer(message, v === attendu ? 'C\'est bien ça.' : `Tu y es presque : il y en avait ${attendu}.`); question(); return; }
+        if (Math.abs(v - attendu) <= (attendu > 12 ? 1 : 0)) { m.compte = 1; compteurs = 2; txt = refus = ''; ctx.sauver(); annoncer(message, v === attendu ? 'C\'est bien ça.' : `Tu y es presque : il y en avait ${attendu}.`); question(); return; }
         m.e = (m.e || 0) + 1; m.rate++; ctx.sauver();
-        if (m.e >= 3) { m.compte = 1; compteurs = 2; annoncer(message, `Il y en avait ${attendu}. C'est difficile de compter si vite !`); question(); return; }
+        if (m.e >= 3) { m.compte = 1; compteurs = 2; txt = refus = ''; annoncer(message, `Il y en avait ${attendu}. C'est difficile de compter si vite !`); question(); return; }
         annoncer(message, 'Ce n\'est pas ce que j\'entends. Écoute encore, et compte dans ta tête, par petits groupes.', true); maj(); return;
       }
       if (v === B) { m.bat = B; m.calcul = 1; ctx.sauver(); conclure(); return; }
       m.e2 = (m.e2 || 0) + 1; m.rate++; ctx.sauver();
       annoncer(message, m.e2 === 1 ? 'Ce n\'est pas ça. Combien de fois 15 secondes dans une minute ?' : `Une minute, c'est 60 secondes : 4 fois 15. Calcule ${attendu} × 4.`, true); maj();
     };
-    const pav = clavierNombres(c => { if (txt.length < 3) txt += c; maj(); }, () => { txt = txt.slice(0, -1); maj(); }, valider);
+    const pav = clavierNombres(ed, valider);
     const ecoute = () => {
       const b = h('button', { type: 'button', class: 'principal', clic: () => {
         b.hidden = true; let k = 0; const depart = performance.now(), pas = 60000 / B;

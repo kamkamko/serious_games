@@ -129,7 +129,7 @@ EPREUVES.chemin = (q, ctx) => {
 ${R.map(([a, b], i) => { const [, x, y] = V[a], [, u, w] = V[b]; return trait(`M${x} ${y}L${u} ${w}`, casse(i) ? '#b9ad8c' : pris(i) ? '#a5432c' : '#fff7e2', pris(i) ? 9 : 6, casse(i) ? 'stroke-dasharray="3 12"' : ''); }).join('')}
 ${R.map(([a, b, d, f = .5], i) => { const [, x, y] = V[a], [, u, w] = V[b], cx = x + (u - x) * f, cy = y + (w - y) * f; return casse(i) ? trait(`M${cx - 9} ${cy - 9}L${cx + 9} ${cy + 9}M${cx + 9} ${cy - 9}L${cx - 9} ${cy + 9}`, '#a5432c', 5) : `<rect x="${cx - 15}" y="${cy - 11}" width="30" height="22" rx="6" fill="#fffaf0" stroke-width="1.6"/>` + texte(cx, cy + 6, String(d), 16); }).join('')}
 ${Object.entries(V).map(([id, [nom, x, y, dy]]) => `<g data-v="${id}"><circle cx="${x}" cy="${y}" r="26" fill="transparent" stroke="none"/><circle cx="${x}" cy="${y}" r="11" fill="${m.pas.includes(id) ? '#a5432c' : id === q.but ? '#e6bf57' : '#fffaf0'}" stroke-width="3"/><text x="${x}" y="${y + dy}" font-size="15" font-weight="bold" text-anchor="${x < 40 ? 'start' : x > 360 ? 'end' : 'middle'}" fill="${ENCRE}" stroke="#dbe0ae" stroke-width="4" paint-order="stroke">${nom}</text></g>`).join('')}</svg>`;
-    kase.textContent = m.txt || '\u00a0';
+    ed.peindre(kase);
   };
   zone.addEventListener('click', ev => {
     const g = ev.target.closest('[data-v]'); if (!g) return;
@@ -140,7 +140,8 @@ ${Object.entries(V).map(([id, [nom, x, y, dy]]) => `<g data-v="${id}"><circle cx
     else m.pas = [...m.pas, id];
     ctx.sauver(); annoncer(message, ''); maj();
   });
-  const taper = c => { if (m.txt.length < 4) m.txt += c; ctx.sauver(); maj(); }, effacer = () => { m.txt = m.txt.slice(0, -1); ctx.sauver(); maj(); };
+  const ed = Curseur.creer({ lire: () => m.txt, ecrire: t => { m.txt = t; ctx.sauver(); }, maj, max: 4, propre: Curseur.nombre });
+  ed.brancher(kase);
   const valider = () => {
     if (m.pas[m.pas.length - 1] !== q.but) { annoncer(message, `Touche les villes l'une après l'autre, jusqu'à ${V[q.but][0]}.`); return; }
     if (!m.txt) { annoncer(message, 'Calcule la longueur de ton chemin, puis écris-la.'); return; }
@@ -149,7 +150,7 @@ ${Object.entries(V).map(([id, [nom, x, y, dy]]) => `<g data-v="${id}"><circle cx
     if (!encore(ctx, 4)) { m.pas = meilleur; m.txt = String(top); maj(); ctx.fini(1, dit(meilleur)); return; }
     annoncer(message, !somme ? 'Ton addition n\'est pas juste. Refais-la, route par route.' : m.e === 1 ? 'Ton calcul est juste, mais il existe un chemin plus court.' : `Un chemin plus court existe. Il passe par ${V[meilleur[1]][0]}. Moins d'étapes, ce n'est pas toujours moins de route.`, true);
   };
-  const pav = clavierNombres(taper, effacer, valider);
+  const pav = clavierNombres(ed, valider);
   maj();
   return { haut: [zone, h('div', { class: 'total' }, h('span', {}, 'Mon chemin mesure'), kase, h('span', {}, 'km')), message], bas: pav, touche: pav.touche };
 };

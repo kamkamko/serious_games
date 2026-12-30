@@ -53,8 +53,7 @@ button:disabled { opacity:.4; cursor:default; }
 .avec-carte .question { grid-area:question; padding:0 16px 8px; } .avec-carte .message { grid-area:message; padding:0 16px; } .avec-carte .reponse { grid-area:reponse; padding:0 14px; } .avec-carte .regle { grid-area:regle; }
 .avec-carte .reponse:empty { display:none; }
 .contexte { margin:0; color:var(--brique); font-weight:bold; } .question .consigne { margin:2px 0 6px; font-size:1.2rem; }
-.saisie { min-height:60px; margin:10px 0; border:3px solid var(--vert); border-radius:14px; background:#fff; text-align:center; font-size:1.7rem; line-height:50px; padding:2px 10px; overflow-wrap:anywhere; white-space:pre-wrap; font-variant-numeric:tabular-nums; } .saisie span:first-child::after { content:''; display:inline-block; width:2px; height:1.05em; background:var(--vert); vertical-align:-.15em; margin-left:2px; } .saisie .apres { font-size:1.2rem; color:var(--doux); margin-left:.5em; }
-.clavier .large { grid-column:span 2; }
+.saisie { min-height:60px; margin:10px 0; border:3px solid var(--vert); border-radius:14px; background:#fff; text-align:center; font-size:1.7rem; line-height:50px; padding:2px 10px; overflow-wrap:anywhere; white-space:pre-wrap; font-variant-numeric:tabular-nums; } .saisie .apres { font-size:1.2rem; color:var(--doux); margin-left:.5em; }
 .lettres { display:grid; gap:5px; margin-top:6px; user-select:none; -webkit-user-select:none; } .lettres > div { display:flex; gap:4px; justify-content:center; }
 .lettres button { flex:1 1 0; min-width:0; max-width:62px; min-height:48px; padding:0; font-size:1.25rem; border-radius:9px; border-width:1.5px; } .lettres .accents button { background:var(--vert-clair); }
 .lettres .large { flex:1.6 1 0; max-width:none; font-size:1rem; } .lettres .espace { flex:2.4 1 0; max-width:none; font-size:1rem; } .lettres .ok, .lettres .actif { background:var(--vert); border-color:var(--vert); color:#fff; font-weight:bold; }

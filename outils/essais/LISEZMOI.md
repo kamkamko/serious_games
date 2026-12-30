@@ -10,6 +10,7 @@ Les captures et les résultats vont dans `/tmp/essai/`.
 | `bash outils/essais/robots.sh "20 21" 4` | joue en entier les chapitres 20 et 21, avec de bonnes puis de mauvaises réponses, 4 à la fois. Bon résultat : `cachés []` et `erreurs []`. Les 32 chapitres prennent environ 5 minutes |
 | `node outils/essais/verif.js` | dessins manquants, savoirs en double, résultats des problèmes, énigmes à solution unique |
 | `node outils/essais/visible.js` | ouvre toutes les épreuves et vérifie que les boutons ne sont pas recouverts. Les robots cliquent sans regarder : eux ne le voient pas |
+| `node outils/essais/curseur.js 410 785` | corrige une lettre ou un chiffre au milieu, au doigt et avec ← →, dans chaque sorte de saisie. Aucune ligne ne doit commencer par `NON` |
 | `node outils/essais/fumee.js` | chaque page s'ouvre sans erreur |
 | `node outils/essais/partie.js` | première partie, lumière de la perle, reprise, transfert par fichier |
 | `node outils/essais/activites.js 410 785 suite` | chaque activité s'ouvre et se referme (`suite`, `choix` ou `parents`) |

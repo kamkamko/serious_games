@@ -64,14 +64,15 @@ const Fr = (() => {
   const memes = (a, b) => bas(a) === bas(b);
 
   /* ---------- Clavier sans correcteur ni suggestions, qui donneraient la réponse ---------- */
-  function clavier(rangsAccents, taper, effacer, valider) {
-    const t = c => h('button', { type: 'button', clic: () => taper(c) }, c), rang = (l, c) => h('div', { class: c }, [...l].map(t));
+  function clavier(rangsAccents, ed, valider) {
+    const t = c => h('button', { type: 'button', clic: () => ed.taper(c) }, c), rang = (l, c) => h('div', { class: c }, [...l].map(t));
     const el = h('div', { class: 'lettres' }, rangsAccents.map(r => rang(r, 'accents')), rang('azertyuiop'), rang('qsdfghjklm'),
-      h('div', {}, [..."wxcvbn'-"].map(t), h('button', { type: 'button', class: 'large', 'aria-label': 'Effacer', clic: effacer }, '⌫')),
-      h('div', {}, h('button', { type: 'button', class: 'espace', clic: () => taper(' ') }, 'espace'), h('button', { type: 'button', class: 'espace ok', clic: valider }, 'Valider')));
-    el.touche = k => { if (k === 'Enter') valider(); else if (k === 'Backspace') effacer(); else if (/^[\p{L}'’\- ]$/u.test(k)) taper(k); else return false; return true; };
+      h('div', {}, [..."wxcvbn'-"].map(t), h('button', { type: 'button', class: 'large', 'aria-label': 'Effacer', clic: () => ed.effacer() }, '⌫')),
+      h('div', {}, Curseur.fleches(ed), h('button', { type: 'button', class: 'espace', clic: () => ed.taper(' ') }, 'espace'), h('button', { type: 'button', class: 'espace ok', clic: valider }, 'Valider')));
+    el.touche = k => { if (k === 'Enter') valider(); else if (k === 'Backspace') ed.effacer(); else if (/^[\p{L}'’\- ]$/u.test(k)) ed.taper(k); else return Curseur.touche(ed, k); return true; };
     return el;
   }
+  const espaces = t => t.replace(/^ +/, '').replace(/ {2,}/g, ' ');
   const TOUS_ACCENTS = ['éèêëàâ', 'îïôûùçœ'];
 
   const zoneMessage = () => h('p', { class: 'message', 'aria-live': 'polite' });
@@ -87,17 +88,16 @@ const Fr = (() => {
     if (!Array.isArray(m.r) || m.r.length !== champs.length) m.r = champs.map(() => '');
     let actif = Math.max(0, m.r.findIndex(r => !r));
     const juste = i => champs[i].accept.some(a => memes(a, m.r[i]));
-    const cases = champs.map((c, i) => h('button', { type: 'button', class: 'trou', clic: () => { actif = i; peindre(); } }));
+    const cases = champs.map((c, i) => h('button', { type: 'button', class: 'trou', clic: ev => { if (i === actif) ed.placer(ev); else { actif = i; peindre(); } } }));
     let faux = new Set();
     function peindre() {
       cases.forEach((b, i) => {
-        b.textContent = m.r[i]; b.classList.toggle('actif', i === actif); b.classList.toggle('faux', faux.has(i));
+        if (i === actif) ed.peindre(b); else b.textContent = m.r[i];
+        b.classList.toggle('actif', i === actif); b.classList.toggle('faux', faux.has(i));
         b.setAttribute('aria-label', `Case ${i + 1}${m.r[i] ? ', ' + m.r[i] : ', vide'}`);
       });
     }
-    const change = v => { m.r[actif] = v; faux.delete(actif); ctx.sauver(); peindre(); };
-    const taper = c => { if (m.r[actif].length < 40) change((m.r[actif] + c).replace(/^ +/, '').replace(/ {2,}/g, ' ')); };
-    const effacer = () => change([...m.r[actif]].slice(0, -1).join(''));
+    const ed = Curseur.creer({ lire: () => m.r[actif], ecrire: v => { m.r[actif] = v; faux.delete(actif); ctx.sauver(); }, maj: peindre, max: 40, propre: espaces, cle: () => actif });
     function valider() {
       const vide = m.r.findIndex(r => !r.trim());
       if (vide >= 0) {
@@ -117,13 +117,13 @@ const Fr = (() => {
       if (suite && suite.montrer) suite.montrer();
       peindre();
     }
-    const cl = clavier(accents, taper, effacer, valider);
+    const cl = clavier(accents, ed, valider);
     peindre();
     return { haut: [rendu(cases), message], bas: cl, touche: cl.touche };
   }
 
   /* ---------- Un texte à corriger ----------
-   * lignes : phrases où « [faux|juste|pourquoi] » marque une erreur. On touche un mot, on le réécrit. */
+   * lignes : phrases où « [faux|juste|pourquoi] » marque une erreur. On touche un mot, puis on corrige la lettre qui ne va pas. */
   function lireErreurs(phrase) {
     return phrase.split(/(\[[^\]]+\])/).flatMap(s => {
       if (s[0] === '[') { const [f, j, p] = s.slice(1, -1).split('|'); return [{ mot: f, juste: j, pourquoi: p }]; }
@@ -139,18 +139,17 @@ const Fr = (() => {
     let n = 0;
     const boutons = [], blocs = textes.map(l => h('p', {}, l.map(x => {
       if (x.signe) return document.createTextNode(insecables(x.signe));
-      const i = n++, b = h('button', { type: 'button', class: 'mot', clic: () => choisir(i) });
+      const i = n++, b = h('button', { type: 'button', class: 'mot', clic: ev => { if (i === actif) ed.placer(ev); else choisir(i); } });
       boutons.push(b); x.i = i; return b;
     })));
     function peindre() {
-      boutons.forEach((b, i) => { b.textContent = ecrit(i) || '\u00a0'; b.classList.toggle('actif', i === actif); b.classList.toggle('change', i in m.c); });
+      boutons.forEach((b, i) => { if (i === actif) ed.peindre(b); else b.textContent = ecrit(i) || '\u00a0'; b.classList.toggle('actif', i === actif); b.classList.toggle('change', i in m.c); });
       blocs.forEach((p, k) => p.classList.toggle('louche', visibles.has(k)));
     }
     const ranger = () => { if (actif >= 0 && actif in m.c && (!m.c[actif].trim() || m.c[actif] === mots[actif].mot)) delete m.c[actif]; };
     function choisir(i) { ranger(); actif = i; message.replaceChildren(); peindre(); }
-    const change = v => { m.c[actif] = v; ctx.sauver(); peindre(); };
-    const taper = c => { if (actif < 0) annoncer(message, 'Touche d\'abord le mot que tu veux corriger.'); else if (ecrit(actif).length < 26) change(ecrit(actif) + c); };
-    const effacer = () => { if (actif < 0) annoncer(message, 'Touche d\'abord le mot que tu veux corriger.'); else change([...ecrit(actif)].slice(0, -1).join('')); };
+    const personne = () => { if (actif < 0) annoncer(message, 'Touche d\'abord le mot que tu veux corriger.'); return actif < 0; };
+    const ed = Curseur.creer({ lire: () => actif < 0 ? '' : ecrit(actif), ecrire: v => { m.c[actif] = v; ctx.sauver(); }, maj: peindre, max: 26, cle: () => actif, ferme: personne });
     function valider() {
       ranger(); actif = -1; peindre();
       const f = mots.map((x, i) => i).filter(i => !juste(i));
@@ -164,7 +163,7 @@ const Fr = (() => {
       annoncer(message, `Il reste ${pluriel(f.length, 'erreur', 'erreurs')}, dans ${visibles.size > 1 ? 'les phrases marquées' : 'la phrase marquée'}.${gates ? ' Attention, tu as changé un mot qui était juste.' : ''}`);
       peindre();
     }
-    const cl = clavier(accents, taper, effacer, valider);
+    const cl = clavier(accents, ed, valider);
     peindre();
     return { haut: [h('div', { class: papier }, blocs), message], bas: cl, touche: cl.touche };
   }
@@ -180,17 +179,26 @@ const Fr = (() => {
     const m = ctx.memo, message = zoneMessage(), zone = h('div', { class: 'saisie phrase', 'aria-live': 'polite', 'aria-label': 'Ta phrase' });
     if (typeof m.p !== 'string') m.p = '';
     const mots = t => bas(t).replace(/[^\p{L}'\- ]/gu, ' ').split(/\s+/).filter(Boolean), but = mots(phrase);
-    let marque = false, minuteur = null;
+    let rouges = [], minuteur = null; // rouges : un booléen par mot écrit
+    const ecrits = t => t.split(/ +/).filter(Boolean);
     const peindre = () => {
-      if (!marque) { zone.textContent = m.p; return; }
-      const bons = alignes(mots(m.p), but); let k = 0;
-      zone.replaceChildren(...m.p.split(/( +)/).filter(Boolean).map(x => /^ +$/.test(x) ? x : h('span', { class: bons[k++] ? '' : 'faux' }, x)));
+      const l = [...m.p]; let k = -1;
+      const motDe = l.map((c, i) => c === ' ' ? -1 : (!i || l[i - 1] === ' ') ? ++k : k);
+      ed.peindre(zone, { classe: i => motDe[i] >= 0 && rouges[motDe[i]] ? 'faux' : '' });
     };
+    /* Un mot corrigé n'est plus rouge ; les autres le restent, pour pouvoir y revenir. */
+    const ecrire = v => {
+      const a = ecrits(m.p), b = ecrits(v); let d = 0, f = 0;
+      while (d < a.length && d < b.length && a[d] === b[d]) d++;
+      while (f < a.length - d && f < b.length - d && a[a.length - 1 - f] === b[b.length - 1 - f]) f++;
+      rouges = [...a.map((_, i) => !!rouges[i]).slice(0, d), ...Array(b.length - d - f).fill(false), ...a.map((_, i) => !!rouges[i]).slice(a.length - f)];
+      m.p = v; ctx.sauver();
+    };
+    const ed = Curseur.creer({ lire: () => m.p, ecrire, maj: peindre, max: 160, propre: espaces });
+    ed.brancher(zone);
     const cacher = () => { clearTimeout(minuteur); modele.hidden = true; cl.hidden = false; };
     const modele = h('div', { class: 'modele', hidden: '' }, h('p', {}, phrase), h('button', { type: 'button', class: 'discret', clic: () => cacher() }, 'Je l\'ai en tête, cache-la'));
     const lire = () => { m.vue = (m.vue || 0) + 1; if (m.vue > 1) m.aide = 1; ctx.sauver(); modele.hidden = false; cl.hidden = true; minuteur = setTimeout(cacher, 12000); };
-    const taper = c => { if (m.p.length < 160) { marque = false; m.p = (m.p + c).replace(/^ +/, '').replace(/ {2,}/g, ' '); ctx.sauver(); peindre(); } };
-    const effacer = () => { marque = false; m.p = [...m.p].slice(0, -1).join(''); ctx.sauver(); peindre(); };
     function valider() {
       const s = mots(m.p);
       if (!s.length) { annoncer(message, 'Écoute la phrase, puis écris-la en entier.'); return; }
@@ -198,9 +206,9 @@ const Fr = (() => {
       const e = rater(ctx);
       if (e >= 3) { ctx.fini(1, solution()); return; }
       if (e === 1) { annoncer(message, s.length === but.length ? 'Ce n\'est pas encore juste. Relis chaque accord.' : `La phrase a ${but.length} mots. La tienne en a ${s.length}.`); return; }
-      marque = true; peindre(); annoncer(message, 'Regarde les mots rouges, et ce qui manque autour.');
+      rouges = alignes(s, but).map(x => !x); peindre(); annoncer(message, 'Regarde les mots rouges, et ce qui manque autour.');
     }
-    const cl = clavier(TOUS_ACCENTS, taper, effacer, valider);
+    const cl = clavier(TOUS_ACCENTS, ed, valider);
     peindre();
     return { haut: [h('div', { class: 'sons' }, synth && h('button', { type: 'button', clic: () => dire(phrase) }, '🔊 Écouter'), h('button', { type: 'button', clic: lire }, '👁 Lire 12 secondes')), modele, zone, message], bas: cl, touche: k => modele.hidden ? cl.touche(k) : false };
   }

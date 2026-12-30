@@ -1893,6 +1893,7 @@ function poserQuestion() {
     const submit = () => {
       const val = parseInt(input.value, 10);
       if (isNaN(val)) { input.focus(); return; }
+      if (dejaRefuse([input])) return;
       verifierReponse(val, null);
     };
     submitBtn.onclick = submit;
@@ -1953,6 +1954,18 @@ function passerSuite() {
   }
 }
 
+// Après une erreur, la réponse reste écrite. La valider de nouveau sans rien changer ne coûte pas un essai.
+function dejaRefuse(cases) {
+  const ecrit = cases.map(c => c.value).join('|');
+  if (cases[0].dataset.refus === ecrit) {
+    document.getElementById('feedback').textContent = 'Tu n\'as encore rien changé. Corrige, puis valide.';
+    document.getElementById('feedback').className = 'feedback-message error';
+    return true;
+  }
+  cases[0].dataset.refus = ecrit;
+  return false;
+}
+
 function verifierReponse(reponse, bouton) {
   const q = session.questionActuelle;
   const modeInput = (bouton === null);
@@ -2004,10 +2017,7 @@ function verifierReponse(reponse, bouton) {
       input.classList.add('wrong-input');
       setTimeout(() => {
         input.classList.remove('wrong-input');
-        if (session.tentatives < 3) {
-          input.value = '';
-          input.focus();
-        }
+        if (session.tentatives < 3) input.focus(); // la réponse reste écrite, pour la corriger
       }, 500);
     } else {
       bouton.classList.add('wrong');
@@ -2069,6 +2079,7 @@ function verifierInverse() {
     if (isNaN(a)) aEl.focus(); else bEl.focus();
     return;
   }
+  if (dejaRefuse([aEl, bEl])) return;
   const ok = (a * b === q.resultat) && a >= 2 && b >= 2 && a <= 10 && b <= 10;
 
   if (ok) {
@@ -2127,10 +2138,7 @@ function verifierInverse() {
       const msg = MESSAGES_ERREUR[Math.floor(Math.random() * MESSAGES_ERREUR.length)];
       document.getElementById('feedback').textContent = msg;
       document.getElementById('feedback').className = 'feedback-message error';
-      setTimeout(() => {
-        aEl.value = ''; bEl.value = '';
-        aEl.focus();
-      }, 550);
+      setTimeout(() => aEl.focus(), 550);
     }
   }
 }
@@ -2226,6 +2234,7 @@ function verifierBoss() {
     else rEl.focus();
     return;
   }
+  if (dejaRefuse([aEl, bEl, rEl])) return;
 
   const boss = session.boss;
   const facteursOk = (a === boss.a && b === boss.b) || (a === boss.b && b === boss.a);
@@ -2296,14 +2305,8 @@ function verifierBoss() {
       document.getElementById('feedback').textContent = msg + ' ⚔️';
       document.getElementById('feedback').className = 'feedback-message error';
 
-      // Vider les cases incorrectes, garder les correctes
-      setTimeout(() => {
-        if (!facteursOk) { aEl.value = ''; bEl.value = ''; }
-        if (!produitOk)  { rEl.value = ''; }
-        if (!aEl.value) aEl.focus();
-        else if (!bEl.value) bEl.focus();
-        else rEl.focus();
-      }, 550);
+      // Tout reste écrit : on va à la première case à corriger
+      setTimeout(() => (facteursOk ? rEl : aEl).focus(), 550);
     }
   }
 }

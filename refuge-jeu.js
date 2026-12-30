@@ -95,7 +95,7 @@ function afficher(classe, ...enfants) {
 }
 document.addEventListener('keydown', e => {
   if (!toucheClavier || e.ctrlKey || e.metaKey || e.altKey || /^(TEXTAREA|INPUT)$/.test(e.target.tagName)) return;
-  if (e.key === 'Enter' && /^(BUTTON|A)$/.test(e.target.tagName) && !e.target.closest('.clavier')) return;
+  if (e.key === 'Enter' && /^(BUTTON|A)$/.test(e.target.tagName) && !e.target.closest('.clavier, .case')) return;
   if (toucheClavier(e.key)) e.preventDefault();
 });
 
@@ -292,12 +292,14 @@ function finir(q, k, note) {
 const memeQuestion = (x, y) => JSON.stringify(Object.assign({}, x, { f: 0 })) === JSON.stringify(Object.assign({}, y, { f: 0 }));
 
 /* ---------- Clavier ---------- */
-function clavier(taper, effacer, valider) {
+/* `ed` écrit la réponse : un curseur de curseur.js, ou un objet { taper, effacer, bouger }. */
+function clavier(ed, valider) {
   const b = (t, clic, plus = {}) => h('button', Object.assign({ type: 'button', clic }, plus), t);
-  const el = h('div', { class: 'clavier' }, [1, 2, 3, 4, 5, 6, 7, 8, 9].map(n => b(String(n), () => taper(String(n)))),
-    b('⌫', effacer, { 'aria-label': 'Effacer' }), b('0', () => taper('0')), b('Valider', valider, { class: 'ok' }));
+  const bouts = [b('⌫', () => ed.effacer(), { 'aria-label': 'Effacer' }), ...Curseur.fleches(ed)];
+  const el = h('div', { class: 'clavier' }, [0, 1, 2].flatMap(r => [...[1, 2, 3].map(n => b(String(r * 3 + n), () => ed.taper(String(r * 3 + n)))), bouts[r]]),
+    b('0', () => ed.taper('0'), { class: 'large' }), b('Valider', valider, { class: 'ok' }));
   el.touche = k => {
-    if (/^\d$/.test(k)) taper(k); else if (k === 'Backspace') effacer(); else if (k === 'Enter') valider(); else return false;
+    if (/^\d$/.test(k)) ed.taper(k); else if (k === 'Backspace') ed.effacer(); else if (k === 'Enter') valider(); else return Curseur.touche(ed, k);
     return true;
   };
   return el;
@@ -308,22 +310,22 @@ const dire1 = (zone, texte, attention) => { zone.replaceChildren(...ecrire(texte
 /* ---------- Écran : un ou plusieurs nombres à écrire ---------- */
 function ecranChamps(q, k) {
   const vals = k.champs.map(() => ''), message = h('p', { class: 'message', 'aria-live': 'polite' }), aide = h('div', {});
-  let actif = 0, essais = 0, aidee = false;
-  const cases = k.champs.map((c, i) => h('button', { class: 'case', type: 'button', 'aria-label': c.nom || c.avant || 'Réponse', clic: () => { actif = i; maj(); } }));
-  const maj = () => cases.forEach((e, i) => { e.textContent = vals[i] ? N(vals[i]) : '\u00a0'; e.classList.toggle('actif', i === actif); });
-  const taper = c => { if (vals[actif].length < 7) vals[actif] = vals[actif] === '0' ? c : vals[actif] + c; dire1(message, ''); maj(); };
-  const effacer = () => { vals[actif] = vals[actif].slice(0, -1); maj(); };
+  let actif = 0, essais = 0, aidee = false, refus = '';
+  const cases = k.champs.map((c, i) => h('button', { class: 'case', type: 'button', 'aria-label': c.nom || c.avant || 'Réponse', clic: ev => { if (i === actif) ed.placer(ev); else { actif = i; maj(); } } }));
+  const maj = () => cases.forEach((e, i) => { if (i === actif) ed.peindre(e, { format: N }); else e.textContent = vals[i] ? N(vals[i]) : '\u00a0'; e.classList.toggle('actif', i === actif); });
+  const ed = Curseur.creer({ lire: () => vals[actif], ecrire: t => { vals[actif] = t; dire1(message, ''); }, maj, max: 7, propre: Curseur.nombre, cle: () => actif });
   const valider = () => {
     const manque = vals.findIndex(v => !v);
     if (manque >= 0) { if (vals[actif]) actif = manque; else dire1(message, 'Écris un nombre, puis touche Valider.'); maj(); return; }
+    if (vals.join() === refus) { dire1(message, 'Tu n\'as encore rien changé. Corrige, puis touche Valider.'); return; }
     const nombres = vals.map(Number), bons = k.champs.map((c, i) => nombres[i] === c.attendu);
     if (k.verifier ? k.verifier(nombres) : bons.every(Boolean)) { finir(q, k, essais ? 2 : 3); return; }
     if (++essais >= 3) { finir(q, k, 1); return; }
     // Premier essai manqué : on cherche seule. L'aide n'arrive qu'ensuite.
     boutonAide.hidden = aidee;
     const indice = essais > 1 && k.indice ? k.indice(nombres) : null;
-    dire1(message, essais === 1 ? 'Ce n\'est pas juste. Relis bien, et recommence.' : indice || 'Toujours pas. C\'est ton dernier essai : prends ton temps.', true);
-    vals.fill(''); actif = 0; maj();
+    dire1(message, essais === 1 ? 'Ce n\'est pas juste. Relis bien, et corrige.' : indice || 'Toujours pas. C\'est ton dernier essai : prends ton temps.', true);
+    refus = vals.join(); maj(); // la réponse reste écrite : on corrige ce qui ne va pas
   };
   const montrerAide = () => {
     aidee = true; boutonAide.hidden = true; dire1(message, '');
@@ -332,7 +334,7 @@ function ecranChamps(q, k) {
     if (k.aideTable) aide.append(tableDe(k.aideTable));
   };
   const boutonAide = h('button', { class: 'discret', hidden: '', clic: montrerAide }, 'Aide-moi');
-  const pav = clavier(taper, effacer, valider);
+  const pav = clavier(ed, valider);
   const champ = (c, i) => h('div', { class: 'champ' }, c.avant && h('span', {}, c.avant), cases[i], c.apres && h('span', { class: 'apres' }, c.apres));
   afficher('question', entete(), h('div', { class: 'plateau' },
     h('div', {}, enonce(k), k.manip ? manipulation(k.manip) : dessin(k.visuel),
@@ -507,7 +509,7 @@ function ecranPoser(q, k) {
     if (s.err === 3) rouges = c.cases;
     maj();
   };
-  const pav = clavier(taper, effacer, valider);
+  const pav = clavier({ taper, effacer, bouger: d => { bouger(d); maj(); } }, valider);
   afficher('question', entete(), h('div', { class: 'plateau' }, h('div', {}, el, message), h('div', {}, pav, h('div', { class: 'liens' },
     f.sorte === 'mult' ? h('button', { class: 'discret', clic: e => { e.currentTarget.blur(); Object.keys(s.ecrit).forEach(id => { if (id.startsWith('0,')) delete s.ecrit[id]; }); sauver(); maj(); } }, 'Effacer les retenues')
       : q.v ? h('button', { clic: virgule }, 'Virgule') : null))));

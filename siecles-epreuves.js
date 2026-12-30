@@ -45,23 +45,29 @@ function dire(texte, langue = 'fr') {
 }
 
 /* ---------- Claviers ---------- */
-function clavierNombres(taper, effacer, valider, libelle = 'Valider') {
+/* `ed` écrit la réponse : un curseur de curseur.js, ou un objet { taper, effacer, bouger }. */
+function clavierNombres(ed, valider, libelle = 'Valider') {
   const b = (t, clic, plus = {}) => h('button', { type: 'button', clic, ...plus }, t);
-  const el = h('div', { class: 'clavier' }, [1, 2, 3, 4, 5, 6, 7, 8, 9].map(n => b(String(n), () => taper(String(n)))), b('⌫', effacer, { 'aria-label': 'Effacer' }), b('0', () => taper('0')), b(libelle, valider, { class: 'ok' }));
-  el.touche = k => { if (/^\d$/.test(k)) taper(k); else if (k === 'Backspace') effacer(); else if (k === 'Enter') valider(); else return false; return true; };
+  const el = h('div', { class: 'clavier' }, chiffresEtFleches(ed, b), b('0', () => ed.taper('0'), { class: 'large' }), b(libelle, valider, { class: 'ok' }));
+  el.touche = k => { if (/^\d$/.test(k)) ed.taper(k); else if (k === 'Backspace') ed.effacer(); else if (k === 'Enter') valider(); else return Curseur.touche(ed, k); return true; };
   return el;
 }
+/* Trois rangées de chiffres, avec ⌫, ← et → au bout. */
+function chiffresEtFleches(ed, b) {
+  const bouts = [b('⌫', () => ed.effacer(), { 'aria-label': 'Effacer' }), ...Curseur.fleches(ed)];
+  return [0, 1, 2].flatMap(r => [...[1, 2, 3].map(k => b(String(r * 3 + k), () => ed.taper(String(r * 3 + k)))), bouts[r]]);
+}
 /* Sans correcteur ni suggestions, qui donneraient la réponse. */
-function clavierLettres(lettre, effacer, valider, phrase) {
+function clavierLettres(ed, valider, phrase) {
   let maj = false;
   const touches = [], bMaj = h('button', { type: 'button', class: 'large', 'aria-pressed': 'false', clic: () => basculer(!maj) }, 'Maj');
   const basculer = v => { maj = v; bMaj.classList.toggle('actif', v); bMaj.setAttribute('aria-pressed', String(v)); touches.forEach(([b, c]) => { b.textContent = v ? c.toUpperCase() : c; }); };
-  const t = c => { const b = h('button', { type: 'button', clic: () => { lettre(maj ? c.toUpperCase() : c); if (maj) basculer(false); } }, c); if (/\p{L}/u.test(c)) touches.push([b, c]); return b; };
+  const t = c => { const b = h('button', { type: 'button', clic: () => { ed.taper(maj ? c.toUpperCase() : c); if (maj) basculer(false); } }, c); if (/\p{L}/u.test(c)) touches.push([b, c]); return b; };
   const r = (l, c) => h('div', { class: c }, [...l].map(t));
   const el = h('div', { class: 'lettres' }, r('éèêëàâîïôûùçœ', 'accents'), r('azertyuiop'), r('qsdfghjklm'),
-    h('div', {}, bMaj, [...'wxcvbn'].map(t), h('button', { type: 'button', class: 'large', 'aria-label': 'Effacer', clic: effacer }, '⌫')),
-    h('div', {}, [...(phrase ? '\'-,:.' : '\'-')].map(t), h('button', { type: 'button', class: 'espace', clic: () => lettre(' ') }, 'espace'), h('button', { type: 'button', class: 'espace ok', clic: valider }, 'Valider')));
-  el.touche = k => { if (k === 'Enter') valider(); else if (k === 'Backspace') effacer(); else if (/^[\p{L}'’\-,:. ]$/u.test(k)) lettre(k); else return false; return true; };
+    h('div', {}, bMaj, [...'wxcvbn\''].map(t), h('button', { type: 'button', class: 'large', 'aria-label': 'Effacer', clic: () => ed.effacer() }, '⌫')),
+    h('div', {}, [...(phrase ? '-,:.' : '-')].map(t), Curseur.fleches(ed), h('button', { type: 'button', class: 'espace', clic: () => ed.taper(' ') }, 'espace'), h('button', { type: 'button', class: 'espace ok', clic: valider }, 'Valider')));
+  el.touche = k => { if (k === 'Enter') valider(); else if (k === 'Backspace') ed.effacer(); else if (/^[\p{L}'’\-,:. ]$/u.test(k)) ed.taper(k); else return Curseur.touche(ed, k); return true; };
   return el;
 }
 
@@ -133,8 +139,7 @@ function poser(ctx, { a, op, b }, fin) {
     else { rouges = c.cases; annoncer(message, 'Les cases en rouge sont à refaire.', true); }
     maj();
   };
-  const pav = clavierNombres(taper, effacer, valider);
-  pav.touche = (avant => k => { if (k === 'ArrowLeft' || k === 'ArrowRight') { bouger(k === 'ArrowLeft' ? -1 : 1); maj(); return true; } return avant(k); })(pav.touche);
+  const pav = clavierNombres({ taper, effacer, bouger: d => { bouger(d); maj(); } }, valider);
   maj();
   return { haut: [el, message], bas: pav };
 }
@@ -149,23 +154,25 @@ const EPREUVES = {
     const nomCalcul = c => `${N(c[0])} ${c[1]} ${N(c[2])} = ${N(c[3])}${c[4] ? `, reste ${c[4]}` : ''}`;
     const jetons = clic => m.calculs.length ? h('div', { class: 'jetons' }, m.calculs.map(c => h('button', { type: 'button', clic: () => clic(c[3]) }, nomCalcul(c)))) : null;
     const reponse = () => {
-      let actif = Math.max(0, m.vals.findIndex(x => !x));
-      const cases = m.vals.map((x, i) => h('button', { type: 'button', class: 'case', 'aria-label': `Réponse : ${unites[i]}`, clic: () => { actif = i; maj(); } }));
-      const maj = () => cases.forEach((c, i) => { c.textContent = m.vals[i] ? N(m.vals[i]) : '\u00a0'; c.classList.toggle('actif', i === actif); });
-      const taper = c => { if (m.vals[actif].length < 6) m.vals[actif] = m.vals[actif] === '0' ? c : m.vals[actif] + c; ctx.sauver(); maj(); };
-      const effacer = () => { m.vals[actif] = m.vals[actif].slice(0, -1); ctx.sauver(); maj(); };
+      let actif = Math.max(0, m.vals.findIndex(x => !x)), faux = [], refus = '';
+      const cases = m.vals.map((x, i) => h('button', { type: 'button', class: 'case', 'aria-label': `Réponse : ${unites[i]}`, clic: ev => { if (i === actif) ed.placer(ev); else { actif = i; maj(); } } }));
+      const maj = () => cases.forEach((c, i) => { if (i === actif) ed.peindre(c, { format: N }); else c.textContent = m.vals[i] ? N(m.vals[i]) : '\u00a0'; c.classList.toggle('actif', i === actif); c.classList.toggle('faux', faux.includes(i)); });
+      const ed = Curseur.creer({ lire: () => m.vals[actif], ecrire: t => { m.vals[actif] = t; faux = faux.filter(i => i !== actif); ctx.sauver(); }, maj, max: 6, propre: Curseur.nombre, cle: () => actif });
       const valider = () => {
         const manque = m.vals.findIndex(x => !x);
         if (manque >= 0) { if (m.vals[actif]) actif = manque; else annoncer(message, 'Écris ta réponse, puis touche Valider.'); maj(); return; }
+        if (m.vals.join() === refus) { annoncer(message, 'Tu n\'as encore rien changé. Corrige, puis touche Valider.'); return; }
         const bons = m.vals.map((x, i) => Number(x) === attendus[i]);
         if (bons.every(Boolean)) { ctx.fini(noteDe(ctx), q.sol(...v)); return; }
         if (!encore(ctx)) { ctx.fini(1, q.sol(...v)); return; }
         const justes = bons.filter(Boolean).length;
         annoncer(message, m.e === 1 ? `Ce n'est pas ça.${justes ? ` ${justes} réponse${justes > 1 ? 's' : ''} sur ${bons.length} ${justes > 1 ? 'sont justes' : 'est juste'}.` : ''} Relis bien la question, et vérifie tes calculs.` : q.indice(...v), true);
-        bons.forEach((ok, i) => { if (!ok) m.vals[i] = ''; }); actif = bons.indexOf(false); ctx.sauver(); maj();
+        refus = m.vals.join(); // la réponse reste écrite : on corrige ce qui ne va pas
+        if (m.e > 1) { faux = bons.map((ok, i) => ok ? -1 : i).filter(i => i >= 0); actif = faux[0]; }
+        ctx.sauver(); maj();
       };
-      const pav = clavierNombres(taper, effacer, valider);
-      haut.replaceChildren(texte(), ...(q.figure ? [dessin(q.figure(v))] : []), jetons(n => { m.vals[actif] = String(n); ctx.sauver(); maj(); }) || '',
+      const pav = clavierNombres(ed, valider);
+      haut.replaceChildren(texte(), ...(q.figure ? [dessin(q.figure(v))] : []), jetons(n => { m.vals[actif] = String(n); faux = faux.filter(i => i !== actif); ctx.sauver(); maj(); }) || '',
         h('div', { class: `champs${cases.length === 2 ? ' deux' : ''}` }, cases.map((c, i) => h('div', { class: 'champ' }, c, h('span', { class: 'apres' }, unites[i])))), message,
         h('button', { type: 'button', class: 'poser-op', clic: choisirOperation }, m.calculs.length ? 'Poser une autre opération' : 'Poser une opération'));
       basZone.replaceChildren(pav); sortie.touche = pav.touche; maj();
@@ -173,12 +180,11 @@ const EPREUVES = {
     const choisirOperation = () => {
       const n = ['', ''], ops = ['+', '−', '×', '÷'], alerte = zoneMessage();
       let op = '', actif = 0;
-      const cases = n.map((x, i) => h('button', { type: 'button', class: 'case', 'aria-label': i ? 'Deuxième nombre' : 'Premier nombre', clic: () => { actif = i; maj(); } }));
+      const cases = n.map((x, i) => h('button', { type: 'button', class: 'case', 'aria-label': i ? 'Deuxième nombre' : 'Premier nombre', clic: ev => { if (i === actif) ed.placer(ev); else { actif = i; maj(); } } }));
       const signes = ops.map(o => h('button', { type: 'button', 'aria-label': { '+': 'plus', '−': 'moins', '×': 'fois', '÷': 'divisé par' }[o], clic: () => { op = o; if (n[0]) actif = 1; maj(); } }, o));
       const signe = h('b', { class: 'signe-op' });
-      const maj = () => { cases.forEach((c, i) => { c.textContent = n[i] ? N(n[i]) : '\u00a0'; c.classList.toggle('actif', i === actif); }); signes.forEach((b, i) => b.classList.toggle('pris', ops[i] === op)); signe.textContent = op || '?'; };
-      const taper = c => { if (n[actif].length < 5) n[actif] = n[actif] === '0' ? c : n[actif] + c; maj(); };
-      const effacer = () => { n[actif] = n[actif].slice(0, -1); maj(); };
+      const maj = () => { cases.forEach((c, i) => { if (i === actif) ed.peindre(c, { format: N }); else c.textContent = n[i] ? N(n[i]) : '\u00a0'; c.classList.toggle('actif', i === actif); }); signes.forEach((b, i) => b.classList.toggle('pris', ops[i] === op)); signe.textContent = op || '?'; };
+      const ed = Curseur.creer({ lire: () => n[actif], ecrire: t => { n[actif] = t; }, maj, max: 5, propre: Curseur.nombre, cle: () => actif });
       const lancer = () => {
         let [a, b] = n.map(Number);
         if (n[0] && !n[1] && op && actif === 0) { actif = 1; maj(); return; }
@@ -189,7 +195,7 @@ const EPREUVES = {
         if (op === '÷' && (b < 2 || b > 99)) { annoncer(alerte, 'Choisis un diviseur entre 2 et 99.'); return; }
         m.pose = { a, op, b }; m.ecrit = {}; ctx.sauver(); feuille();
       };
-      const pav = clavierNombres(taper, effacer, lancer, 'Poser');
+      const pav = clavierNombres(ed, lancer, 'Poser');
       haut.replaceChildren(texte(), ...(q.figure ? [dessin(q.figure(v))] : []), jetons(x => { n[actif] = String(x); if (op && !n[1 - actif]) actif = 1 - actif; maj(); }) || '', h('div', { class: 'operation' }, cases[0], signe, cases[1]), h('div', { class: 'signes' }, signes), alerte, h('button', { type: 'button', class: 'discret', clic: reponse }, 'Revenir à ma réponse'));
       basZone.replaceChildren(pav); sortie.touche = pav.touche; maj();
     };
@@ -211,7 +217,8 @@ const EPREUVES = {
   mot(q, ctx) {
     const m = ctx.memo, message = zoneMessage(), saisie = h('div', { class: 'saisie', 'aria-live': 'off' }), n = [...q.mot].length;
     m.txt = m.txt || '';
-    const maj = () => { saisie.textContent = m.txt; };
+    const ed = Curseur.creer({ lire: () => m.txt, ecrire: t => { m.txt = t; ctx.sauver(); }, maj: () => ed.peindre(saisie), max: 24 });
+    ed.brancher(saisie);
     const valider = () => {
       const lu = net(m.txt);
       if (!lu) { annoncer(message, 'Écris le mot, puis touche Valider.'); return; }
@@ -221,8 +228,8 @@ const EPREUVES = {
       const l = [...lu].length;
       annoncer(message, m.e === 1 ? (sansAccent(lu) === sansAccent(q.mot) ? 'Tu y es presque : regarde les accents.' : `Pas encore. Tu as écrit ${pluriel(l, 'lettre', 'lettres')}, il en faut ${n}.`) : q.astuce, true);
     };
-    const pav = clavierLettres(c => { if ([...m.txt].length < 24) m.txt += c; ctx.sauver(); maj(); }, () => { m.txt = [...m.txt].slice(0, -1).join(''); ctx.sauver(); maj(); }, valider);
-    maj();
+    const pav = clavierLettres(ed, valider);
+    ed.peindre(saisie);
     return { haut: [h('div', { class: 'a-ecrire' }, dessin(vignette(q.img)), h('p', { class: 'histoire' }, noms(q.def))), synth && h('button', { class: 'discret', type: 'button', clic: () => dire(q.mot) }, '🔊 Écouter le mot'), saisie, message], bas: pav, touche: pav.touche };
   },
 
@@ -231,7 +238,8 @@ const EPREUVES = {
     const m = ctx.memo, message = zoneMessage(), haut = h('div', {}), basZone = h('div', {}), sortie = { haut, bas: basZone }, saisie = h('div', { class: 'saisie phrase' });
     m.txt = m.txt || '';
     const mots = t => bas(t).replace(/[.,:;!?]/g, ' ').split(/\s+/).filter(Boolean), attendus = mots(q.p);
-    const maj = () => { saisie.textContent = m.txt; };
+    const ed = Curseur.creer({ lire: () => m.txt, ecrire: t => { m.txt = t; ctx.sauver(); }, maj: () => ed.peindre(saisie), max: 110 });
+    ed.brancher(saisie);
     /* Les mots attendus qui ne se retrouvent pas, dans l'ordre, dans la phrase écrite. */
     const manques = lus => {
       const T = attendus.map(() => []), n = attendus.length, k = lus.length, L = (i, j) => i >= n || j >= k ? 0 : T[i][j] ?? (T[i][j] = attendus[i] === lus[j] ? 1 + L(i + 1, j + 1) : Math.max(L(i + 1, j), L(i, j + 1)));
@@ -258,9 +266,9 @@ const EPREUVES = {
         const nb = Math.max(faux.length, trop);
         annoncer(message, m.e === 1 || !faux.length ? `Il y a ${pluriel(nb, 'mot', 'mots')} à revoir. Relis tout, puis corrige.` : `Cherche du côté de : ${faux.map(i => attendus[i][0] + '…').join(', ')}`, true);
       };
-      const pav = clavierLettres(c => { if (m.txt.length < 110) m.txt += c; ctx.sauver(); maj(); }, () => { m.txt = [...m.txt].slice(0, -1).join(''); ctx.sauver(); maj(); }, valider, true);
+      const pav = clavierLettres(ed, valider, true);
       haut.replaceChildren(saisie, message, h('button', { type: 'button', class: 'discret', clic: () => { m.aide = 1; ctx.sauver(); lire(); } }, 'Revoir la phrase'));
-      basZone.replaceChildren(pav); sortie.touche = pav.touche; maj();
+      basZone.replaceChildren(pav); sortie.touche = pav.touche; ed.peindre(saisie);
     };
     if (m.cache) ecrire(); else lire();
     return sortie;
@@ -272,13 +280,14 @@ const EPREUVES = {
     const texte = h('p', { class: 'texte-trous' }, morceaux.map(s => {
       const debut = s.indexOf('['); if (debut < 0) return s;
       const colle = s.slice(0, debut); s = s.slice(debut); // « j' » reste collé à sa case
-      const i = trous.length, k = s.lastIndexOf(':'), b = h('button', { type: 'button', class: 'trou', clic: () => { actif = i; maj(); } });
+      const i = trous.length, k = s.lastIndexOf(':'), b = h('button', { type: 'button', class: 'trou', clic: ev => { if (i === actif) ed.placer(ev); else { actif = i; maj(); } } });
       trous.push({ base: s.slice(1, k), justes: s.slice(k + 1, -1).split('|'), b });
       return h('span', { class: 'bloc-trou' }, colle, b, h('small', {}, `(${s.slice(1, k)})`));
     }));
     if (!Array.isArray(m.vals) || m.vals.length !== trous.length) m.vals = trous.map(() => '');
     let actif = Math.max(0, m.vals.findIndex(x => !x)), faux = [];
-    const maj = () => trous.forEach((t, i) => { t.b.textContent = m.vals[i] || '\u00a0'; t.b.classList.toggle('actif', i === actif); t.b.classList.toggle('faux', faux.includes(i)); t.b.setAttribute('aria-label', `${t.base} : ${m.vals[i] || 'à écrire'}`); });
+    const maj = () => trous.forEach((t, i) => { if (i === actif) ed.peindre(t.b); else t.b.textContent = m.vals[i] || '\u00a0'; t.b.classList.toggle('actif', i === actif); t.b.classList.toggle('faux', faux.includes(i)); t.b.setAttribute('aria-label', `${t.base} : ${m.vals[i] || 'à écrire'}`); });
+    const ed = Curseur.creer({ lire: () => m.vals[actif], ecrire: t => { m.vals[actif] = t; faux = faux.filter(x => x !== actif); ctx.sauver(); }, maj, max: 20, cle: () => actif });
     const valider = () => {
       const manque = m.vals.findIndex(x => !net(x));
       if (manque >= 0) { const suivant = m.vals.findIndex((x, i) => i > actif && !net(x)); actif = net(m.vals[actif]) ? (suivant >= 0 ? suivant : manque) : actif; annoncer(message, 'Il reste des mots à écrire.'); maj(); return; }
@@ -290,7 +299,7 @@ const EPREUVES = {
       else { faux = f; actif = f[0]; annoncer(message, q.indice, true); }
       maj();
     };
-    const pav = clavierLettres(c => { if (m.vals[actif].length < 20) m.vals[actif] += c; faux = faux.filter(x => x !== actif); ctx.sauver(); maj(); }, () => { m.vals[actif] = [...m.vals[actif]].slice(0, -1).join(''); ctx.sauver(); maj(); }, valider);
+    const pav = clavierLettres(ed, valider);
     maj();
     return { haut: [texte, message], bas: pav, touche: k => { if (k === 'Tab') { actif = (actif + 1) % trous.length; maj(); return true; } return pav.touche(k); } };
   },
@@ -438,8 +447,11 @@ const EPREUVES = {
       s += rues ? placer(moi(q.habit), g.but[0] * T + 30, g.but[1] * T + 30, .24) : placer(DESSINS.coquillage({}), g.but[0] * T + 30, g.but[1] * T + 30, .42);
       s += `<g transform="translate(${pos[0] * T + 30} ${pos[1] * T + 30})"><path d="M0-28L9-14H-9Z" transform="rotate(${pos[2] * 90})" fill="#a5432c" stroke="#fff" stroke-width="1.5"/>${placer(DESSINS.chiot({ c: ROBES[etat.chien.robe] }), 0, 2, .24)}</g>`;
       zone.innerHTML = `<svg viewBox="-4 -4 ${g.l * T + 8} ${g.l * T + 8}" role="img" aria-label="${haies ? 'Le labyrinthe vu du dessus' : rues ? 'Les rues vues du dessus' : 'Le marais vu du dessus'}" stroke="${ENCRE}" stroke-width="4" stroke-linejoin="round" stroke-linecap="round">${s}</svg>`;
-      liste.replaceChildren(...(m.prog ? [...m.prog].map((c, i) => h('button', { type: 'button', 'aria-label': `${NOMS[c][1]}, toucher pour enlever`, clic: () => { if (enMarche) return; m.prog = m.prog.slice(0, i) + m.prog.slice(i + 1); ctx.sauver(); maj(); } }, NOMS[c][0])) : [h('span', { class: 'note' }, 'Ton programme s\'écrit ici.')]));
+      liste.replaceChildren(...(m.prog ? [...m.prog].map((c, i) => h('button', { type: 'button', 'aria-label': `Instruction ${i + 1} : ${NOMS[c][1]}`, clic: () => { if (!enMarche) ed.aller(i + 1); } }, NOMS[c][0])) : [h('span', { class: 'note' }, 'Ton programme s\'écrit ici.')]));
+      if (m.prog) liste.insertBefore(h('i', { class: 'curseur' }), liste.children[ed.position()] || null);
     };
+    /* Une instruction s'ajoute ou s'enlève là où est le curseur : toucher une flèche du programme l'y amène. */
+    const ed = Curseur.creer({ lire: () => m.prog, ecrire: t => { m.prog = t; ctx.sauver(); }, maj, max: 30, ferme: () => enMarche });
     const chemin = prog => { const p = [...g.dep], r = [[...p]]; let ok = true; for (const c of prog) { if (c === 'a') { const x = p[0] + D[p[2]][0], y = p[1] + D[p[2]][1]; if (x < 0 || y < 0 || x >= g.l || y >= g.l || eau(x, y)) { ok = false; break; } p[0] = x; p[1] = y; } else p[2] = (p[2] + (c === 'd' ? 1 : 3)) % 4; r.push([...p]); } return { r, ok, arrive: ok && p[0] === g.but[0] && p[1] === g.but[1] }; };
     /* Un trajet juste, pour la solution : recherche en largeur. */
     const solution = () => { const vus = new Set([g.dep.join()]), file = [[g.dep, '']]; while (file.length) { const [p, s] = file.shift(); if (p[0] === g.but[0] && p[1] === g.but[1]) return s; for (const c of 'agd') { const n = c === 'a' ? [p[0] + D[p[2]][0], p[1] + D[p[2]][1], p[2]] : [p[0], p[1], (p[2] + (c === 'd' ? 1 : 3)) % 4]; if (n[0] < 0 || n[1] < 0 || n[0] >= g.l || n[1] >= g.l || eau(n[0], n[1]) || vus.has(n.join())) continue; vus.add(n.join()); file.push([n, s + c]); } } return ''; };
@@ -460,7 +472,7 @@ const EPREUVES = {
       pas();
     };
     maj();
-    return { haut: [zone, liste, message], bas: h('div', {}, h('div', { class: 'commandes' }, 'agd'.split('').map(c => h('button', { type: 'button', clic: () => { if (enMarche || m.prog.length >= 30) return; m.prog += c; ctx.sauver(); maj(); } }, h('b', {}, NOMS[c][0]), NOMS[c][1]))), h('button', { type: 'button', class: 'principal', clic: lancer }, 'Lancer le programme')) };
+    return { haut: [zone, liste, message], bas: h('div', {}, h('div', { class: 'commandes' }, 'agd'.split('').map(c => h('button', { type: 'button', clic: () => ed.taper(c) }, h('b', {}, NOMS[c][0]), NOMS[c][1])), Curseur.fleches(ed), h('button', { type: 'button', class: 'curseur-touche', 'aria-label': 'Effacer', clic: () => ed.effacer() }, '⌫')), h('button', { type: 'button', class: 'principal', clic: lancer }, 'Lancer le programme')) };
   },
 
   /* ---------- Rejouer une mélodie ---------- */
@@ -513,7 +525,9 @@ const EPREUVES = {
   savoir(q, ctx) {
     const m = ctx.memo, message = zoneMessage(), saisie = h('div', { class: 'saisie' }), [, justes, info] = SAVOIRS[q.id];
     m.txt = m.txt || '';
-    const maj = () => { saisie.textContent = m.txt; }, rate = () => ctx.fini(1, h('div', {}, h('p', { class: 'grand-mot' }, justes[0]), h('p', {}, info)));
+    const ed = Curseur.creer({ lire: () => m.txt, ecrire: t => { m.txt = t; ctx.sauver(); }, maj: () => ed.peindre(saisie), max: 26 });
+    ed.brancher(saisie);
+    const rate = () => ctx.fini(1, h('div', {}, h('p', { class: 'grand-mot' }, justes[0]), h('p', {}, info)));
     const valider = () => {
       const lu = bas(m.txt);
       if (!lu) { annoncer(message, 'Cherche dans ta tête, puis écris.'); return; }
@@ -522,8 +536,8 @@ const EPREUVES = {
       if (!encore(ctx)) { rate(); return; }
       annoncer(message, proche ? 'Tu as la bonne idée ! Regarde l\'orthographe.' : m.e === 1 ? 'Ce n\'est pas ce mot. Relis la question, et repense à l\'image.' : `Il commence par « ${justes[0][0]} ».`, true);
     };
-    const pav = clavierLettres(c => { if (m.txt.length < 26) m.txt += c; ctx.sauver(); maj(); }, () => { m.txt = [...m.txt].slice(0, -1).join(''); ctx.sauver(); maj(); }, valider);
-    maj();
+    const pav = clavierLettres(ed, valider);
+    ed.peindre(saisie);
     return { haut: [h('p', { class: 'histoire' }, SAVOIRS[q.id][0]), saisie, message, h('button', { type: 'button', class: 'discret', clic: rate }, 'Je ne sais plus')], bas: pav, touche: pav.touche };
   }
 };
