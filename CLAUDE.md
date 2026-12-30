@@ -4,9 +4,9 @@ Jeu éducatif pour une élève de CE2 qui aime les animaux et les maths, et a be
 En ligne : https://kamkamko.github.io/serious_games/ (GitHub Pages publie `main` à chaque fusion, en une minute environ).
 Ce dépôt est public : n'y écrire aucun détail personnel.
 
-## Où en est le projet (29 décembre 2026)
-- **En ligne :** un seul jeu, `index.html`. Quatre époques et 26 chapitres (Préhistoire 8, Gaule romaine 6, royaume de France 6, Moyen Âge 6), le refuge et ses activités, la vue d'ensemble « Tout voir » (PR 16 et 17).
-- **Pas commencé :** le Temps des rois, puis Grandes explorations et 1789 (CM1). Leur place est déjà dans `EPOQUES`. Voir `docs/nouvelle-epoque.md`.
+## Où en est le projet (30 décembre 2026)
+- **En ligne :** un seul jeu, `index.html`. Cinq époques et 32 chapitres (Préhistoire 8, Gaule romaine 6, royaume de France 6, Moyen Âge 6, temps des rois 6), le refuge et ses activités, la vue d'ensemble « Tout voir » (PR 16 et 17).
+- **Pas commencé :** Grandes explorations et 1789 (CM1). Leur place est déjà dans `EPOQUES`. Voir `docs/nouvelle-epoque.md`.
 - **Proposé, pas encore validé par Maxime :** une direction artistique par époque. Préhistoire en ocres et charbon, Gaule en fresques et mosaïques, royaume en vitraux, Moyen Âge en enluminures, refuge dans le style actuel. Le décor se transformerait au passage d'une époque à l'autre, l'héroïne et les animaux resteraient reconnaissables. Première étape prévue : une même scène dans chaque style, avant de toucher au jeu.
 - **Jamais essayé :** un vrai téléphone, les voix et les sons à l'oreille.
 
@@ -71,7 +71,7 @@ Une page d'activité ouverte seule renvoie au jeu, sauf avec `?seul`.
 Tout est dans `localStorage`, avec une clé par activité prise par `Parties.cle('…')`. Ne jamais renommer une clé, un identifiant de chapitre, de quête ou de savoir. Tout nouveau champ se déclare dans `vide()` **et** dans `nettoyer()`, sinon il est effacé à la lecture.
 
 ## Tester et livrer
-Voir `outils/essais/LISEZMOI.md`. Au minimum : `node --check` sur les fichiers touchés, les robots sur les chapitres touchés, et des captures à regarder.
+Voir `outils/essais/LISEZMOI.md`. Au minimum : `node --check` sur les fichiers touchés, les robots sur les chapitres touchés, `visible.js` dès que `siecles.css` change, et des captures à regarder.
 Ensuite : une branche, une PR, l'accord de Maxime, la fusion. Il n'y a pas de tests automatiques sur GitHub, seulement la publication.
 
 Le format des textes est expliqué en tête de chaque fichier de contenu (`clinique-mots.js`, `gazette-numeros.js`, `frises-france.js`, `memoire-scenes.js`…). Mettre ce guide à jour dans la même PR que le code.

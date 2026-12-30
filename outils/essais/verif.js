@@ -1,4 +1,4 @@
-const f=require('fs');const src=['memoire-dessins.js','siecles-dessins.js','siecles-gaule-dessins.js','siecles-royaume-dessins.js','siecles-moyenage-dessins.js','siecles-chapitres.js','siecles-gaule-chapitres.js','siecles-royaume-chapitres.js','siecles-moyenage-chapitres.js'].map(x=>f.readFileSync(x,'utf8')).join('\n');
+const f=require('fs');const src=['memoire-dessins.js','siecles-dessins.js','siecles-gaule-dessins.js','siecles-royaume-dessins.js','siecles-moyenage-dessins.js','siecles-rois-dessins.js','siecles-chapitres.js','siecles-gaule-chapitres.js','siecles-royaume-chapitres.js','siecles-moyenage-chapitres.js','siecles-rois-chapitres.js'].map(x=>f.readFileSync(x,'utf8')).join('\n');
 const D=new Function(src+';return {DESSINS,CHAPITRES,SAVOIRS,EPOQUES,SCENES,TITRES}')();
 const vus=new Set();
 D.CHAPITRES.forEach(c=>{const ko=[];const i=x=>{if(x&&!D.DESSINS[x])ko.push(x)};i(c.image);c.savoirs.forEach(s=>{if(!D.SAVOIRS[s])ko.push('savoir '+s);if(vus.has(s))ko.push('doublon '+s);vus.add(s)});
