@@ -94,7 +94,7 @@ function afficher(classe, ...enfants) {
 }
 document.addEventListener('keydown', e => {
   if (!touche || e.ctrlKey || e.metaKey || e.altKey || /^(TEXTAREA|INPUT)$/.test(e.target.tagName)) return;
-  if (/^(Enter| )$/.test(e.key) && /^(BUTTON|A|SUMMARY)$/.test(e.target.tagName) && !e.target.closest('.clavier, .lettres')) return;
+  if (/^(Enter| )$/.test(e.key) && /^(BUTTON|A|SUMMARY)$/.test(e.target.tagName) && !e.target.closest('.clavier, .lettres, .case, .trou')) return;
   if (touche(e.key)) e.preventDefault();
 });
 const moi = (plus = {}) => personne({ peau: PEAUX[etat.moi.peau], cheveux: CHEVEUX[etat.moi.cheveux], coiffe: etat.moi.coiffe, perles: etat.perles, ...plus });

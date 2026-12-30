@@ -29,7 +29,6 @@ button:focus-visible, .bouton:focus-visible { outline:3px solid #e0a43a; outline
 .trou { display:inline-block; min-width:4.5em; border-bottom:3px solid var(--vert); }
 .sons { display:flex; gap:8px; justify-content:center; }
 .saisie { min-height:62px; margin:10px 0; border:3px solid var(--vert); border-radius:14px; background:#fff; letter-spacing:.05em; text-align:center; padding:6px; line-height:44px; white-space:pre-wrap; overflow-wrap:anywhere; }
-.saisie::after { content:''; display:inline-block; width:2px; height:1.1em; background:var(--vert); vertical-align:-.15em; margin-left:2px; }
 .message { min-height:1.4em; text-align:center; font-weight:bold; margin:4px 0; }
 .clavier { display:grid; gap:5px; user-select:none; -webkit-user-select:none; }
 .clavier div { display:flex; gap:4px; justify-content:center; }
@@ -83,3 +82,7 @@ select { font:inherit; padding:10px; border:2px solid var(--ligne); border-radiu
 .grand-mot { font-size:min(var(--taille-mot), calc(100cqi / (var(--n, 1) * .66))); }
 .saisie { font-size:min(var(--taille-saisie), calc((100cqi - 24px) / (var(--n, 1) * .66))); }
 @media (prefers-reduced-motion:no-preference) { .carte { animation:entree .2s ease-out; } @keyframes entree { from { opacity:0; } } }
+
+/* Le curseur des réponses écrites (curseur.js). */
+.curseur { display:inline-block; width:2px; margin:0 -1px 0 1px; line-height:1.1; background:var(--vert); } .curseur::before { content:'\200b'; } .curseur-avant { box-shadow:-2px 0 0 var(--vert); }
+.saisie, .case.actif, .trou.actif, .mot.actif, .mot-imprime.actif { cursor:text; } .curseur-touche { color:var(--vert); font-weight:bold; }

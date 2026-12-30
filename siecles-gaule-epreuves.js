@@ -56,20 +56,21 @@ const decoupe = n => [Math.floor(n / 10) * 10, n % 10].filter(Boolean).map(x => 
 EPREUVES.romain = (q, ctx) => {
   const l = q.v[ctx.v % q.v.length], m = ctx.memo, message = zoneMessage(), pierre = h('div', { class: 'pierre' }), saisie = h('div', { class: 'saisie' }), consigne = h('p', { class: 'consigne' }), rang = h('p', { class: 'note' }), basZone = h('div', {}), sortie = { haut: [rang, consigne, pierre, saisie, message], bas: basZone };
   m.i = m.i || 0; m.rate = m.rate || 0; m.txt = m.txt || '';
-  const maj = () => { saisie.textContent = m.txt; }, ecrire = () => m.i % 2 === 1;
-  const taper = c => { if (m.txt.length < 8) m.txt += c; ctx.sauver(); maj(); }, effacer = () => { m.txt = m.txt.slice(0, -1); ctx.sauver(); maj(); };
+  const ecrire = () => m.i % 2 === 1, maj = () => ed.peindre(saisie), ed = Curseur.creer({ lire: () => m.txt, ecrire: t => { m.txt = t; ctx.sauver(); }, maj, max: 8 });
+  let refus = '';
+  ed.brancher(saisie);
   const valider = () => {
     const n = l[m.i], juste = ecrire() ? enRomain(n) : String(n);
     if (!m.txt) { annoncer(message, 'Écris ta réponse, puis valide.'); return; }
+    if (m.txt === refus) { annoncer(message, 'Tu n\'as encore rien changé. Corrige, puis valide.'); return; }
     const bon = m.txt === juste, donne = !bon && (m.e || 0) >= 2;
     if (!bon) { m.rate++; m.e = (m.e || 0) + 1; }
-    m.txt = '';
     if (bon || donne) {
-      m.i++; m.e = 0; ctx.sauver();
+      m.txt = refus = ''; m.i++; m.e = 0; ctx.sauver();
       if (m.i >= l.length) { ctx.fini(!m.rate ? 3 : m.rate <= 3 ? 2 : 1, `${enRomain(n)} = ${n}. La suite entière : ${l.map(x => `${enRomain(x)} = ${x}`).join(', ')}.`); return; }
       montrer(); annoncer(message, donne ? `C'était ${juste} : ${decoupe(n)}.` : 'Oui. Borne suivante.', donne); return;
     }
-    ctx.sauver(); maj();
+    refus = m.txt; ctx.sauver(); maj();
     annoncer(message, m.e === 1 ? (ecrire() ? 'Pas encore. Grave d\'abord les dizaines, puis les unités.' : 'Pas encore. Lis de gauche à droite, et méfie-toi d\'un petit signe placé avant un grand.') : ecrire() ? `Les dizaines s'écrivent ${enRomain(Math.floor(n / 10) * 10) || 'rien'}. Et ${n % 10} ?` : `Un petit avant un grand se retire : IV = 4, IX = 9, XL = 40. Ici : ${[...enRomain(n)].join(' ')}.`, true);
   };
   const montrer = () => {
@@ -77,10 +78,10 @@ EPREUVES.romain = (q, ctx) => {
     consigne.textContent = ecrire() ? 'Grave ce nombre en chiffres romains.' : 'Quel nombre est gravé sur la borne ?';
     pierre.replaceChildren(h('b', {}, ecrire() ? String(n) : enRomain(n)));
     if (ecrire()) {
-      const t = 'IVXLC'.split('').map(c => h('button', { type: 'button', clic: () => taper(c) }, c));
-      basZone.replaceChildren(h('div', { class: 'clavier romains' }, t, h('button', { type: 'button', 'aria-label': 'Effacer', clic: effacer }, '⌫'), h('button', { type: 'button', class: 'ok', clic: valider }, 'Valider')));
-      sortie.touche = k => { const c = k.toUpperCase(); if (c.length === 1 && 'IVXLC'.includes(c)) taper(c); else if (k === 'Backspace') effacer(); else if (k === 'Enter') valider(); else return false; return true; };
-    } else { const pav = clavierNombres(taper, effacer, valider); basZone.replaceChildren(pav); sortie.touche = pav.touche; }
+      const t = 'IVXLC'.split('').map(c => h('button', { type: 'button', clic: () => ed.taper(c) }, c));
+      basZone.replaceChildren(h('div', { class: 'clavier romains' }, t, Curseur.fleches(ed), h('button', { type: 'button', 'aria-label': 'Effacer', clic: () => ed.effacer() }, '⌫'), h('button', { type: 'button', class: 'ok', clic: valider }, 'Valider')));
+      sortie.touche = k => { const c = k.toUpperCase(); if (c.length === 1 && 'IVXLC'.includes(c)) ed.taper(c); else if (k === 'Backspace') ed.effacer(); else if (k === 'Enter') valider(); else return Curseur.touche(ed, k); return true; };
+    } else { const pav = clavierNombres(ed, valider); basZone.replaceChildren(pav); sortie.touche = pav.touche; }
     maj();
   };
   montrer(); return sortie;
@@ -93,16 +94,16 @@ EPREUVES.canal = (q, ctx) => {
   if (!Array.isArray(m.vals) || m.vals.length !== n) m.vals = ['', '', '', '', '', '', ''].map((x, i) => i ? x : String(dep));
   let actif = Math.max(1, m.vals.findIndex(x => !x)), coule = 0, stop = -1, enMarche = false;
   const X = i => 32 + i * 56, haut1 = justes[0] + pas, bas1 = justes[n - 1] - pas, Y = v => 58 + (haut1 - Math.min(haut1 + pas * 2, Math.max(bas1 - pas * 2, v))) / (haut1 - bas1) * 96;
-  const cases = m.vals.map((_, i) => i ? h('button', { type: 'button', class: 'case', 'aria-label': `Hauteur de la pile ${i + 1}`, clic: () => { if (enMarche) return; actif = i; maj(); } }) : h('span', { class: 'case fixe' }));
+  const cases = m.vals.map((_, i) => i ? h('button', { type: 'button', class: 'case', 'aria-label': `Hauteur de la pile ${i + 1}`, clic: ev => { if (enMarche) return; if (i === actif) ed.placer(ev); else { actif = i; maj(); } } }) : h('span', { class: 'case fixe' }));
   const maj = () => {
     let s = `<rect width="400" height="230" fill="#c3dcdc" stroke="none"/><path d="M0 206Q100 186 200 204T400 200V230H0Z" fill="#9db17a" stroke="none"/>`;
     m.vals.forEach((v, i) => { if (!v) { s += `<path d="M${X(i) - 14} 216V70M${X(i) + 14} 216V70" fill="none" stroke="#a39472" stroke-width="2" stroke-dasharray="5 6"/>`; return; } s += rect(X(i) - 14, Y(+v), 28, 218 - Y(+v), 2, PIERRE) + rect(X(i) - 18, Y(+v) - 6, 36, 8, 2, '#c6b792'); });
     for (let i = 1; i < n; i++) if (m.vals[i] && m.vals[i - 1]) s += trait(`M${X(i - 1)} ${Y(+m.vals[i - 1]) - 9}L${X(i)} ${Y(+m.vals[i]) - 9}`, ENCRE, 15) + trait(`M${X(i - 1)} ${Y(+m.vals[i - 1]) - 9}L${X(i)} ${Y(+m.vals[i]) - 9}`, i <= coule ? '#4f9fc0' : '#e4d8b8', 8);
     if (stop > 0) { const x = X(stop - 1) + 26, y = Math.min(Y(+m.vals[stop - 1]), Y(+m.vals[stop])) - 14; s += `<path d="M${x - 12} ${y - 2}q-6-14 0-22M${x} ${y - 4}q0-16 6-24M${x + 12} ${y - 2}q8-12 8-20" fill="none" stroke="#4f9fc0" stroke-width="5"/>`; }
     zone.innerHTML = `<svg viewBox="0 26 400 192" role="img" aria-label="Le canal posé sur sept piles" stroke="${ENCRE}" stroke-width="3" stroke-linejoin="round" stroke-linecap="round">${s}</svg>`;
-    cases.forEach((c, i) => { c.textContent = m.vals[i] || '\u00a0'; c.classList.toggle('actif', i === actif && !enMarche); c.classList.toggle('faux', i === stop); });
+    cases.forEach((c, i) => { if (i === actif && !enMarche) ed.peindre(c); else c.textContent = m.vals[i] || '\u00a0'; c.classList.toggle('actif', i === actif && !enMarche); c.classList.toggle('faux', i === stop); });
   };
-  const taper = c => { if (enMarche) return; stop = -1; coule = 0; if (m.vals[actif].length < 4) m.vals[actif] += c; ctx.sauver(); maj(); }, effacer = () => { if (enMarche) return; stop = -1; coule = 0; m.vals[actif] = m.vals[actif].slice(0, -1); ctx.sauver(); maj(); };
+  const ed = Curseur.creer({ lire: () => m.vals[actif], ecrire: t => { stop = -1; coule = 0; m.vals[actif] = t; ctx.sauver(); }, maj, max: 4, cle: () => actif, ferme: () => enMarche });
   const valider = () => {
     if (enMarche) return;
     const vide1 = m.vals.findIndex(x => !x);
@@ -121,7 +122,7 @@ EPREUVES.canal = (q, ctx) => {
     };
     avance();
   };
-  const pav = clavierNombres(taper, effacer, valider, 'Suite');
+  const pav = clavierNombres(ed, valider, 'Suite');
   const etiquette = () => { pav.querySelector('.ok').textContent = m.vals.every(Boolean) ? 'Ouvrir l\'eau' : 'Suite'; };
   [pav, ...cases].forEach(e => e.addEventListener('click', () => setTimeout(etiquette, 0)));
   maj(); etiquette();

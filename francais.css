@@ -53,7 +53,6 @@ button:focus-visible, .bouton:focus-visible, summary:focus-visible { outline:3px
 .bloc-trou { white-space:nowrap; } .bloc-trou small { color:var(--doux); font-size:.95rem; margin-left:5px; }
 .trou { min-height:42px; min-width:92px; padding:0 10px; margin:2px 0; border:0; border-bottom:3px solid var(--accent); border-radius:9px 9px 0 0; background:var(--carte); font-weight:bold; line-height:1.3; white-space:pre-wrap; max-width:100%; }
 .trou.actif { background:#fdf0cd; box-shadow:0 0 0 2px var(--ambre); }
-.trou.actif::after { content:''; display:inline-block; width:2px; height:1.05em; background:var(--accent); vertical-align:-.18em; margin-left:1px; }
 .trou.faux { border-color:var(--brique); background:#f8ddd6; color:#8f2b18; }
 .message { min-height:1.5em; margin:4px 0; font-weight:bold; line-height:1.3; }
 .choix-temps { display:grid; grid-template-columns:1fr 1fr; gap:7px; margin:4px 0; } .choix-temps button { min-height:44px; padding:4px 8px; font-size:1rem; }
@@ -67,10 +66,10 @@ button:focus-visible, .bouton:focus-visible, summary:focus-visible { outline:3px
 .robot { font-family:ui-monospace,'Roboto Mono',Consolas,monospace; font-size:1.04rem; }
 .mot { font:inherit; min-height:0; padding:3px 1px; margin:0 -1px; border:0; border-radius:6px; background:none; line-height:1.3; white-space:pre-wrap; }
 .mot:active { transform:none; background:var(--accent-clair); }
-.mot.actif { background:#fdf0cd; box-shadow:0 0 0 2px var(--ambre); } .mot.actif::after { content:''; display:inline-block; width:2px; height:1.05em; background:var(--accent); vertical-align:-.18em; }
+.mot.actif { background:#fdf0cd; box-shadow:0 0 0 2px var(--ambre); }
 .mot.change { color:var(--accent); font-weight:bold; border-bottom:3px solid var(--accent); border-radius:6px 6px 0 0; }
 .saisie { min-height:96px; margin:8px 0; border:3px solid var(--accent); border-radius:14px; background:#fff; font-size:1.25rem; line-height:1.5; padding:8px 12px; overflow-wrap:anywhere; white-space:pre-wrap; }
-.saisie::after { content:''; display:inline-block; width:2px; height:1.05em; background:var(--accent); vertical-align:-.15em; margin-left:2px; } .saisie .faux { color:var(--brique); text-decoration:underline; text-underline-offset:4px; font-weight:bold; }
+.saisie .faux { color:var(--brique); text-decoration:underline; text-underline-offset:4px; font-weight:bold; }
 .sons { display:flex; flex-wrap:wrap; gap:8px; } .sons button { flex:1; padding:8px; }
 .modele { background:var(--carte); border-radius:14px; padding:4px 16px 8px; margin:10px 0; text-align:center; } .modele p { font-family:"Playwrite FR Moderne",cursive; font-size:1.2rem; line-height:2.1; text-align:left; }
 
@@ -105,3 +104,7 @@ textarea { width:100%; font:inherit; padding:10px; border:2px solid var(--ligne)
 .une { background:#fffdf6; border:1px solid var(--ligne); box-shadow:0 2px 6px rgba(60,45,30,.14); padding:12px 16px 14px; margin:14px 0; font-family:Georgia,'Noto Serif',serif; }
 .titre-journal { display:flex; justify-content:space-between; align-items:baseline; gap:8px; border-bottom:3px double var(--encre); padding-bottom:5px; font-weight:bold; text-align:center; } .titre-journal span { font-weight:normal; font-size:.88rem; color:var(--doux); white-space:nowrap; }
 .une h2 { font-size:1.45rem; line-height:1.15; margin:10px 0; text-wrap:balance; } .une .photo { display:block; width:100%; border:1px solid var(--encre); }
+
+/* Le curseur des réponses écrites (curseur.js). */
+.curseur { display:inline-block; width:2px; margin:0 -1px 0 1px; line-height:1.1; background:var(--accent); } .curseur::before { content:'\200b'; } .curseur-avant { box-shadow:-2px 0 0 var(--accent); }
+.saisie, .case.actif, .trou.actif, .mot.actif, .mot-imprime.actif { cursor:text; } .curseur-touche { color:var(--accent); font-weight:bold; }

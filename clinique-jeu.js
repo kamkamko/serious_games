@@ -303,17 +303,15 @@ function ecranEcrire(m) {
   function outilClavier() {
     let texte = '';
     const zone = h('div', { class: 'saisie', 'aria-live': 'polite', 'aria-label': 'Ta réponse' });
-    const maj = () => { zone.textContent = texte; zone.style.setProperty('--n', texte.length || 1); message.textContent = ''; };
-    clavier = creerClavier({
-      lettre: c => { if (texte.length < 30) texte += c; maj(); },
-      effacer: () => { texte = [...texte].slice(0, -1).join(''); maj(); },
-      valider: () => {
-        const r = comparer(texte, m);
-        if (!propre(texte)) message.textContent = 'Écris le mot, puis touche Valider.';
-        else if (r === 'majuscule') message.textContent = 'Les lettres sont bonnes. Attention aux majuscules !';
-        else if (r === 'exact') juste();
-        else faux(texte);
-      }
+    const maj = () => { ed.peindre(zone); zone.style.setProperty('--n', texte.length || 1); };
+    const ed = Curseur.creer({ lire: () => texte, ecrire: t => { texte = t; message.textContent = ''; }, maj, max: 30 });
+    ed.brancher(zone); maj();
+    clavier = creerClavier(ed, () => {
+      const r = comparer(texte, m);
+      if (!propre(texte)) message.textContent = 'Écris le mot, puis touche Valider.';
+      else if (r === 'majuscule') message.textContent = 'Les lettres sont bonnes. Attention aux majuscules !';
+      else if (r === 'exact') juste();
+      else faux(texte);
     });
     return h('div', {}, zone, message, clavier);
   }
@@ -379,7 +377,7 @@ function ecranImage(m, essai) {
       essai && h('p', { class: 'essai' }, 'Tu as écrit : ', lettresFausses(essai, m.mot).map(([c, faux]) => faux ? h('span', { class: 'faux' }, c) : c)),
       grandMot(m),
       h('p', { class: 'consigne' }, 'Repasse sur le mot, puis dessine ton image sur les lettres rouges.'),
-      ardoise.toile, h('div', { class: 'liens' }, h('button', { class: 'discret', clic: ardoise.effacer }, 'Effacer'), synth && !etat.sansSon && h('button', { class: 'discret', clic: () => dire(m.mot, monImage(m)) }, '🔊 Écouter')),
+      ardoise.toile, h('div', { class: 'liens' }, h('button', { class: 'discret', clic: ardoise.annuler }, 'Annuler un trait'), h('button', { class: 'discret', clic: ardoise.effacer }, 'Tout effacer'), synth && !etat.sansSon && h('button', { class: 'discret', clic: () => dire(m.mot, monImage(m)) }, '🔊 Écouter')),
       h('div', { class: 'illustration' }, vignette(m), h('div', {}, texteAide, h('p', { class: 'lieu' }, `Range ton image ${LIEUX[m.lieu]}.`))),
       zoneImage, definir(m)),
     h('p', { class: 'note' }, "Ferme les yeux et regarde ton image dans la pièce. Ensuite, tu écriras le mot sans le modèle."),
@@ -457,7 +455,7 @@ function histoire(p, fin) {
 }
 
 /* ---------- Clavier (sans correcteur ni suggestions, qui donneraient la réponse) ---------- */
-function creerClavier({ lettre, effacer, valider }) {
+function creerClavier(ed, valider) {
   let majuscule = false;
   const touches = [];
   const boutonMaj = h('button', { class: 'l2', type: 'button', 'aria-pressed': 'false', clic: () => basculer(!majuscule) }, 'Maj');
@@ -466,20 +464,21 @@ function creerClavier({ lettre, effacer, valider }) {
     touches.forEach(([b, c]) => { b.textContent = v ? c.toUpperCase() : c; });
   };
   const touche = c => {
-    const b = h('button', { type: 'button', clic: () => { lettre(majuscule ? c.toUpperCase() : c); if (majuscule) basculer(false); } }, c);
+    const b = h('button', { type: 'button', clic: () => { ed.taper(majuscule ? c.toUpperCase() : c); if (majuscule) basculer(false); } }, c);
     touches.push([b, c]); return b;
   };
   const el = h('div', { class: 'clavier' },
     h('div', { class: 'accents' }, [...'éèêëàâ'].map(touche)), h('div', { class: 'accents' }, [...'îïôùûçœ'].map(touche)),
     h('div', {}, [...'azertyuiop'].map(touche)), h('div', {}, [...'qsdfghjklm'].map(touche)),
-    h('div', {}, boutonMaj, [...'wxcvbn'].map(touche), h('button', { class: 'l2', type: 'button', 'aria-label': 'Effacer', clic: effacer }, '⌫')),
-    h('div', {}, touche("'"), touche('-'), h('button', { class: 'espace', type: 'button', clic: () => lettre(' ') }, 'espace'),
+    h('div', {}, boutonMaj, [...'wxcvbn'].map(touche), h('button', { class: 'l2', type: 'button', 'aria-label': 'Effacer', clic: () => ed.effacer() }, '⌫')),
+    h('div', {}, touche("'"), touche('-'), Curseur.fleches(ed), h('button', { class: 'espace', type: 'button', clic: () => ed.taper(' ') }, 'espace'),
       h('button', { class: 'espace principal', type: 'button', clic: valider }, 'Valider')));
   el.touche = e => {
     if (e.ctrlKey || e.metaKey || e.altKey) return;
     if (e.key === 'Enter') { e.preventDefault(); valider(); }
-    else if (e.key === 'Backspace') { e.preventDefault(); effacer(); }
-    else if (/^[\p{L}'’\- ]$/u.test(e.key)) { e.preventDefault(); lettre(e.key); }
+    else if (e.key === 'Backspace') { e.preventDefault(); ed.effacer(); }
+    else if (/^[\p{L}'’\- ]$/u.test(e.key)) { e.preventDefault(); ed.taper(e.key); }
+    else if (Curseur.touche(ed, e.key)) e.preventDefault();
   };
   return el;
 }

@@ -225,43 +225,47 @@
       bas.append(ok); app.append(r.el); app.insertBefore(r.el, message); nettoyer = r.fin; r.aller(Math.round((f.de + f.a) / 2), true);
       clavierPhysique = ev => { if (ev.key === 'Enter' && ev.target.tagName !== 'BUTTON') ok.click(); };
     } else if (q.t === 'ordre') {
-      let choix = []; const lot = q.ans.map(a => f.etapes.find(x => x.an === a)), bonOrdre = [...lot].sort((a, b) => a.an - b.an), liste = h('div', { class: 'cartes-ordre' });
+      let choix = [], refus = ''; const lot = q.ans.map(a => f.etapes.find(x => x.an === a)), bonOrdre = [...lot].sort((a, b) => a.an - b.an), liste = h('div', { class: 'cartes-ordre' });
       zoneQ.append(h('p', { class: 'consigne' }, 'Touche les événements dans l\'ordre, du plus ancien au plus récent.'));
-      const ok = h('button', { class: 'principal', clic: () => { const bon = choix.every((x, k) => x === bonOrdre[k]), places = choix.filter((x, k) => x === bonOrdre[k]).length; if (!juger(bon, { aide: `${places ? pluriel(places, 'événement est bien placé', 'événements sont bien placés') : 'aucun n\'est bien placé'}. Le plus ancien : ${bonOrdre[0].court.charAt(0).toLowerCase() + bonOrdre[0].court.slice(1)}.`, solution: bonOrdre.map(x => `${dateDe(x)} : ${x.titre}`).join(' ; ') + '.' })) { choix = []; maj(); } else { choix = bonOrdre; maj(); } } }, 'Valider');
+      const ok = h('button', { class: 'principal', clic: () => { const essai = choix.map(x => x.an).join(); if (essai === refus) { message.textContent = insecables('Tu n\'as encore rien changé. Touche un événement pour l\'enlever, puis replace-le.'); return; } refus = essai; const bon = choix.every((x, k) => x === bonOrdre[k]), places = choix.filter((x, k) => x === bonOrdre[k]).length; if (!juger(bon, { aide: `${places ? pluriel(places, 'événement est bien placé', 'événements sont bien placés') : 'aucun n\'est bien placé'}. Le plus ancien : ${bonOrdre[0].court.charAt(0).toLowerCase() + bonOrdre[0].court.slice(1)}.`, solution: bonOrdre.map(x => `${dateDe(x)} : ${x.titre}`).join(' ; ') + '.' })) { maj(); } else { choix = bonOrdre; maj(); } } }, 'Valider');
       const maj = () => { liste.replaceChildren(...lot.map(x => h('button', { class: `carte-ordre${choix.includes(x) ? ' pris' : ''}`, clic: () => { if (fini) return; choix = choix.includes(x) ? choix.filter(y => y !== x) : [...choix, x]; maj(); } }, h('i', {}, choix.includes(x) ? String(choix.indexOf(x) + 1) : ''), x.court, fini ? h('small', {}, dateDe(x)) : ''))); ok.disabled = choix.length < lot.length; };
       maj(); zoneQ.append(liste); bas.append(ok);
     } else {
       /* Écrire : un nombre, un siècle ou un nom. */
-      const nombre = q.t === 'calcul', siecle = q.t === 'siecle'; let saisie = '';
+      const nombre = q.t === 'calcul', siecle = q.t === 'siecle'; let saisie = '', refus = null;
       const consigne = siecle ? `${e.court}, en ${e.an}. C'est en quel siècle ? Écris-le en chiffres romains.` : brut[1], cible = siecle ? romain(siecleDe(e.an)) : null;
       const valeur = h('span', {}), champ = h('div', { class: 'saisie', 'aria-live': 'polite' }, valeur, siecle ? h('span', { class: 'apres' }, 'siècle') : '');
       zoneQ.append(siecle ? '' : h('p', { class: 'contexte' }, nombre ? 'Calcul' : 'Écris le mot'), h('p', { class: 'consigne' }, consigne), champ);
-      const maj = () => { valeur.textContent = saisie; };
-      const taper = c => { if (!fini && saisie.length < (nombre ? 5 : siecle ? 6 : 24)) { saisie += c; maj(); } }, effacer = () => { saisie = [...saisie].slice(0, -1).join(''); maj(); };
+      const ed = Curseur.creer({ lire: () => saisie, ecrire: t => { saisie = t; }, maj: () => maj(), max: nombre ? 5 : siecle ? 6 : 24, ferme: () => fini });
+      const maj = () => { if (fini) valeur.textContent = saisie; else ed.peindre(valeur); };
+      champ.addEventListener('click', ev => { if (!fini) ed.placer(ev, valeur); }); maj();
       const valider = () => {
         if (!saisie.trim() || fini) return;
-        if (nombre) { if (!juger(+saisie === brut[2], { aide: brut[3], solution: `La réponse est ${String(brut[2]).replace(/\B(?=(\d{3})+$)/g, ' ')}. ${brut[3]}` })) { saisie = ''; maj(); } return; }
-        if (siecle) { const s = siecleDe(e.an), rond = s * 100 - 99; if (!juger(saisie === cible, { aide: `les années de ${rond} à ${s * 100} forment le siècle numéro ${s}. Comment écrit-on ${s} en chiffres romains ?`, solution: `${e.an}, c'est le ${nomSiecle(e.an)} : il va de ${rond} à ${s * 100}.` })) { saisie = ''; maj(); } return; }
+        if (saisie === refus) { message.textContent = insecables('Tu n\'as encore rien changé. Corrige, puis touche Valider.'); return; }
+        refus = saisie;
+        if (nombre) { if (!juger(+saisie === brut[2], { aide: brut[3], solution: `La réponse est ${String(brut[2]).replace(/\B(?=(\d{3})+$)/g, ' ')}. ${brut[3]}` })) { maj(); } return; }
+        if (siecle) { const s = siecleDe(e.an), rond = s * 100 - 99; if (!juger(saisie === cible, { aide: `les années de ${rond} à ${s * 100} forment le siècle numéro ${s}. Comment écrit-on ${s} en chiffres romains ?`, solution: `${e.an}, c'est le ${nomSiecle(e.an)} : il va de ${rond} à ${s * 100}.` })) { maj(); } return; }
         const v = verifierMot(saisie, brut[2]), dit = { accent: 'Presque : vérifie les accents.', presque: 'Presque : il y a une faute dans le mot.' }[v];
         juger(v === 'juste', { doux: dit, aide: brut[3], solution: `${brut[2][0]}. ${v === 'juste' ? '' : 'Regarde bien comment il s\'écrit.'}` });
         if (v === 'juste' || fini) { saisie = brut[2].find(b => propre(b) === propre(saisie)) || brut[2][0]; maj(); }
       };
-      bas.append(nombre ? chiffres(taper, effacer, valider) : siecle ? romains(taper, effacer, valider) : lettres(taper, effacer, valider));
+      bas.append(nombre ? chiffres(ed, valider) : siecle ? romains(ed, valider) : lettres(ed, valider));
       clavierPhysique = ev => {
-        if (ev.key === 'Enter') { ev.preventDefault(); valider(); } else if (ev.key === 'Backspace') { ev.preventDefault(); effacer(); }
-        else if (nombre ? /^\d$/.test(ev.key) : siecle ? /^[ivx]$/i.test(ev.key) : /^[\p{L} '-]$/u.test(ev.key)) { ev.preventDefault(); taper(siecle ? ev.key.toUpperCase() : ev.key); }
+        if (ev.key === 'Enter') { ev.preventDefault(); valider(); } else if (ev.key === 'Backspace') { ev.preventDefault(); ed.effacer(); }
+        else if (nombre ? /^\d$/.test(ev.key) : siecle ? /^[ivx]$/i.test(ev.key) : /^[\p{L} '-]$/u.test(ev.key)) { ev.preventDefault(); ed.taper(siecle ? ev.key.toUpperCase() : ev.key); }
+        else if (Curseur.touche(ed, ev.key)) ev.preventDefault();
       };
     }
   }
   const touche = (t, clic, plus = {}) => h('button', { type: 'button', clic, ...plus }, t);
-  const chiffres = (taper, effacer, valider) => h('div', { class: 'clavier' }, [1, 2, 3, 4, 5, 6, 7, 8, 9].map(n => touche(String(n), () => taper(String(n)))), touche('⌫', effacer, { 'aria-label': 'Effacer' }), touche('0', () => taper('0')), touche('Valider', valider, { class: 'ok' }));
-  const romains = (taper, effacer, valider) => h('div', { class: 'clavier' }, ['I', 'V', 'X'].map(c => touche(c, () => taper(c))), touche('⌫', effacer, { 'aria-label': 'Effacer' }), touche('Valider', valider, { class: 'ok large' }));
-  function lettres(taper, effacer, valider) {
+  const chiffres = (ed, valider) => { const bouts = [touche('⌫', () => ed.effacer(), { 'aria-label': 'Effacer' }), ...Curseur.fleches(ed)]; return h('div', { class: 'clavier' }, [0, 1, 2].flatMap(r => [...[1, 2, 3].map(n => touche(String(r * 3 + n), () => ed.taper(String(r * 3 + n)))), bouts[r]]), touche('0', () => ed.taper('0'), { class: 'large' }), touche('Valider', valider, { class: 'ok' })); };
+  const romains = (ed, valider) => h('div', { class: 'clavier' }, ['I', 'V', 'X'].map(c => touche(c, () => ed.taper(c))), touche('⌫', () => ed.effacer(), { 'aria-label': 'Effacer' }), Curseur.fleches(ed), touche('Valider', valider, { class: 'ok large' }));
+  function lettres(ed, valider) {
     let maj = false; const boite = h('div', { class: 'lettres' });
-    const rendre = () => { const c = l => touche(maj ? l.toUpperCase() : l, () => { taper(maj ? l.toUpperCase() : l); if (maj) { maj = false; rendre(); } });
+    const rendre = () => { const c = l => touche(maj ? l.toUpperCase() : l, () => { ed.taper(maj ? l.toUpperCase() : l); if (maj) { maj = false; rendre(); } });
       boite.replaceChildren(h('div', { class: 'accents' }, [...'éèêàâîôùç'].map(c)), h('div', {}, [...'azertyuiop'].map(c)), h('div', {}, [...'qsdfghjklm'].map(c)),
-        h('div', {}, touche('⇧', () => { maj = !maj; rendre(); }, { class: `large${maj ? ' actif' : ''}`, 'aria-label': 'Majuscule' }), [...'wxcvbn'].map(c), touche('\'', () => taper('\''), { 'aria-label': 'Apostrophe' }), touche('⌫', effacer, { class: 'large', 'aria-label': 'Effacer' })),
-        h('div', {}, touche('espace', () => taper(' '), { class: 'espace' }), touche('Valider', valider, { class: 'large ok' }))); };
+        h('div', {}, touche('⇧', () => { maj = !maj; rendre(); }, { class: `large${maj ? ' actif' : ''}`, 'aria-label': 'Majuscule' }), [...'wxcvbn'].map(c), touche('\'', () => ed.taper('\''), { 'aria-label': 'Apostrophe' }), touche('⌫', () => ed.effacer(), { class: 'large', 'aria-label': 'Effacer' })),
+        h('div', {}, Curseur.fleches(ed), touche('espace', () => ed.taper(' '), { class: 'espace' }), touche('Valider', valider, { class: 'large ok' }))); };
     rendre(); return boite;
   }
   if (Mission.mode === 'parents') Mission.lancer({ parents });

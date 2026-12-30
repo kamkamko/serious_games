@@ -54,11 +54,13 @@ EPREUVES.coquilles = (q, ctx) => {
   const page = h('div', { class: 'page-imprimee' }), reste = h('p', { class: 'note' }), basZone = h('div', {}), sortie = { haut: [reste, page, message], bas: basZone };
   m.ok = Array.isArray(m.ok) ? m.ok.filter(i => faux.includes(i)) : []; m.rate = Number(m.rate) || 0; m.don = Number(m.don) || 0; m.cl = Number(m.cl) || 0; m.e = Number(m.e) || 0; m.txt = typeof m.txt === 'string' ? m.txt : '';
   if (!faux.includes(m.sel) || m.ok.includes(m.sel)) m.sel = null;
+  if (m.sel !== null && !m.txt) m.txt = mots[m.sel].mot;
   const solution = () => `Les mots corrigés : ${faux.map(i => mots[i].juste).join(', ')}.`;
-  const lettre = c => { if (m.sel === null || m.txt.length > 20) return; m.txt += c; ctx.sauver(); maj(); }, effacer = () => { m.txt = m.txt.slice(0, -1); ctx.sauver(); maj(); };
-  const toucher = i => {
+  const ed = Curseur.creer({ lire: () => m.txt, ecrire: t => { m.txt = t; ctx.sauver(); }, maj: () => maj(), max: 21, cle: () => m.sel, ferme: () => m.sel === null });
+  const toucher = (i, ev) => {
     if (m.ok.includes(i)) return;
-    if (mots[i].juste) { if (m.sel !== i) { m.sel = i; m.e = 0; m.txt = ''; } annoncer(message, 'Bien vu, ce mot est faux. Écris-le correctement.'); }
+    if (m.sel === i) { ed.placer(ev); return; }
+    if (mots[i].juste) { m.sel = i; m.e = 0; m.txt = mots[i].mot; annoncer(message, 'Bien vu, ce mot est faux. Corrige-le.'); }
     else {
       m.sel = null; m.rate++; m.cl++;
       const n = mots[faux.find(j => !m.ok.includes(j))].n;
@@ -69,6 +71,7 @@ EPREUVES.coquilles = (q, ctx) => {
   const valider = () => {
     if (m.sel === null) { annoncer(message, 'Touche d\'abord un mot faux.'); return; }
     if (!net(m.txt)) { annoncer(message, 'Écris le mot en entier, puis valide.'); return; }
+    if (net(m.txt) === mots[m.sel].mot) { annoncer(message, 'Tu n\'as encore rien changé dans ce mot.'); return; }
     const x = mots[m.sel], bon = net(m.txt).toLowerCase() === x.juste.toLowerCase(), essai = net(m.txt).toLowerCase();
     if (!bon) { m.rate++; m.e++; }
     if (bon || m.e >= 3) {
@@ -82,10 +85,11 @@ EPREUVES.coquilles = (q, ctx) => {
   };
   const maj = () => {
     const n = faux.length - m.ok.length; reste.textContent = `Il reste ${pluriel(n, 'coquille', 'coquilles')}.`;
-    page.replaceChildren(q.titre ? h('h3', {}, q.titre) : '', ...lignes.map((_, k) => h('p', {}, mots.map((x, i) => x.n !== k ? null : [x.avant, h('button', { type: 'button', class: 'mot-imprime' + (m.ok.includes(i) ? ' corrige' : m.sel === i ? ' actif' : ''), 'data-m': i, clic: () => toucher(i) }, m.ok.includes(i) ? x.juste : m.sel === i ? (m.txt || x.mot) : x.mot), x.apres, ' ']))));
+    page.replaceChildren(q.titre ? h('h3', {}, q.titre) : '', ...lignes.map((_, k) => h('p', {}, mots.map((x, i) => x.n !== k ? null : [x.avant, h('button', { type: 'button', class: 'mot-imprime' + (m.ok.includes(i) ? ' corrige' : m.sel === i ? ' actif' : ''), 'data-m': i, clic: ev => toucher(i, ev) }, m.ok.includes(i) ? x.juste : x.mot), x.apres, ' ']))));
+    if (m.sel !== null) ed.peindre(page.querySelector(`[data-m="${m.sel}"]`));
     clavier.hidden = m.sel === null;
   };
-  const clavier = clavierLettres(lettre, effacer, valider);
+  const clavier = clavierLettres(ed, valider);
   basZone.append(clavier); sortie.touche = k => m.sel !== null && clavier.touche(k);
   maj(); return sortie;
 };

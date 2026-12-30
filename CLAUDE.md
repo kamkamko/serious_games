@@ -35,6 +35,7 @@ Site statique en JavaScript et SVG, sans compilation ni dépendance.
 | `siecles-chapitres.js`, `siecles-lieux.js` | Préhistoire : textes, `SAVOIRS`, `EPOQUES` ; lieux et quêtes (`MONDES`), outils de décor |
 | `siecles-<époque>-{dessins,chapitres,epreuves,lieux}.js` | les autres époques |
 | `siecles-dessins.js`, `memoire-dessins.js` | dessins communs : `personne`, `placer`, `DESSINS`, `CADRE` |
+| `curseur.js` | le curseur de toutes les réponses écrites, dans l'aventure et les activités |
 | `siecles-frises.js`, `siecles-son.js` | lien avec les frises ; ambiances |
 
 Déroulé : chapitre (quêtes dans un lieu) → veillée (savoirs, épreuves ratées) → halte → refuge → chapitre suivant.
@@ -65,6 +66,8 @@ Une page d'activité ouverte seule renvoie au jeu, sauf avec `?seul`.
 
 ### Règles communes de correction
 - 1re erreur : on dit seulement qu'il y en a une. 2e : un indice. 3e : la solution, et la question revient plus tard.
+- **On corrige sans tout effacer.** Après une erreur, la réponse reste écrite, sauf à l'orthographe : Colombe montre le modèle, puis le mot se réécrit de mémoire. Valider de nouveau sans rien changer ne coûte pas un essai.
+- Toute saisie passe par `curseur.js` : `Curseur.creer({ lire, ecrire, maj, max, cle })`, donné au clavier de la page, et `ed.peindre(zone)` pour l'afficher. On touche une lettre ou on utilise ← et → pour y placer le curseur.
 - Révisions espacées avec FSRS-6, l'algorithme d'Anki (`clinique-rythme.js`).
 
 ### Sauvegardes
