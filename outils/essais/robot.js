@@ -82,6 +82,10 @@ const jouerEtape=async(id,faux)=>{
     if(faux){for(let k=0;k<4;k++){B(3,m.t[3]>0?'−':'+').click();clic('Valider');}}
     else{const d=[1000,100,10,1].map(x=>Math.floor(b/x)%10);for(let c=3;c>=0;c--){if(s==='−'){if(m.t[c]<d[c]){let g=c-1;while(!m.t[g])g--;for(;g<c;g++)B(g,'1 en 10 →').click();}for(let k=0;k<d[c];k++)B(c,'−').click();}else{for(let k=0;k<d[c];k++)B(c,'+').click();if(m.t[c]>9)B(c,'← 10 en 1').click();}}clic('Valider');}
     await dodo(1450);}return;}
+  if(t==='coquilles'){const l=q.v[v%q.v.length],M=motsImprimes(l);if(!M.filter(x=>x.juste).length)throw Error('sans coquille');if(faux){const i=M.findIndex(x=>!x.juste);for(let k=0;k<4;k++)$(`[data-m="${i}"]`)[0].click();}
+   for(let i=0;i<M.length;i++){if(!M[i].juste)continue;for(let k=0;k<tours;k++){$(`[data-m="${i}"]`)[0].click();taperTxt(faux?'zz':M[i].juste);val();if(faux&&k<2&&ENC.memo.sel!==null)$('[aria-label=Effacer]')[0].click(),$('[aria-label=Effacer]')[0].click();}}return;}
+  if(t==='ecluse'){const B=n=>$('.ecluse-touches button').find(b=>b.textContent.startsWith(n)),va=async n=>{B(n).click();await dodo(1450);},P=['Porte du bas','Vanne du bas','Porte du haut','Vanne du haut'];if(faux){B('Porte du bas').click();B('Avancer').click();B('Avancer').click();B('Porte du bas').click();B('Avancer').click();if(!/Essaie ceci.: ouvre la vanne du bas/.test($('.message')[0].textContent))throw Error('aide écluse '+$('.message')[0].textContent);}
+   const suite=[P[1],P[0],'Avancer',P[0],P[1],P[3],P[2],'Avancer','Avancer',P[2],P[3],P[1],P[0],'Avancer'];for(const n of suite)await va(n);return;}
   throw Error('type '+t);
  },[id,faux]);
  return c;};

@@ -425,19 +425,19 @@ const EPREUVES = {
   /* ---------- Programmer un trajet ---------- */
   parcours(q, ctx) {
     const g = q.grilles[ctx.v % q.grilles.length], m = ctx.memo, message = zoneMessage(), D = [[0, -1], [1, 0], [0, 1], [-1, 0]];
-    const rues = q.sol === 'rues';
+    const haies = q.sol === 'haies', rues = haies || q.sol === 'rues';
     const NOMS = { a: ['↑', 'Avance'], g: ['↰', 'Tourne à gauche'], d: ['↱', 'Tourne à droite'] };
     m.prog = typeof m.prog === 'string' ? m.prog.replace(/[^agd]/g, '').slice(0, 30) : '';
     let pos = [...g.dep], enMarche = false, trace1 = [];
     const eau = (x, y) => g.eau.some(e => e[0] === x && e[1] === y), T = 60;
-    const zone = h('div', { class: 'scene plan' }), liste = h('div', { class: 'programme', 'aria-label': 'Ton programme' });
+    const zone = h('div', { class: 'scene trajet' }), liste = h('div', { class: 'programme', 'aria-label': 'Ton programme' });
     const maj = () => {
       let s = '';
-      for (let y = 0; y < g.l; y++) for (let x = 0; x < g.l; x++) s += `<rect x="${x * T}" y="${y * T}" width="${T}" height="${T}" fill="${eau(x, y) ? (rues ? '#d9c39a' : '#7fb0c2') : (x + y) % 2 ? '#d5cc99' : '#ddd5a8'}" stroke="#b5ab78" stroke-width="1.5"/>${eau(x, y) ? rues ? toitDessus(x * T, y * T, T) : `<path d="M${x * T + 12} ${y * T + 24}q9-6 18 0t18 0M${x * T + 12} ${y * T + 40}q9-6 18 0t18 0" fill="none" stroke="#dff0f5" stroke-width="3"/>` : ''}`;
+      for (let y = 0; y < g.l; y++) for (let x = 0; x < g.l; x++) s += `<rect x="${x * T}" y="${y * T}" width="${T}" height="${T}" fill="${eau(x, y) ? (haies ? '#d5cc99' : rues ? '#d9c39a' : '#7fb0c2') : (x + y) % 2 ? '#d5cc99' : '#ddd5a8'}" stroke="#b5ab78" stroke-width="1.5"/>${eau(x, y) ? haies ? rect(x * T + 4, y * T + 4, T - 8, T - 8, 12, '#5f8a4c') + trait(`M${x * T + 16} ${y * T + 22}q7-7 13 0M${x * T + 32} ${y * T + 38}q7-7 13 0M${x * T + 14} ${y * T + 44}q6-6 11 0`, '#3f6b34', 3) : rues ? toitDessus(x * T, y * T, T) : `<path d="M${x * T + 12} ${y * T + 24}q9-6 18 0t18 0M${x * T + 12} ${y * T + 40}q9-6 18 0t18 0" fill="none" stroke="#dff0f5" stroke-width="3"/>` : ''}`;
       trace1.forEach(([x, y]) => { s += `<circle cx="${x * T + 30}" cy="${y * T + 30}" r="5" fill="#a5432c"/>`; });
       s += rues ? placer(moi(q.habit), g.but[0] * T + 30, g.but[1] * T + 30, .24) : placer(DESSINS.coquillage({}), g.but[0] * T + 30, g.but[1] * T + 30, .42);
       s += `<g transform="translate(${pos[0] * T + 30} ${pos[1] * T + 30})"><path d="M0-28L9-14H-9Z" transform="rotate(${pos[2] * 90})" fill="#a5432c" stroke="#fff" stroke-width="1.5"/>${placer(DESSINS.chiot({ c: ROBES[etat.chien.robe] }), 0, 2, .24)}</g>`;
-      zone.innerHTML = `<svg viewBox="-4 -4 ${g.l * T + 8} ${g.l * T + 8}" role="img" aria-label="${rues ? 'Les rues vues du dessus' : 'Le marais vu du dessus'}" stroke="${ENCRE}" stroke-width="4" stroke-linejoin="round" stroke-linecap="round">${s}</svg>`;
+      zone.innerHTML = `<svg viewBox="-4 -4 ${g.l * T + 8} ${g.l * T + 8}" role="img" aria-label="${haies ? 'Le labyrinthe vu du dessus' : rues ? 'Les rues vues du dessus' : 'Le marais vu du dessus'}" stroke="${ENCRE}" stroke-width="4" stroke-linejoin="round" stroke-linecap="round">${s}</svg>`;
       liste.replaceChildren(...(m.prog ? [...m.prog].map((c, i) => h('button', { type: 'button', 'aria-label': `${NOMS[c][1]}, toucher pour enlever`, clic: () => { if (enMarche) return; m.prog = m.prog.slice(0, i) + m.prog.slice(i + 1); ctx.sauver(); maj(); } }, NOMS[c][0])) : [h('span', { class: 'note' }, 'Ton programme s\'écrit ici.')]));
     };
     const chemin = prog => { const p = [...g.dep], r = [[...p]]; let ok = true; for (const c of prog) { if (c === 'a') { const x = p[0] + D[p[2]][0], y = p[1] + D[p[2]][1]; if (x < 0 || y < 0 || x >= g.l || y >= g.l || eau(x, y)) { ok = false; break; } p[0] = x; p[1] = y; } else p[2] = (p[2] + (c === 'd' ? 1 : 3)) % 4; r.push([...p]); } return { r, ok, arrive: ok && p[0] === g.but[0] && p[1] === g.but[1] }; };
